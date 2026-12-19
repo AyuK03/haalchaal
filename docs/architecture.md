@@ -52,7 +52,7 @@ flowchart LR
 | `src/alerts/` | Day-level rules (missed calls, low mood, missed medicine) | done |
 | `evals/` | Safety eval set and runner (CI gate) | done |
 | `assets/brand/`, `scripts/build-icons.mjs`, `plugins/` | App identity: SVG sources, the icon build, and the config plugin that installs the notification icon | done |
-| `supabase/` | Schema, RLS, Edge Functions | planned |
+| `supabase/` | Schema and Row Level Security (migrations), pgTAP tests, RPCs (create family, pairing, usage caps, health), edge functions `health` and `llm-proxy` | live, deployed by CI |
 
 ## A call, end to end
 

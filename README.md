@@ -122,8 +122,8 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | App | Expo (React Native) + TypeScript, Expo Router, one codebase for Android and web |
 | Validation | Zod at every trust boundary |
 | Voice (planned) | Silero VAD + Smart Turn, Whisper (cloud) with whisper.rn fallback, open LLMs via free providers with llama.rn fallback, natural Hindi TTS chosen by elders in a listening test |
-| Backend (planned) | Supabase: Postgres, Row Level Security, Realtime, Edge Functions, pg_cron |
-| Quality | Jest, eval-gated CI, contrast tests, pgTAP (planned), Maestro (planned) |
+| Backend | Supabase: Postgres with Row Level Security, RPCs, Edge Functions (Deno); pgTAP tests and deploys in CI |
+| Quality | Jest, eval-gated CI, contrast tests, pgTAP, Maestro (planned) |
 | Delivery | GitHub Actions, GitHub Pages, APK on GitHub Releases |
 
 ## Status
@@ -139,7 +139,8 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Daily ring proven on a real phone (≥ 95% on time over 5 days, OnePlus Nord 3, Android 16) | ⏳ running |
 | Screens: Aangan mockups approved; call screen built, parent and family screens next | ⏳ in progress |
 | Voice loop and the elder voice listening test | planned |
-| Supabase schema, RLS, sync and push alerts | planned |
+| Supabase backend: schema, Row Level Security (29 pgTAP tests), pairing and usage-cap RPCs, `health` and `llm-proxy` functions, CI deploy | ✅ live |
+| Phone sync (outbox), family sign-in and push alerts | ⏳ next |
 | Field pilot with 3 families for 2 weeks | planned |
 
 ## Getting started
@@ -177,6 +178,7 @@ src/
   alerts/        day-level alert rules
 modules/haalchaal-ring/  native Android module for the daily call (Kotlin)
 evals/safety/    eval set and runner (CI gate)
+supabase/        schema and access rules (migrations), pgTAP tests, edge functions
 docs/            architecture, safety policy, decision records, field guides
 ```
 
