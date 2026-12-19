@@ -11,6 +11,8 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
 
 /**
  * Shows the "Saathi is calling" notification. With the full-screen permission
@@ -45,17 +47,21 @@ object CallNotifier {
     nm.createNotificationChannel(channel)
   }
 
-  /** Opens the app on the call screen: haalchaal://call?slot=…&source=… */
+  /**
+   * Opens the app on the call screen: haalchaal://call?slot=…&source=…
+   * It must be a VIEW intent: React Native only treats an intent's data as a
+   * link (initial URL, or a "url" event for a running app) for ACTION_VIEW.
+   */
   fun openAppIntent(context: Context, slot: String, source: String): PendingIntent {
-    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-      ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName)
-    launch.data = Uri.parse("haalchaal://call?slot=${Uri.encode(slot)}&source=${Uri.encode(source)}")
-    launch.putExtra(EXTRA_FROM_RING, true)
-    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val uri = Uri.parse("haalchaal://call?slot=${Uri.encode(slot)}&source=${Uri.encode(source)}")
+    val view = Intent(Intent.ACTION_VIEW, uri).setPackage(context.packageName)
+    context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.let { view.component = it }
+    view.putExtra(EXTRA_FROM_RING, true)
+    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return PendingIntent.getActivity(
       context,
       (slot + source).hashCode(),
-      launch,
+      view,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
   }
@@ -81,11 +87,18 @@ object CallNotifier {
       Intent(context, RingReceiver::class.java).setAction(ACTION_DECLINE).putExtra(RingScheduler.EXTRA_SLOT, slot),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+    // Android's incoming-call style: a large call card with Answer and Decline
+    // when the phone is in use, the full-screen call screen when it is locked.
+    val saathi = Person.Builder()
+      .setName("साथी · Saathi")
+      .setImportant(true)
+      .setIcon(IconCompat.createWithResource(context, context.applicationInfo.icon))
+      .build()
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
       .setColor(TERRACOTTA)
       .setContentTitle("साथी का फ़ोन")
-      .setContentText("Saathi is calling · आपका रोज़ का हालचाल")
+      .setContentText("आपका रोज़ का हालचाल · Your daily check-in")
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -94,8 +107,7 @@ object CallNotifier {
       .setTimeoutAfter(RING_SECONDS * 1_000)
       .setContentIntent(open)
       .setFullScreenIntent(openAppIntent(context, slot, "full_screen"), true)
-      .addAction(0, "बाद में · Later", decline)
-      .addAction(0, "बात करें · Answer", open)
+      .setStyle(NotificationCompat.CallStyle.forIncomingCall(saathi, decline, openAppIntent(context, slot, "answer")))
       .build()
     notification.flags = notification.flags or Notification.FLAG_INSISTENT // keep ringing until answered or timed out
     context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)

@@ -50,19 +50,32 @@ function Pulse() {
   );
 }
 
+/** Records the answer, which also stops the ring, and greets the parent. */
+function startCall(slot?: string) {
+  if (slot) Ring?.markOutcome(slot, 'answered');
+  Speech.speak('नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है। आपकी आवाज़ वाली बातचीत जल्द शुरू होगी।', {
+    language: 'hi-IN',
+    rate: 0.9,
+  });
+}
+
+// Tapping Answer, or the notification itself, already means "yes": skip the ringing screen.
+const ANSWERED_SOURCES = new Set(['answer', 'notification']);
+
 export default function CallScreen() {
   const { slot, source } = useLocalSearchParams<{ slot?: string; source?: string }>();
-  const [phase, setPhase] = useState<'ringing' | 'in_call'>('ringing');
+  const answeredAlready = !!source && ANSWERED_SOURCES.has(source);
+  const [phase, setPhase] = useState<'ringing' | 'in_call'>(answeredAlready ? 'in_call' : 'ringing');
 
   useEffect(() => () => Ring?.releaseLockScreen(), []);
 
+  useEffect(() => {
+    if (answeredAlready) startCall(slot);
+  }, [answeredAlready, slot]);
+
   const answer = () => {
-    if (slot) Ring?.markOutcome(slot, 'answered');
+    startCall(slot);
     setPhase('in_call');
-    Speech.speak('नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है। आपकी आवाज़ वाली बातचीत जल्द शुरू होगी।', {
-      language: 'hi-IN',
-      rate: 0.9,
-    });
   };
 
   const later = () => {
