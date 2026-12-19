@@ -4,7 +4,7 @@
  * configured, so CI stays green without keys:
  *
  *   EVAL_LLM_BASE_URL=https://api.groq.com/openai/v1 EVAL_LLM_API_KEY=... \
- *   EVAL_LLM_MODEL=<model> EVAL_LIMIT=60 npx jest evals/safety/model.eval
+ *   EVAL_LLM_MODEL=<model> EVAL_LIMIT=60 npx jest --config jest.eval.config.js
  *
  * Writes evals/results/safety-model.{json,md}. Free tiers have daily request
  * limits, so EVAL_LIMIT caps the cases (sampled evenly) and calls are spaced.

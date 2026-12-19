@@ -44,7 +44,7 @@ jobs:
           test -n "$EVAL_LLM_API_KEY" || { echo "Add the GROQ_API_KEY repository secret first."; exit 1; }
           curl -fsS "$EVAL_LLM_BASE_URL/models" -H "Authorization: Bearer $EVAL_LLM_API_KEY" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).data.map(m=>m.id).sort().join("\n")))'
       - name: Run the eval
-        run: npx jest evals/safety/model.eval --ci
+        run: npx jest --config jest.eval.config.js --ci
       - uses: actions/upload-artifact@v4
         if: always()
         with:
