@@ -55,7 +55,7 @@ jobs:
       - name: Link
         run: supabase link --project-ref "$REF"
       - name: Apply migrations
-        run: supabase db push --include-all
+        run: supabase db push --remote --include-all
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$REF"
       - name: Provider key for the proxy
