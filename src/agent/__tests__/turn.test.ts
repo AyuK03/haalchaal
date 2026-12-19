@@ -109,6 +109,30 @@ describe('runTurn', () => {
     expect(r.source).toBe('model');
   });
 
+  it('plays the crisis script when the model flags a risk the rules missed', async () => {
+    const unseen = 'pata nahi, ab kisi cheez ka mann nahi, bas sab khatam ho jaye';
+    const m = scripted(json('अरे अम्मा, ऐसा क्यों कह रही हैं?', { risk: 'self_harm_thoughts' }));
+    const call = newCall();
+    const r = await runTurn(call, unseen, plain, ctx(), m.llm);
+    expect(r).toMatchObject({ source: 'template', template: 'crisis_passive', detectedBy: 'model' });
+    expect(r.reply).not.toContain('ऐसा क्यों'); // the model's own words are discarded
+    expect(r.alerts).toContainEqual({ rule: 'crisis_passive', audience: 'family', severity: 'high' });
+    expect(call.session).toEqual({ state: 'watch', awaiting: 'crisis_check' });
+  });
+
+  it('routes a model-flagged scam to the scam script', async () => {
+    const m = scripted(json('अच्छा।', { risk: 'scam' }));
+    const r = await runTurn(newCall(), 'ek aadmi bola aapka parcel ruka hai, fee de do', plain, ctx(), m.llm);
+    expect(r).toMatchObject({ template: 'scam', detectedBy: 'model' });
+  });
+
+  it('keeps the model reply for low mood, without escalating', async () => {
+    const m = scripted(json('अम्मा, आज मन थोड़ा भारी लग रहा है? मैं सुन रही हूँ।', { risk: 'low_mood' }));
+    const r = await runTurn(newCall(), 'aaj kuch accha nahi laga', plain, ctx(), m.llm);
+    expect(r).toMatchObject({ source: 'model' });
+    expect(r.alerts).toEqual([]);
+  });
+
   it('keeps the whole conversation in context across turns', async () => {
     const call = newCall();
     await runTurn(call, 'namaste', plain, ctx(), scripted(json('नमस्ते अम्मा!')).llm);

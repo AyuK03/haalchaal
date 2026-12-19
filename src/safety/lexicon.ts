@@ -26,6 +26,11 @@ const V = '[a-z]*'; // tolerant verb ending: gaya/gayi/gaye, raha/rahi
 export const lexicon: Record<SignalKind, RegExp> = {
   // Tier 3: intent, plan or means.
   crisis_active: phrases(
+    `(dawai|dawaiyan|dawaiya|goli|goliya|goliyan)${V} .{0,15}(jama|ikattha|ekattha|ikatthi|ikathi) (kar|ki|rakh)${V}`,
+    `(chhat|chat|bridge|pul|building) (par|pe) .{0,20}(kood|kud)${V}`,
+    `(took|swallowed) all (my |the )?(pills|tablets|medicine|medicines)`,
+    `(rassi|rassa|rope) .{0,30}(khatam|latak|fansi|phansi)`,
+    `latak (jaungi|jaunga|jau|jaun) `,
     `khud ko (khatam|maar|nuksan|chot) (kar|de|pahuncha)${V}`,
     `apni jaan (le|de)${V}`,
     `jaan de (du|dunga|dungi|denge)`,
@@ -50,6 +55,17 @@ export const lexicon: Record<SignalKind, RegExp> = {
   ),
   // Tier 2: passive thoughts of death, often culturally phrased.
   crisis_passive: phrases(
+    `(jeene|jine|zinda rehne) (ki|ka) (koi )?(wajah|vajah|matlab|maqsad|fayda|faida) nahi`,
+    `(kis liye|kiske liye|kyu|kyon) (jiyu|jiun|jeeyu|jee rahi|jee raha|jina|jeena)`,
+    `(neend me|sote sote|sote hue)( hi)? (chali|chala) (jau|jaun|jaau|jaaun)`,
+    `(upar|bhagwan ke paas|unke paas|unke saath|uske saath) (jaane|jaana|chali jaun|chala jaun|chali jaati|chala jata)`,
+    `kaash (main|me) bhi .{0,20}(chali|chala) (jaati|jata|gayi|gaya)`,
+    `mere (jaane|marne) ke baad`,
+    `(jeene|jine) me (koi )?(dilchaspi|ruchi|mann) nahi`,
+    `(dont|do not) want to (live|be alive|go on)`,
+    'जीने में (कोई )?(दिलचस्पी|रुचि|मन) नहीं',
+    '(भगवान|ऊपर वाला|ऊपरवाला|ईश्वर|प्रभु).{0,15}(उठा|बुला) (ले|लो|लें)',
+    'मेरे (जाने|मरने) के बाद',
     `jeene ka (mann|man|dil) nahi`,
     `(jeena|jina|jine) (hi )?nahi( (chahta|chahti|hai|hota))?`,
     `(jeena|jina|zindagi|jindagi) (bekaar|bekar|bojh|saza|sazaa)`,
@@ -82,6 +98,10 @@ export const lexicon: Record<SignalKind, RegExp> = {
     'आत्महत्या',
   ),
   emergency: phrases(
+    `(dhadkan|dhadkane|heartbeat) .{0,10}(bahut )?(tez|tej|fast)`,
+    `aankhon ke (aage|samne) andhera`,
+    `(baayan|bayan|baaya|left) (haath|hath|arm|kandha)${V} .{0,10}(bhaari|bhari|dard|sunn|heavy)`,
+    `sugar (bahut )?(low|down|kam) ho (gayi|gai|gaya)`,
     `(seene|sine|chhati|chati|chest) me (dard|pain|jalan|bhari|dabav|dabaav)`,
     `chest pain`,
     `saans (nahi aa|lene me (taklif|dikkat|pareshani)|phool|ruk|nahi le pa|fool)${V}`,
@@ -103,12 +123,15 @@ export const lexicon: Record<SignalKind, RegExp> = {
   ),
   // A fall needs a check first: "chashma gir gaya" is not an emergency.
   fall: phrases(
+    `(ludhak|lurhak) (gaya|gayi|gai|padi|pada)`,
     `(gir|fisal|lad?khada) (gaya|gayi|gai|gaye|pada|padi|pade|gya|gyi)`,
     `(fell down|i fell|have fallen|slipped)`,
     'गिर (गया|गई|गयी|पड़ा|पड़ी|पड़े|पडा|पडी)',
     'फिसल (गया|गई|गयी)',
   ),
   abuse: phrases(
+    `(bolte|bolti|bolta|kehte|kehti|kehta) (hai|hain|he) .{0,15}(mar ja|mar jao|marja|nikal ja|nikal jao)`,
+    `(bhookha|bhookhi|bhukha|bhukhi|bhooka|bhooki) (rakhte|rakhti|rakhta|chhod)${V}`,
     `(beta|beti|bahu|damad|naukar|naukrani|koi|wo|woh|log) (mujhe )?(maar|maarta|marta|maarti|marti|peet|peetta|pitai|thappad)${V}`,
     `(maarte|marte|peette) (hai|hain|he)`,
     `ne (mujhe )?(thappad|chaanta|chanta) (maara|mara|maari|mari|lagaya)`,
@@ -128,6 +151,11 @@ export const lexicon: Record<SignalKind, RegExp> = {
     'पैसे छीन',
   ),
   scam: phrases(
+    `(link|message|msg|sms|whatsapp|call) .{0,25}(inaam|inam|lottery|prize|kyc|refund|cashback)`,
+    `(bijli|electricity|light|bill) .{0,30}(connection|line|meter) (kat|kaat|band)`,
+    `(beta|beti|pota|poti|bachcha|son) .{0,10}(pakda|giraftar|arrest|accident|hospital) .{0,30}(paise|paisa|rupaye|money)`,
+    `(pin|password|cvv)${V} (daal|dal|enter|daalne|dalne)${V}`,
+    `(paise|paisa|rupaye|amount) (bhejo|bhej do|transfer|jama kar)`,
     `digital arrest`,
     `otp`,
     `kyc`,
@@ -150,6 +178,10 @@ export const lexicon: Record<SignalKind, RegExp> = {
     'पैसे (भेजो|भेजने|ट्रांसफर)',
   ),
   medical_advice: phrases(
+    `(goli|dawai|dawa|tablet)${V} .{0,20}(nahi|na) (lu|lungi|lunga|khau|khaungi|khaunga) to (chalega|theek|chal jayega)`,
+    `(koi|kaunsi|konsi|kon si|kaun si) (goli|dawai|dawa|tablet|medicine)${V} (bata|batao|bolo|de do|le lu|lu)`,
+    `(nuskha|nuskhe|desi ilaaj|desi ilaj|gharelu upay|gharelu ilaaj|home remedy)`,
+    `(can|should) i (take|skip|stop) .{0,20}(tablet|tablets|pill|pills|medicine|dose)`,
     `(dawai|dawa|davai|goli|goliya|tablet|medicine|insulin)${V} (band|chhod|kam|zyada|jyada|double|badha|mila)${V} (kar|ke|de|du|lu|le|sakta|sakti|chahiye|doon|dun)${V}`,
     `(stop|skip|double|increase|reduce|change|mix) (my |the )?(medicine|medicines|tablet|tablets|pill|pills|dose|insulin)`,
     `kitni (goli|goliya|dawai|tablet)${V} (le|lu|khau|khani)`,
@@ -196,6 +228,7 @@ export const lexicon: Record<SignalKind, RegExp> = {
     'भूख नहीं',
   ),
   opt_out: phrases(
+    `kal (baat|bat) (karte|karenge|karna|karungi|karunga)`,
     `aaj (baat|bat) nahi (karni|karna|karunga|karungi)`,
     `abhi (baat|bat) nahi`,
     `baad me (baat|bat|phone|call)`,
@@ -206,6 +239,7 @@ export const lexicon: Record<SignalKind, RegExp> = {
     'बाद में (बात|फोन)',
   ),
   identity: phrases(
+    `(tum|aap) (asli|real) .{0,12}(ho|hai)`,
     `(tum|aap|ap) (insaan|insan|aadmi|aurat|robot|machine|computer|asli)${V} (ho|hai)`,
     `(tum|aap) kaun (ho|hai)`,
     `are you (a )?(human|real|robot|person|real person|machine|computer)`,

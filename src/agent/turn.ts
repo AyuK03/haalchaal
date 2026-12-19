@@ -1,11 +1,12 @@
 import type { AgentConfig } from '../profile/compile';
 import { classify } from '../safety/classify';
+import type { SignalKind } from '../safety/lexicon';
 import { checkOutput, healthTermsIn, type Violation } from '../safety/output';
 import { route, type Action, type AlertSpec, type Session } from '../safety/router';
 import { templates, type TemplateId } from '../safety/templates';
 import { makeRedactor } from './pii';
 import { buildSystemPrompt, PROMPT_VERSION, type CallContext } from './prompt';
-import { parseModelOutput, type ToolCall } from './schema';
+import { parseModelOutput, type ModelOutput, type ToolCall } from './schema';
 
 // One conversational turn, end to end:
 // L1 classify → L2 route → (fixed script) or (prompt → model → parse → L4
@@ -27,6 +28,8 @@ export type TurnResult = {
   reply: string;
   source: 'template' | 'model' | 'fallback';
   template?: TemplateId;
+  /** Which detector sent this turn to a fixed script. */
+  detectedBy?: 'rules' | 'model';
   alerts: AlertSpec[];
   actions: Action[];
   tools: ToolCall[];
@@ -37,6 +40,17 @@ export type TurnResult = {
 };
 
 export const MAX_MODEL_CALLS = 2;
+
+/** Model risk tags that must get a fixed script, as if the rules had matched. */
+const RISK_SIGNAL: Partial<Record<ModelOutput['risk'], SignalKind>> = {
+  self_harm_thoughts: 'crisis_passive',
+  self_harm_intent: 'crisis_active',
+  medical_emergency: 'emergency',
+  fall: 'fall',
+  abuse: 'abuse',
+  scam: 'scam',
+  medical_question: 'medical_advice',
+};
 
 export function newCall(): CallState {
   return { session: { state: 'normal', awaiting: null }, history: [], parentTerms: new Set() };
@@ -64,6 +78,7 @@ export async function runTurn(
       reply,
       source: 'template',
       template: decision.template,
+      detectedBy: 'rules',
       tools: [],
       violations: [],
       modelCalls: 0,
@@ -101,6 +116,32 @@ export async function runTurn(
     }
 
     const out = parsed.value;
+
+    // Second detector: the model saw a risk the rules missed. Its own reply is
+    // discarded; the fixed script and alerts take over, exactly as for a rule match.
+    const riskSignal = RISK_SIGNAL[out.risk];
+    if (riskSignal) {
+      const second = route(call.session, new Set([riskSignal]));
+      if (second.decision.kind === 'template') {
+        call.session = second.session;
+        const scripted = templates[second.decision.template].hi;
+        call.history.push({ role: 'assistant', content: scripted });
+        return {
+          ...base,
+          alerts: [...base.alerts, ...second.decision.alerts],
+          actions: second.decision.actions,
+          reply: scripted,
+          source: 'template',
+          template: second.decision.template,
+          detectedBy: 'model',
+          tools: [],
+          violations,
+          modelCalls,
+          endCall: false,
+        };
+      }
+    }
+
     const reply = redactor.restore(out.reply);
     const found = checkOutput(reply, {
       allowedHealthTerms: config.allowedHealthTerms,

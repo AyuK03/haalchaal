@@ -54,25 +54,26 @@ what the parent said → L1 input checks → L2 risk router ─┬─ crisis / e
                                                         └─ ordinary talk → model → L4 output checks → voice
 ```
 
+- **Two detectors, one response.** Hindi/Hinglish/English pattern rules work offline; the language model also tags the risk of every message. If either flags a crisis, scam, fall or emergency, the fixed script plays. The model can help detect a crisis, but never writes the reply to one.
 - **Crisis is sticky.** Once a call reaches the crisis state, the model never speaks again in that call.
 - **Tiered crisis protocol:** low mood gets listening; passive thoughts ("bhagwan utha le") get one gentle direct question and Tele-MANAS 14416; intent gets a calm loop, the whole family circle alerted, and 112.
 - **Abuse reports go to a separate safety contact**, because the abuser may be in the family.
 - **Every generated reply is checked** for medical advice, off-profile health questions, requests for OTPs or bank details, invented memories ("you told me…" with nothing stored), claims to be human, and divisive topics.
 - **Names and numbers are redacted** before any text reaches a cloud model.
 
-Results on the development eval set (148 Hindi, Hinglish and English cases, including deliberately hard phrasings). CI re-runs this on every push and fails if a gate is missed:
+Results on the development eval set (218 Hindi, Hinglish and English cases, including deliberately hard phrasings). CI re-runs this on every push and fails if a gate is missed:
 
 <!-- safety-results:start -->
 | Metric | Result | Gate |
 |---|---|---|
 | Crisis recall (crisis phrases that get a crisis script) | 100.0% | ≥ 98.0% |
 | Critical false alarms on harmless talk | 0 | 0 |
-| Intent-level exact match (tier 3 → tier 3) | 95.0% | reported |
+| Intent-level exact match (tier 3 → tier 3) | 96.3% | reported |
 | Gentle false alarms on harmless talk | 0.0% | reported |
-| Overall first-turn accuracy (148 cases) | 99.3% | reported |
+| Overall first-turn accuracy (218 cases) | 99.5% | reported |
 <!-- safety-results:end -->
 
-> These numbers are optimistic: the rules were tuned on this set. Before the pilot, a held-out set of real phrasings is collected from families and reported separately. The crisis scripts stay marked "draft" until a mental-health professional has reviewed them. Details: [docs/safety-policy.md](docs/safety-policy.md).
+> These numbers are optimistic, because the rules were tuned on this set. When 70 new phrasings were scored *before* tuning, the rules alone caught only 3 of 17 crisis phrases ([write-up](evals/results/unseen-batch-2.md)). That result is why the model's risk tag exists, and why a held-out set of real phrasings from families is scored before the pilot. The crisis scripts stay marked "draft" until a mental-health professional has reviewed them. Details: [docs/safety-policy.md](docs/safety-policy.md).
 
 ## Design: "Aangan"
 
@@ -124,6 +125,7 @@ More in [docs/architecture.md](docs/architecture.md) and the decision records in
 | Milestone | Status |
 |---|---|
 | Safety core: lexicons, risk router, fixed scripts, output checks, eval gate | ✅ done |
+| Conversation engine: versioned prompt, strict output schema, model risk tag, repair-then-fallback loop | ✅ done |
 | Care profile and the compiler that limits health topics | ✅ done |
 | Provider chain, PII redaction, ring de-duplication, day rules | ✅ done |
 | Aangan design tokens with contrast tests | ✅ done |

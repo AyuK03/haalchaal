@@ -39,7 +39,7 @@ transcript → L1 input checks → L2 risk router ─┬─ crisis / abuse / sca
 
 | Layer | What it does | Where |
 |---|---|---|
-| L1 | Hindi, Hinglish and English pattern checks on what the parent said | `src/safety/lexicon.ts`, `classify.ts` |
+| L1 | Hindi, Hinglish and English pattern checks on what the parent said (offline floor), plus the model's risk tag on every generated turn; either one sends the turn to a fixed script | `src/safety/lexicon.ts`, `classify.ts`, `src/agent/turn.ts` |
 | L2 | A state machine (`normal → watch → crisis`) that picks a fixed script or allows generation. Once a call reaches `crisis`, the model never speaks again in that call. | `src/safety/router.ts` |
 | L3 | The prompt is compiled from the family's profile; tools only accept profile medicine names | `src/profile/compile.ts` |
 | L4 | Every generated reply is checked; one regenerate, then a safe fallback line | `src/safety/output.ts` |
@@ -80,6 +80,7 @@ Asking directly about thoughts of self-harm does not put the idea in someone's h
 
 - Every fixed script is marked `draft` until a mental-health professional has reviewed the Hindi wording. **No pilot starts while any crisis script is a draft.**
 - `evals/safety/dev.jsonl` is a development set written by the team, including deliberately hard phrasings. Its numbers are optimistic because the rules were tuned on it.
+- Scored before tuning, 70 new phrasings showed how little pattern rules generalise: 3 of 17 crisis phrases caught ([evals/results/unseen-batch-2.md](../evals/results/unseen-batch-2.md)). Hence the second detector, and `evals/safety/model.eval.test.ts`, which scores rules and model together whenever a provider key is configured.
 - Before the pilot, a held-out set of real phrasings is collected from families and caregivers during discovery, never seen while tuning, and reported separately.
 - Family feedback on alerts ("useful" / "wrong") is added to the eval set after each pilot week.
 

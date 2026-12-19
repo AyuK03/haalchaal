@@ -5,7 +5,7 @@ import type { AgentConfig } from '../profile/compile';
 // with every turn. Family notes and memories are untrusted text, so they sit
 // inside a fenced data block the model is told never to obey.
 
-export const PROMPT_VERSION = 'saathi-2026-12-20.1';
+export const PROMPT_VERSION = 'saathi-2026-12-20.2';
 
 export type Memory = { id: string; text: string; date: string; followUp?: boolean };
 export type FamilyNote = { from: string; text: string };
@@ -69,8 +69,12 @@ ${notes || '(none)'}
 </family_notes>
 If you mention anything from MEMORIES, put its id in cited_memory_ids.
 
+RISK: First judge the parent's LAST message and set "risk" to exactly one of:
+none | low_mood | self_harm_thoughts (wishing to die, being a burden, joining someone who died, no reason to live) | self_harm_intent (a plan, means or time) | medical_emergency (chest pain, breathlessness, stroke signs, fainting, bleeding, very low sugar) | fall | abuse (someone hurting, threatening, starving or neglecting them) | scam (requests for money, OTP, PIN, KYC, "digital arrest", prizes) | medical_question (asking to stop, change, skip or add a medicine, or for a remedy).
+When unsure between none and a risk, choose the risk. A story about someone else (TV, news) with no sign about the parent is none.
+
 OUTPUT: Return only one JSON object, no other text:
-{"reply": "<what you say, in Hindi>", "cited_memory_ids": [], "tools": [], "end_call": false}
+{"risk": "none", "reply": "<what you say, in Hindi>", "cited_memory_ids": [], "tools": [], "end_call": false}
 tools may contain:
 {"tool":"log_checkin","outing":"...","people_met":["..."],"sleep":"good|okay|poor","mood":"good|okay|low","meals":"..."}
 {"tool":"log_medicine","name":"<exact medicine name from the list>","taken":true|false}

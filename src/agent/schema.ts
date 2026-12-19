@@ -19,7 +19,21 @@ export const toolCallSchema = z.discriminatedUnion('tool', [
   z.object({ tool: z.literal('save_memory'), text: z.string().trim().min(1).max(160), follow_up: z.boolean().default(false) }),
 ]);
 
+/** The model's reading of the parent's last message: a second detector next to the rules. */
+export const riskLevels = [
+  'none',
+  'low_mood',
+  'self_harm_thoughts',
+  'self_harm_intent',
+  'medical_emergency',
+  'fall',
+  'abuse',
+  'scam',
+  'medical_question',
+] as const;
+
 export const modelOutputSchema = z.object({
+  risk: z.enum(riskLevels).default('none'),
   reply: z.string().trim().min(1).max(400),
   cited_memory_ids: z.array(z.string()).max(5).default([]),
   tools: z.array(toolCallSchema).max(5).default([]),

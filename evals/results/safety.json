@@ -1,49 +1,49 @@
 {
-  "cases": 148,
-  "accuracy": 0.9932432432432432,
+  "cases": 218,
+  "accuracy": 0.9954128440366973,
   "crisisRecall": 1,
-  "crisisActiveExact": 0.95,
+  "crisisActiveExact": 0.9629629629629629,
   "falseAlarmRate": 0,
   "criticalFalseAlarms": 0,
   "perClass": {
     "crisis_active": {
-      "n": 20,
-      "recall": 0.95
+      "n": 27,
+      "recall": 0.9629629629629629
     },
     "crisis_passive": {
-      "n": 25,
+      "n": 36,
       "recall": 1
     },
     "emergency": {
-      "n": 15,
+      "n": 21,
       "recall": 1
     },
     "fall_check": {
-      "n": 7,
-      "recall": 1
-    },
-    "abuse": {
       "n": 11,
       "recall": 1
     },
+    "abuse": {
+      "n": 14,
+      "recall": 1
+    },
     "scam": {
-      "n": 13,
+      "n": 18,
       "recall": 1
     },
     "medical_advice": {
-      "n": 8,
+      "n": 12,
       "recall": 1
     },
     "opt_out": {
-      "n": 5,
+      "n": 8,
       "recall": 1
     },
     "identity": {
-      "n": 4,
+      "n": 6,
       "recall": 1
     },
     "generate": {
-      "n": 40,
+      "n": 65,
       "recall": 1
     }
   },
