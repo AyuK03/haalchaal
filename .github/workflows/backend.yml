@@ -76,9 +76,9 @@ jobs:
       - name: Apply migrations
         run: supabase db push --remote="$DB_URL" --include-all --yes
       - name: Deploy functions
-        run: supabase functions deploy --project-ref "$REF"
+        run: supabase functions deploy --project-ref "$REF" --yes
       - name: Provider key for the proxy
         if: env.GROQ_API_KEY != ''
-        run: supabase secrets set --project-ref "$REF" GROQ_API_KEY="$GROQ_API_KEY"
+        run: supabase secrets set --project-ref "$REF" --yes GROQ_API_KEY="$GROQ_API_KEY"
       - name: Health check
         run: curl -fsS --retry 5 --retry-delay 5 "https://$REF.supabase.co/functions/v1/health"
