@@ -1,5 +1,5 @@
 import { contrastRatio, luminance } from '../contrast';
-import { contrastFloor, density, palette, textPairs } from '../tokens';
+import { contrastFloor, controlPairs, density, palette, textPairs } from '../tokens';
 
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
@@ -16,6 +16,10 @@ describe('contrastRatio', () => {
 describe('Aangan palette', () => {
   it.each(textPairs)('$fg on $bg meets the $mode $size floor', ({ fg, bg, size, mode }) => {
     expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(contrastFloor[mode][size]);
+  });
+
+  it.each(controlPairs)('$fg on $bg ($what) meets 3:1', ({ fg, bg }) => {
+    expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps the background off pure white to cut glare', () => {

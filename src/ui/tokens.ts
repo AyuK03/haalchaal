@@ -7,16 +7,20 @@ export const palette = {
   paper: '#FBF6EC', // app background: warm cream, never pure white
   surface: '#FFFDF8', // cards
   sand: '#F1E7D6', // quiet panels, chips
-  sandDeep: '#E4D5BC', // dividers, card borders
+  sandDeep: '#E4D5BC', // dividers, card borders (decorative only)
+  control: '#8C7660', // edges of unticked checkboxes and toggles: must stay >= 3:1
   ink: '#2B1D14', // body text: deep warm brown
   inkSoft: '#5A4636', // secondary text
   terracotta: '#A8431C', // primary actions
   terracottaSoft: '#F6E1D3',
   marigold: '#E39B2D', // decorative accent only, never behind text
+  marigoldSoft: '#F6E8CC', // "thinking" halo
   peacock: '#0E5A60', // secondary actions, links, "listening"
+  peacockDeep: '#0A4247', // pressed / hover
   peacockSoft: '#DCEDEC',
   leaf: '#1E6A41', // answer call, success
   leafSoft: '#DDEFE2',
+  leafLine: '#B9DCC4', // border of a completed card (decorative)
   danger: '#9F1F1B', // emergencies only
   dangerSoft: '#F8DEDB',
   white: '#FFFFFF',
@@ -57,6 +61,18 @@ export const textPairs: {
   { fg: 'terracotta', bg: 'surface', size: 'body', mode: 'family' },
   { fg: 'leaf', bg: 'leafSoft', size: 'body', mode: 'family' },
   { fg: 'white', bg: 'terracotta', size: 'body', mode: 'family' },
+];
+
+/**
+ * Non-text pairs: the edge or icon that shows a control's state.
+ * WCAG 1.4.11 needs 3:1 against what is next to it.
+ */
+export const controlPairs: { fg: PaletteKey; bg: PaletteKey; what: string }[] = [
+  { fg: 'control', bg: 'surface', what: 'unticked checkbox or toggle edge' },
+  { fg: 'control', bg: 'paper', what: 'unticked control on the page' },
+  { fg: 'leaf', bg: 'surface', what: 'ticked toggle' },
+  { fg: 'terracotta', bg: 'terracottaSoft', what: 'selected chip edge' },
+  { fg: 'danger', bg: 'dangerSoft', what: 'help button edge' },
 ];
 
 export const contrastFloor = {
