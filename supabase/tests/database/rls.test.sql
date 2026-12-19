@@ -1,0 +1,130 @@
+-- Who can see and do what. Each block signs in as one person and checks it.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(29);
+
+-- People: admin, member, neighbour, safety contact (family 1), an outsider
+-- (admin of family 2), the paired phone, a new phone, a demo visitor.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'admin@test.local'),
+  ('00000000-0000-0000-0000-00000000000b', 'member@test.local'),
+  ('00000000-0000-0000-0000-00000000000c', 'neighbour@test.local'),
+  ('00000000-0000-0000-0000-00000000000d', 'safety@test.local'),
+  ('00000000-0000-0000-0000-00000000000e', 'outsider@test.local'),
+  ('00000000-0000-0000-0000-00000000000f', 'phone@test.local'),
+  ('00000000-0000-0000-0000-000000000010', 'newphone@test.local'),
+  ('00000000-0000-0000-0000-000000000011', 'demo@test.local');
+insert into public.families (id, name, created_by) values
+  ('00000000-0000-0000-0000-0000000000f1', 'Sharma', '00000000-0000-0000-0000-00000000000a'),
+  ('00000000-0000-0000-0000-0000000000f2', 'Verma', '00000000-0000-0000-0000-00000000000e');
+insert into public.family_members (family_id, user_id, role) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'admin'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000b', 'member'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c', 'neighbour'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000d', 'safety_contact'),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-00000000000e', 'admin');
+insert into public.elders (id, family_id, profile) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', '{"elder": {"name": "Kamla Devi"}}'),
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000f2', '{}');
+insert into public.devices (user_id, elder_id) values
+  ('00000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-0000000000e1');
+insert into public.alerts (id, elder_id, rule, severity, audience) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e1', 'missed_calls', 'high', 'family'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 'emergency', 'critical', 'circle'),
+  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000e1', 'abuse', 'high', 'safety_contact');
+
+-- Admin
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+select is((select count(*)::int from public.elders), 1, 'admin sees their elder and no other');
+select is((select count(*)::int from public.alerts), 2, 'admin sees family and circle alerts, not the abuse report');
+with u as (update public.elders set profile = '{"elder": {"name": "Kamla"}}' where id = '00000000-0000-0000-0000-0000000000e1' returning 1)
+select is(count(*)::int, 1, 'admin can edit the care profile') from u;
+select ok(
+  set_config('test.code', public.create_pairing_code('00000000-0000-0000-0000-0000000000e1'), true) ~ '^[0-9]{6}$',
+  'admin gets a 6-digit pairing code'
+);
+
+-- Member
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
+select is((select count(*)::int from public.elders), 1, 'member sees the elder');
+select is((select count(*)::int from public.alerts), 2, 'member sees family and circle alerts');
+with u as (update public.elders set profile = '{}' where id = '00000000-0000-0000-0000-0000000000e1' returning 1)
+select is(count(*)::int, 0, 'member cannot edit the care profile') from u;
+select throws_ok($$ select public.create_pairing_code('00000000-0000-0000-0000-0000000000e1') $$, '42501', null, 'member cannot pair a phone');
+
+-- Neighbour
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
+select is((select count(*)::int from public.elders), 0, 'neighbour never sees the care profile');
+select is((select count(*)::int from public.alerts), 1, 'neighbour sees only circle alerts');
+
+-- Safety contact
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000d", "role": "authenticated"}';
+select is((select count(*)::int from public.elders), 0, 'safety contact never sees the care profile');
+select is((select count(*)::int from public.alerts where rule = 'abuse'), 1, 'safety contact sees the abuse report');
+select is((select count(*)::int from public.alerts where audience = 'family'), 0, 'safety contact does not see family-only alerts');
+
+-- Outsider
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000e", "role": "authenticated"}';
+select is((select count(*)::int from public.elders where id = '00000000-0000-0000-0000-0000000000e1'), 0, 'outsider cannot see another family''s elder');
+select is((select count(*)::int from public.alerts), 0, 'outsider sees none of another family''s alerts');
+select throws_ok(
+  $$ insert into public.notes (elder_id, author_id, text) values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000e', 'hello') $$,
+  '42501', null, 'outsider cannot leave a note for another family'
+);
+
+-- The paired phone
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000f", "role": "authenticated", "is_anonymous": true}';
+select is((select count(*)::int from public.elders), 1, 'the paired phone reads its elder''s profile');
+select lives_ok(
+  $$ insert into public.daily_summaries (id, elder_id, slot, status) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', now(), 'answered') $$,
+  'the paired phone writes a daily summary'
+);
+select throws_ok(
+  $$ insert into public.daily_summaries (id, elder_id, slot, status) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e2', now(), 'answered') $$,
+  '42501', null, 'the paired phone cannot write for another elder'
+);
+select throws_ok(
+  $$ update public.devices set elder_id = '00000000-0000-0000-0000-0000000000e2' where user_id = '00000000-0000-0000-0000-00000000000f' $$,
+  '42501', null, 'the paired phone cannot move itself to another elder'
+);
+
+-- A new phone pairs with the code
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-000000000010", "role": "authenticated", "is_anonymous": true}';
+select is(
+  public.redeem_pairing(case when current_setting('test.code') = '999999' then '999998' else '999999' end),
+  null, 'a wrong code pairs nothing'
+);
+select is(public.redeem_pairing(current_setting('test.code')), '00000000-0000-0000-0000-0000000000e1'::uuid, 'the right code pairs the phone');
+select is(public.redeem_pairing(current_setting('test.code')), null, 'a code works only once');
+select is((select count(*)::int from public.elders), 1, 'the newly paired phone reads its elder');
+select throws_ok($$ select public.create_family('Mine') $$, '42501', null, 'an anonymous phone cannot create a family');
+
+-- A demo visitor
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-000000000011", "role": "authenticated", "is_anonymous": true}';
+select is((select bool_and(public.bump_usage('llm')) from generate_series(1, 20)), true, 'a demo visitor gets 20 model requests a day');
+select is(public.bump_usage('llm'), false, 'the 21st is refused');
+
+-- Signed out
+reset role;
+set local role anon;
+set local request.jwt.claims to '{"role": "anon"}';
+select is((select count(*)::int from public.elders), 0, 'signed-out visitors see nothing');
+select ok((public.health() ->> 'ok')::boolean, 'the health check reads the database');
+
+select * from finish();
+rollback;

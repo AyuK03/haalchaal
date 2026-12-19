@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      HEALTH_URL: ${{ secrets.SUPABASE_HEALTH_URL }}
+      HEALTH_URL: ${{ vars.SUPABASE_PROJECT_REF && format('https://{0}.supabase.co/functions/v1/health', vars.SUPABASE_PROJECT_REF) || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Web demo is up

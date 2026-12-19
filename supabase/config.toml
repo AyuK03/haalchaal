@@ -1,0 +1,28 @@
+# Local development and CI settings. Anything not listed uses the CLI default.
+project_id = "haalchaal"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+# The parent's phone signs in anonymously, then pairs with a family code.
+enable_anonymous_sign_ins = true
+
+# Both functions check the caller themselves (health is public; llm-proxy
+# validates the user's token through the database), so they work with either
+# JWT signing system.
+[functions.health]
+verify_jwt = false
+
+[functions.llm-proxy]
+verify_jwt = false
