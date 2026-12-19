@@ -3,7 +3,7 @@
 // checked, and a daily cap counted, by the database (bump_usage), so this
 // works whichever JWT signing system the project uses. Conversation text is
 // never logged.
-import { projectKey, restHeaders, validateChatRequest } from '../_shared/validate.ts';
+import { corsHeaders, projectKey, restHeaders, validateChatRequest } from '../_shared/validate.ts';
 
 const PROVIDER_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 const MODEL = Deno.env.get('LLM_MODEL') ?? 'openai/gpt-oss-120b';
 const REASONING = MODEL.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const providerKey = Deno.env.get('GROQ_API_KEY');
   const url = Deno.env.get('SUPABASE_URL');
@@ -60,4 +60,12 @@ Deno.serve(async (req) => {
   const content = data.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) return json({ error: 'empty' }, 502);
   return json({ content });
+}
+
+Deno.serve(async (req) => {
+  const cors = corsHeaders(req.headers.get('origin'));
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
 });

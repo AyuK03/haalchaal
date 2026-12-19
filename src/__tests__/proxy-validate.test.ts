@@ -37,3 +37,12 @@ describe('project keys', () => {
     expect(restHeaders('sb_publishable_x', 'Bearer user').authorization).toBe('Bearer user');
   });
 });
+
+describe('CORS for the web demo', () => {
+  it('allows the demo origin and nothing else', () => {
+    const { corsHeaders } = jest.requireActual('../../supabase/functions/_shared/validate');
+    expect(corsHeaders('https://ayuk03.github.io')['access-control-allow-origin']).toBe('https://ayuk03.github.io');
+    expect(corsHeaders('https://evil.example')).toEqual({});
+    expect(corsHeaders(null)).toEqual({});
+  });
+});

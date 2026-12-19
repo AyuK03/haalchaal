@@ -47,3 +47,16 @@ export function restHeaders(key: string, userToken?: string): Record<string, str
   else if (!key.startsWith('sb_')) headers.authorization = `Bearer ${key}`;
   return headers;
 }
+
+// The web demo calls the functions from the browser; the app does not need CORS.
+const ALLOWED_ORIGINS = ['https://ayuk03.github.io', 'http://localhost:8081', 'http://localhost:19006'];
+
+export function corsHeaders(origin: string | null): Record<string, string> {
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    vary: 'origin',
+  };
+}

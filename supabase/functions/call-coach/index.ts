@@ -2,7 +2,7 @@
 // can bring up on their own call tonight. Key, sign-in and daily cap work as in
 // llm-proxy. Call notes are never logged.
 import { allUnanswered, buildCoachMessages, fallbackHooks, parseCoachHooks, validateCoachRequest } from '../_shared/coach.ts';
-import { projectKey, restHeaders } from '../_shared/validate.ts';
+import { corsHeaders, projectKey, restHeaders } from '../_shared/validate.ts';
 
 const PROVIDER_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 const MODEL = Deno.env.get('LLM_MODEL') ?? 'openai/gpt-oss-120b';
 const REASONING = MODEL.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const providerKey = Deno.env.get('GROQ_API_KEY');
   const url = Deno.env.get('SUPABASE_URL');
@@ -62,4 +62,12 @@ Deno.serve(async (req) => {
   const parsed = typeof content === 'string' ? parseCoachHooks(content) : null;
   if (!parsed?.ok) return json({ error: 'bad_reply' }, 502);
   return json({ hooks: parsed.hooks });
+}
+
+Deno.serve(async (req) => {
+  const cors = corsHeaders(req.headers.get('origin'));
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
 });
