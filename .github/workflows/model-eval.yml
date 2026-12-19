@@ -1,0 +1,48 @@
+# Runs the safety eval with a real model in the loop (rules + the model's
+# risk tag). Started by hand; the key lives only in the repository's
+# encrypted secrets and never appears in logs.
+name: Model safety eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model id at the provider (the run lists the available ones first)
+        required: true
+        default: llama-3.3-70b-versatile
+      limit:
+        description: How many cases to run (crisis cases first; free tiers have daily limits)
+        required: true
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EVAL_LLM_BASE_URL: https://api.groq.com/openai/v1
+      EVAL_LLM_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      EVAL_LLM_MODEL: ${{ inputs.model }}
+      EVAL_LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Check the key is set and list the provider's models
+        run: |
+          test -n "$EVAL_LLM_API_KEY" || { echo "Add the GROQ_API_KEY repository secret first."; exit 1; }
+          curl -fsS "$EVAL_LLM_BASE_URL/models" -H "Authorization: Bearer $EVAL_LLM_API_KEY" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).data.map(m=>m.id).sort().join("\n")))'
+      - name: Run the eval
+        run: npx jest evals/safety/model.eval --ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-model-results
+          path: evals/results/safety-model.json
+          if-no-files-found: ignore
