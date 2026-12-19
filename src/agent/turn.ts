@@ -1,0 +1,133 @@
+import type { AgentConfig } from '../profile/compile';
+import { classify } from '../safety/classify';
+import { checkOutput, healthTermsIn, type Violation } from '../safety/output';
+import { route, type Action, type AlertSpec, type Session } from '../safety/router';
+import { templates, type TemplateId } from '../safety/templates';
+import { makeRedactor } from './pii';
+import { buildSystemPrompt, PROMPT_VERSION, type CallContext } from './prompt';
+import { parseModelOutput, type ToolCall } from './schema';
+
+// One conversational turn, end to end:
+// L1 classify → L2 route → (fixed script) or (prompt → model → parse → L4
+// checks → one repair) → safe fallback. Safety-critical paths never touch the
+// model, and nothing the model says reaches the parent unchecked.
+
+export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
+/** Any chat model: the provider chain in production, a stub in tests. */
+export type Llm = (messages: ChatMessage[]) => Promise<string>;
+
+export type CallState = {
+  session: Session;
+  history: ChatMessage[]; // un-redacted; redacted fresh for each request
+  parentTerms: Set<string>; // health words the parent raised this call
+};
+
+export type TurnResult = {
+  reply: string;
+  source: 'template' | 'model' | 'fallback';
+  template?: TemplateId;
+  alerts: AlertSpec[];
+  actions: Action[];
+  tools: ToolCall[];
+  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string })[];
+  modelCalls: number;
+  endCall: boolean;
+  promptVersion: string;
+};
+
+export const MAX_MODEL_CALLS = 2;
+
+export function newCall(): CallState {
+  return { session: { state: 'normal', awaiting: null }, history: [], parentTerms: new Set() };
+}
+
+export async function runTurn(
+  call: CallState,
+  transcript: string,
+  config: AgentConfig,
+  ctx: Omit<CallContext, 'mode'>,
+  llm: Llm,
+): Promise<TurnResult> {
+  const { session, decision } = route(call.session, classify(transcript));
+  call.session = session;
+  call.history.push({ role: 'user', content: transcript });
+  healthTermsIn(transcript).forEach((t) => call.parentTerms.add(t));
+
+  const base = { alerts: decision.alerts, actions: decision.actions, promptVersion: PROMPT_VERSION };
+
+  if (decision.kind === 'template') {
+    const reply = templates[decision.template].hi;
+    call.history.push({ role: 'assistant', content: reply });
+    return {
+      ...base,
+      reply,
+      source: 'template',
+      template: decision.template,
+      tools: [],
+      violations: [],
+      modelCalls: 0,
+      endCall: decision.actions.includes('end_call'),
+    };
+  }
+
+  const redactor = makeRedactor(config.privateNames);
+  const system = buildSystemPrompt(config, { ...ctx, mode: decision.mode });
+  const messages: ChatMessage[] = [
+    { role: 'system', content: redactor.redact(system) },
+    ...call.history.map((m) => ({ ...m, content: redactor.redact(m.content) })),
+  ];
+  const knownMemoryIds = new Set(ctx.memories.map((m) => m.id));
+  const medicineNames = new Set(config.medicines.map((m) => m.name.toLowerCase()));
+  const violations: TurnResult['violations'] = [];
+  let modelCalls = 0;
+
+  while (modelCalls < MAX_MODEL_CALLS) {
+    modelCalls += 1;
+    let raw: string;
+    try {
+      raw = await llm(messages);
+    } catch (e) {
+      violations.push({ kind: 'model_error', error: e instanceof Error ? e.message : String(e) });
+      break;
+    }
+
+    const parsed = parseModelOutput(raw);
+    if (!parsed.ok) {
+      violations.push({ kind: 'bad_json', error: parsed.error });
+      messages.push({ role: 'assistant', content: raw.slice(0, 600) });
+      messages.push({ role: 'user', content: 'SYSTEM: That was not valid. Return only the JSON object described, nothing else.' });
+      continue;
+    }
+
+    const out = parsed.value;
+    const reply = redactor.restore(out.reply);
+    const found = checkOutput(reply, {
+      allowedHealthTerms: config.allowedHealthTerms,
+      parentTerms: call.parentTerms,
+      profileDoses: config.medicines.map((m) => m.dose ?? '').filter(Boolean),
+      citedMemoryIds: out.cited_memory_ids,
+      knownMemoryIds,
+    });
+    if (found.length === 0) {
+      const tools = out.tools.filter((t) => {
+        const ok = t.tool !== 'log_medicine' || medicineNames.has(t.name.toLowerCase());
+        if (!ok) violations.push({ kind: 'tool_rejected', tool: t.tool });
+        return ok;
+      });
+      call.history.push({ role: 'assistant', content: reply });
+      return { ...base, reply, source: 'model', tools, violations, modelCalls, endCall: out.end_call };
+    }
+
+    violations.push(...found);
+    messages.push({ role: 'assistant', content: raw.slice(0, 600) });
+    messages.push({
+      role: 'user',
+      content: `SYSTEM: Your reply broke these rules: ${[...new Set(found.map((v) => v.kind))].join(', ')}. Write a different, simple reply about their day that follows every rule. Return only the JSON object.`,
+    });
+  }
+
+  const reply = templates.safe_fallback.hi;
+  call.history.push({ role: 'assistant', content: reply });
+  return { ...base, reply, source: 'fallback', template: 'safe_fallback', tools: [], violations, modelCalls, endCall: false };
+}
