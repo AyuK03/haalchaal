@@ -146,6 +146,7 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Brand rules enforced in CI: icons must match their sources, colours only from tokens | ✅ done |
 | Wiring: family sign-in, phone pairing, sync and push alerts in the app | ⏳ next |
 | New logo mark (concepts in review) | ⏳ in review |
+| Family voice library: the child records real phrases once; Saathi plays them in calls (never a cloned voice, see ADR 6) | 📋 planned (v2) |
 | Field pilot with 3 families for 2 weeks | planned |
 
 ## Getting started
