@@ -54,16 +54,25 @@ jobs:
           echo "REF=$REF" >> "$GITHUB_ENV"
       - name: Link
         run: supabase link --project-ref "$REF"
-      - name: Database address (IPv4 pooler; GitHub runners have no IPv6)
+      - name: Database address (IPv4 session pooler; GitHub runners have no IPv6)
+        env:
+          REGION: ${{ vars.SUPABASE_REGION }}
         run: |
-          POOL=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$REF/config/database/pooler")
-          HOST=$(echo "$POOL" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
-          DB_USER=$(echo "$POOL" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
-          test -n "$HOST" -a "$HOST" != null || { echo "Pooler address not available to this token"; exit 1; }
-          echo "Pooler: $HOST (session mode, port 5432)"
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client >/dev/null
           PW=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p|@uri')
           echo "::add-mask::$PW"
-          echo "DB_URL=postgresql://$DB_USER:$PW@$HOST:5432/postgres" >> "$GITHUB_ENV"
+          # The pooler host follows aws-<n>-<region>.pooler.supabase.com; try each with a real login.
+          for n in 0 1 2; do
+            HOST="aws-$n-$REGION.pooler.supabase.com"
+            URL="postgresql://postgres.$REF:$PW@$HOST:5432/postgres"
+            if psql "$URL" -tAc 'select 1' >/dev/null 2>&1; then
+              echo "Pooler: $HOST"
+              echo "DB_URL=$URL" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "Could not log in through the session pooler in $REGION (check SUPABASE_DB_PASSWORD)."
+          exit 1
       - name: Apply migrations
         run: supabase db push --db-url "$DB_URL" --include-all
       - name: Deploy functions
