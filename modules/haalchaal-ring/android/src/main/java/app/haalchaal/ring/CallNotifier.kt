@@ -60,6 +60,13 @@ object CallNotifier {
     )
   }
 
+  /** The white diya silhouette added by the app's notification-icon plugin; the app icon if it is missing. */
+  private fun smallIcon(context: Context): Int =
+    context.resources.getIdentifier("ic_stat_saathi", "drawable", context.packageName).takeIf { it != 0 }
+      ?: context.applicationInfo.icon
+
+  private val TERRACOTTA = 0xFFA8431C.toInt()
+
   fun canUseFullScreen(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 34) return true
     return context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
@@ -75,7 +82,8 @@ object CallNotifier {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(smallIcon(context))
+      .setColor(TERRACOTTA)
       .setContentTitle("साथी का फ़ोन")
       .setContentText("Saathi is calling · आपका रोज़ का हालचाल")
       .setCategory(NotificationCompat.CATEGORY_CALL)

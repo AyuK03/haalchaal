@@ -1,0 +1,5 @@
+<!-- Status-bar icon: white silhouette on transparent, simplified for 24dp (no arcs, no dots). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M48 6 C 56 18 62 27 62 36 C 62 45 56 51 48 51 C 40 51 34 45 34 36 C 34 27 40 18 48 6 Z M48 24 C 52 30 54 34 54 38 C 54 42 51 45 48 45 C 45 45 42 42 42 38 C 42 34 44 30 48 24 Z"/>
+  <path fill="#FFFFFF" d="M10 56 H86 C 86 75 69 90 48 90 C 27 90 10 75 10 56 Z"/>
+</svg>

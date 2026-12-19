@@ -34,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
@@ -55,7 +56,8 @@
     "export:web": "expo export --platform web",
     "results": "jest evals && node scripts/results.mjs",
     "results:check": "node scripts/results.mjs --check",
-    "evals": "jest evals"
+    "evals": "jest evals",
+    "icons": "node scripts/build-icons.mjs"
   },
   "private": true,
   "jest": {

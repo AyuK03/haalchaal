@@ -51,6 +51,7 @@ flowchart LR
 | `modules/haalchaal-ring/` | Native Android daily call: `setAlarmClock`, full-screen call notification, reboot/clock-change rescheduling, ring log | built, on-device test running |
 | `src/alerts/` | Day-level rules (missed calls, low mood, missed medicine) | done |
 | `evals/` | Safety eval set and runner (CI gate) | done |
+| `assets/brand/`, `scripts/build-icons.mjs`, `plugins/` | App identity: SVG sources, the icon build, and the config plugin that installs the notification icon | done |
 | `supabase/` | Schema, RLS, Edge Functions | planned |
 
 ## A call, end to end

@@ -1,0 +1,18 @@
+<!-- Full-bleed square icon (legacy launchers, iOS, web): background + mark, slightly larger. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#A8431C"/>
+  <circle cx="512" cy="500" r="360" fill="#B5502A"/>
+  <g transform="translate(512 512) scale(1.16) translate(-512 -512)">
+    <g transform="translate(0 22)">
+      <path d="M372 300 C 330 340 330 420 372 460" fill="none" stroke="#FBF6EC" stroke-width="30" stroke-linecap="round"/>
+      <path d="M652 300 C 694 340 694 420 652 460" fill="none" stroke="#FBF6EC" stroke-width="30" stroke-linecap="round"/>
+      <path d="M512 228 C 568 304 600 360 600 416 C 600 470 560 522 512 522 C 464 522 424 470 424 416 C 424 360 456 304 512 228 Z" fill="#E39B2D"/>
+      <path d="M512 330 C 541 374 557 404 557 434 C 557 466 536 494 512 494 C 488 494 467 466 467 434 C 467 404 483 374 512 330 Z" fill="#FBF6EC"/>
+      <path d="M292 540 H732 C 732 648 634 734 512 734 C 390 734 292 648 292 540 Z" fill="#FBF6EC"/>
+      <ellipse cx="512" cy="540" rx="220" ry="30" fill="#F1E7D6"/>
+      <circle cx="436" cy="626" r="15" fill="#E39B2D"/>
+      <circle cx="512" cy="640" r="15" fill="#E39B2D"/>
+      <circle cx="588" cy="626" r="15" fill="#E39B2D"/>
+    </g>
+  </g>
+</svg>
