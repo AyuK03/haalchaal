@@ -1,3 +1,4 @@
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -6,13 +7,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { newCall, runTurn, type TurnResult } from '@/agent/turn';
 import { ProxyError, proxyLlm } from '@/backend/llm';
+import { transcribe } from '@/backend/stt';
 import { compileProfile } from '@/profile/compile';
 import { Button } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
 // Talk to Saathi by typing: the real conversation engine end to end (safety
 // checks, the model through the server proxy, output checks, fallback).
-// Speech in and out comes with the voice build; replies can be read aloud now.
+// Speak with tap-to-talk (Whisper through the stt function) or type; replies
+// are read aloud with the phone's Hindi voice.
 
 const DEMO_PROFILE = compileProfile({
   elder: { name: 'Kamla Devi', addressAs: 'Amma' },
@@ -22,6 +25,9 @@ const DEMO_PROFILE = compileProfile({
 });
 
 type Line = { who: 'parent' | 'saathi'; text: string; tag?: string };
+
+const friendly = (e: unknown) =>
+  e instanceof ProxyError && e.code === 'daily_limit' ? "Today's free limit is used up." : 'Saathi could not be reached. Check the internet and try again.';
 
 const tagFor = (r: TurnResult) =>
   r.source === 'template' ? `safety script${r.detectedBy === 'model' ? ' (model flagged)' : ''}` : r.source === 'fallback' ? 'safe fallback' : undefined;
@@ -33,10 +39,10 @@ export default function Talk() {
   const [busy, setBusy] = useState(false);
   const [speak, setSpeak] = useState(Platform.OS !== 'web');
 
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || busy) return;
-    setDraft('');
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [recording, setRecording] = useState(false);
+
+  const reply = async (text: string) => {
     setBusy(true);
     setLines((l) => [...l, { who: 'parent', text }]);
     try {
@@ -44,10 +50,49 @@ export default function Talk() {
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       if (speak) Speech.speak(r.reply, { language: 'hi-IN', rate: DEMO_PROFILE.speech.rate });
     } catch (e) {
-      const why = e instanceof ProxyError && e.code === 'daily_limit' ? "Today's free limit is used up." : 'Saathi could not be reached. Check the internet and try again.';
-      setLines((l) => [...l, { who: 'saathi', text: why, tag: 'error' }]);
+      setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text || busy) return;
+    setDraft('');
+    reply(text);
+  };
+
+  // Tap to talk: first tap records, second tap stops and sends the turn.
+  const toggleMic = async () => {
+    if (busy) return;
+    if (!recording) {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        setLines((l) => [...l, { who: 'saathi', text: 'Please allow the microphone so Saathi can hear you.', tag: 'error' }]);
+        return;
+      }
+      Speech.stop(); // never record Saathi's own voice
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setRecording(true);
+      return;
+    }
+    setRecording(false);
+    await recorder.stop();
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    const uri = recorder.uri;
+    if (!uri) return;
+    setBusy(true);
+    try {
+      const text = await transcribe(uri);
+      setBusy(false);
+      if (text) reply(text);
+      else setLines((l) => [...l, { who: 'saathi', text: 'माफ़ कीजिए, सुनाई नहीं दिया। एक बार फिर बोलिए।', tag: 'heard nothing' }]);
+    } catch (e) {
+      setBusy(false);
+      setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     }
   };
 
@@ -72,6 +117,15 @@ export default function Talk() {
           ))}
           {busy ? <Text style={styles.small}>साथी सोच रही है…</Text> : null}
         </ScrollView>
+        <Button
+          mode="parent"
+          variant={recording ? 'dark' : 'answer'}
+          label={recording ? 'रोकिए · Stop and send' : 'बोलिए · Tap and speak'}
+          hint={recording ? 'Stops recording and sends what you said' : 'Starts listening'}
+          onPress={toggleMic}
+          style={{ marginHorizontal: space.md }}
+        />
+        {recording ? <Text style={[styles.small, { textAlign: 'center' }]}>सुन रही हूँ… बोलते रहिए</Text> : null}
         <View style={styles.composer}>
           <TextInput
             value={draft}
