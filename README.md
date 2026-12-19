@@ -113,6 +113,8 @@ flowchart LR
 
 More in [docs/architecture.md](docs/architecture.md) and the decision records in [docs/adr/](docs/adr/).
 
+Feedback from real phones, and what changed because of it, is logged in [docs/field/feedback-log.md](docs/field/feedback-log.md).
+
 ## Tech stack
 
 | Layer | Choice |
