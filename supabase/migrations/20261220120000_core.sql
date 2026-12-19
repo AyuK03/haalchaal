@@ -230,6 +230,7 @@ end $$;
 -- today's cap: paired phones 400, signed-in family 150, anonymous demo 20.
 create function public.bump_usage(kind text) returns boolean
 language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
 declare cap int; used int;
 begin
   if auth.uid() is null then
@@ -240,7 +241,7 @@ begin
     when public.is_anonymous() then 20
     else 150
   end;
-  insert into public.usage_counters as u (user_id, day, kind, count) values (auth.uid(), current_date, kind, 1)
+  insert into public.usage_counters as u (user_id, day, kind, count) values (auth.uid(), current_date, bump_usage.kind, 1)
   on conflict (user_id, day, kind) do update set count = u.count + 1
   returning u.count into used;
   return used <= cap;
