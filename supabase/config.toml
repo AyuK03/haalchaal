@@ -26,3 +26,7 @@ verify_jwt = false
 
 [functions.llm-proxy]
 verify_jwt = false
+
+# Like llm-proxy, call-coach validates the user's token through the database.
+[functions.call-coach]
+verify_jwt = false

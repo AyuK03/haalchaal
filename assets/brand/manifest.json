@@ -1,0 +1,22 @@
+{
+  "sources": {
+    "background.svg": "99d4303d249ae5e243f923e6df23f76d59227a5cb0de35f7b631a658b6fb350e",
+    "icon.svg": "23e51244b953ba3d0abcabce7e03679a98d93e6693d84591abe847b154772b41",
+    "mark.svg": "510d5de179530914cdeda0a268a584e3fb07f2bc3bb967e16c1b0cfd5420a1fe",
+    "monochrome.svg": "2de30f25113d4a72a02f879e493f93417da601221732dfeab580dc81db979482",
+    "notification.svg": "14c93839710abfd0f689592adcc945217760113c7e2fc1cbdf98ab74cd134118"
+  },
+  "outputs": {
+    "assets/images/android-icon-background.png": "686043eb65f6a837a4b89076e0c32b5fee579366370de2cd200cb3b119ef5138",
+    "assets/images/android-icon-foreground.png": "390eafb83c92211e35d97acf66f0479e3ef55e2bbcf2128934a670b6f3b8e0e7",
+    "assets/images/android-icon-monochrome.png": "27342ed631354cb352238734aba77cf98d749686a0acf39ef67b9f01e86cca0e",
+    "assets/images/favicon.png": "ed3e69daf331da22863b39dbe573b5af28777fd55ac168c51161276163495e81",
+    "assets/images/icon.png": "0de223e6ffa4acf395ebf156f9c563034b6eca828848bb6e234ad0d45095d67e",
+    "assets/images/splash-icon.png": "390eafb83c92211e35d97acf66f0479e3ef55e2bbcf2128934a670b6f3b8e0e7",
+    "assets/notification/drawable-hdpi/ic_stat_saathi.png": "44b7d6d220aafaaa130b79697b3daf01f7f6eef1f74b0a7f7ea7d3063c255b25",
+    "assets/notification/drawable-mdpi/ic_stat_saathi.png": "2a5605d1640b8666c216856a0c1be5e73de025e8a6c80b0bfc1deaf9a10597e5",
+    "assets/notification/drawable-xhdpi/ic_stat_saathi.png": "e48bc3c8491451e7ef1c775a8de8ec83169def4091f3148ebdf9fc32fa370811",
+    "assets/notification/drawable-xxhdpi/ic_stat_saathi.png": "ad3cef0c14b4960c9b1576a1eaa720c2f48b4950bd376703dea7ddf473fae0e9",
+    "assets/notification/drawable-xxxhdpi/ic_stat_saathi.png": "9dab33eaa23c794b48e05a4a49a90b2c4ba40b29c7f048162d1741b62b49d4cb"
+  }
+}

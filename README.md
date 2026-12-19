@@ -113,7 +113,7 @@ flowchart LR
 
 More in [docs/architecture.md](docs/architecture.md) and the decision records in [docs/adr/](docs/adr/).
 
-Feedback from real phones, and what changed because of it, is logged in [docs/field/feedback-log.md](docs/field/feedback-log.md).
+Feedback from real phones, and what changed because of it, is logged in [docs/field/feedback-log.md](docs/field/feedback-log.md). Brand rules (name, mark, colour, type, voice) are in [docs/brand.md](docs/brand.md).
 
 ## Tech stack
 
@@ -140,7 +140,12 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Screens: Aangan mockups approved; call screen built, parent and family screens next | ⏳ in progress |
 | Voice loop and the elder voice listening test | planned |
 | Supabase backend: schema, Row Level Security (29 pgTAP tests), pairing and usage-cap RPCs, `health` and `llm-proxy` functions, CI deploy | ✅ live |
-| Phone sync (outbox), family sign-in and push alerts | ⏳ next |
+| Sync outbox: retries with backoff, never loses a row, idempotent uploads (30 tests) | ✅ done |
+| Call-coach function: hooks grounded only in the day's notes, no medical advice (38 tests) | ✅ done |
+| Parent home and family Today and Call coach screens (from the approved mockups, demo data) | ✅ built |
+| Brand rules enforced in CI: icons must match their sources, colours only from tokens | ✅ done |
+| Wiring: family sign-in, phone pairing, sync and push alerts in the app | ⏳ next |
+| New logo mark (concepts in review) | ⏳ in review |
 | Field pilot with 3 families for 2 weeks | planned |
 
 ## Getting started

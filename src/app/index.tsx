@@ -20,6 +20,8 @@ export default function Home() {
         <Body>Saathi will call every day, ask about the day in Hindi, and keep the family close.</Body>
       </Card>
 
+      <Button label="Parent home (preview)" variant="primary" onPress={() => router.push('/parent')} />
+      <Button label="Family app (preview)" variant="secondary" onPress={() => router.push('/family')} />
       <Button label="Preview the call screen" variant="answer" onPress={() => router.push('/call')} />
       {Platform.OS === 'android' ? (
         <Button label="Daily ring test" variant="secondary" onPress={() => router.push('/ring-test')} hint="Check that the daily call rings on time" />

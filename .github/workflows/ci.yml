@@ -31,5 +31,7 @@ jobs:
         run: npx jest --ci
       - name: README eval table matches the code
         run: npm run results:check
+      - name: App icons match their sources
+        run: npm run icons:check
       - name: Web build
         run: npx expo export --platform web

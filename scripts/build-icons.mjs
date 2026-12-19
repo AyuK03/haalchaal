@@ -1,18 +1,24 @@
 // Renders every app icon from the SVG sources in assets/brand/.
 //   node scripts/build-icons.mjs
 // Outputs: launcher icons, adaptive layers, themed (monochrome) icon, splash
-// image, favicon, Android notification icons, and docs/media/brand-sheet.png.
+// image, favicon, Android notification icons, and docs/media/brand-sheet.png,
+// plus assets/brand/manifest.json for `npm run icons:check`.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const brand = (f) => fs.readFileSync(path.join(root, 'assets/brand', f), 'utf8');
+const brandDir = path.join(root, 'assets/brand');
+const brand = (f) => fs.readFileSync(path.join(brandDir, f), 'utf8');
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+const outputs = {};
 const out = (rel, png) => {
   const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, png);
+  outputs[rel] = sha256(png);
   console.log(`${rel}  ${png.length} bytes`);
 };
 const fontDir = path.join(root, 'node_modules/@expo-google-fonts/mukta');
@@ -49,6 +55,18 @@ const densities = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 };
 for (const [dpi, px] of Object.entries(densities)) {
   out(`assets/notification/drawable-${dpi}/ic_stat_saathi.png`, render(brand('notification.svg'), px));
 }
+
+// The brand sheet below is left out: WebKit's PNG is not byte-stable between runs.
+const sources = Object.fromEntries(
+  fs
+    .readdirSync(brandDir)
+    .filter((f) => f.endsWith('.svg'))
+    .sort()
+    .map((f) => [f, sha256(fs.readFileSync(path.join(brandDir, f)))]),
+);
+const sorted = Object.fromEntries(Object.entries(outputs).sort(([a], [b]) => a.localeCompare(b)));
+fs.writeFileSync(path.join(brandDir, 'manifest.json'), `${JSON.stringify({ sources, outputs: sorted }, null, 2)}\n`);
+console.log('assets/brand/manifest.json');
 
 // Brand sheet for the README and reviews
 const appIcon = dataUri(render(rounded(icon), 360));

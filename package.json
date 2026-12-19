@@ -57,7 +57,8 @@
     "results": "jest evals && node scripts/results.mjs",
     "results:check": "node scripts/results.mjs --check",
     "evals": "jest evals",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "icons:check": "node scripts/check-icons.mjs"
   },
   "private": true,
   "jest": {
