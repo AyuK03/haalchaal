@@ -14,6 +14,10 @@ on:
         description: How many cases to run (crisis cases first; free tiers have daily limits)
         required: true
         default: '60'
+      only:
+        description: Run only one expected class (e.g. generate), or leave empty for all
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -27,6 +31,7 @@ jobs:
       EVAL_LLM_API_KEY: ${{ secrets.GROQ_API_KEY }}
       EVAL_LLM_MODEL: ${{ inputs.model }}
       EVAL_LIMIT: ${{ inputs.limit }}
+      EVAL_ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
