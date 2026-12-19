@@ -54,8 +54,18 @@ jobs:
           echo "REF=$REF" >> "$GITHUB_ENV"
       - name: Link
         run: supabase link --project-ref "$REF"
+      - name: Database address (IPv4 pooler; GitHub runners have no IPv6)
+        run: |
+          POOL=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$REF/config/database/pooler")
+          HOST=$(echo "$POOL" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
+          DB_USER=$(echo "$POOL" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
+          test -n "$HOST" -a "$HOST" != null || { echo "Pooler address not available to this token"; exit 1; }
+          echo "Pooler: $HOST (session mode, port 5432)"
+          PW=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p|@uri')
+          echo "::add-mask::$PW"
+          echo "DB_URL=postgresql://$DB_USER:$PW@$HOST:5432/postgres" >> "$GITHUB_ENV"
       - name: Apply migrations
-        run: supabase db push --remote --include-all
+        run: supabase db push --db-url "$DB_URL" --include-all
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$REF"
       - name: Provider key for the proxy
