@@ -1,48 +1,39 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Platform, StyleSheet, Text } from 'react-native';
 
-import { density, fonts, palette, radius, shadow, space } from '@/ui/tokens';
+import { Body, Button, Card, Screen } from '@/ui/components';
+import { density, fonts, palette, space } from '@/ui/tokens';
 
-// Placeholder home while the Aangan screens go through mockup review.
+// Early build home: entry points to what exists so far, while the Aangan
+// parent and family screens are built from the approved mockups.
 export default function Home() {
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text accessibilityRole="header" style={styles.brand}>
-          हालचाल
-        </Text>
-        <Text style={styles.title}>HaalChaal</Text>
-        <Text style={styles.lead}>
-          A daily Hindi voice companion for elderly parents living alone, and a calm view for their family.
-        </Text>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>साथी रोज़ हालचाल पूछेगी</Text>
-          <Text style={styles.body}>Saathi will call every day, ask about the day in Hindi, and keep the family close.</Text>
-        </View>
-        <Text style={styles.note}>Early build: screens are in design review.</Text>
-      </ScrollView>
-    </SafeAreaView>
+    <Screen>
+      <Text accessibilityRole="header" style={styles.brand}>
+        हालचाल
+      </Text>
+      <Text style={styles.title}>HaalChaal</Text>
+      <Body soft>A daily Hindi voice companion for elderly parents living alone, and a calm view for their family.</Body>
+
+      <Card style={{ gap: space.sm }}>
+        <Text style={styles.cardTitle}>साथी रोज़ हालचाल पूछेगी</Text>
+        <Body>Saathi will call every day, ask about the day in Hindi, and keep the family close.</Body>
+      </Card>
+
+      <Button label="Preview the call screen" variant="answer" onPress={() => router.push('/call')} />
+      {Platform.OS === 'android' ? (
+        <Button label="Daily ring test" variant="secondary" onPress={() => router.push('/ring-test')} hint="Check that the daily call rings on time" />
+      ) : (
+        <Body soft>The daily ring test runs in the Android app.</Body>
+      )}
+      <Text style={styles.note}>Early build: more screens are on the way.</Text>
+    </Screen>
   );
 }
 
-const d = density.family;
-
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.paper },
-  page: { padding: space.lg, gap: space.md, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  brand: { fontFamily: fonts.extrabold, fontSize: 56, color: palette.terracotta, marginTop: space.xl },
-  title: { fontFamily: fonts.bold, fontSize: d.title, color: palette.ink },
-  lead: { fontFamily: fonts.regular, fontSize: d.lead, lineHeight: d.lead * d.lineHeight, color: palette.inkSoft },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    gap: space.sm,
-    borderWidth: 1,
-    borderColor: palette.sandDeep,
-    ...shadow.card,
-  },
+  brand: { fontFamily: fonts.extrabold, fontSize: 56, lineHeight: 72, color: palette.terracotta, marginTop: space.xl },
+  title: { fontFamily: fonts.bold, fontSize: density.family.title, color: palette.ink },
   cardTitle: { fontFamily: fonts.bold, fontSize: density.parent.lead, color: palette.ink },
-  body: { fontFamily: fonts.regular, fontSize: d.body, lineHeight: d.body * d.lineHeight, color: palette.ink },
-  note: { fontFamily: fonts.medium, fontSize: d.caption, color: palette.inkSoft },
+  note: { fontFamily: fonts.medium, fontSize: density.family.caption, color: palette.inkSoft },
 });

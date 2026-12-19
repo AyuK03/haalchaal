@@ -127,8 +127,9 @@ More in [docs/architecture.md](docs/architecture.md) and the decision records in
 | Care profile and the compiler that limits health topics | ✅ done |
 | Provider chain, PII redaction, ring de-duplication, day rules | ✅ done |
 | Aangan design tokens with contrast tests | ✅ done |
-| Daily ring proven on a cheap Android phone (≥ 95% on time over 5 days) | ⏳ next: needs a physical phone |
-| Screens: mockups for review, then parent and family screens | ⏳ next |
+| Daily ring: native Android module (exact alarm clock, full-screen call, reboot-safe) and a ring test screen | ✅ built |
+| Daily ring proven on a real phone (≥ 95% on time over 5 days, OnePlus Nord 3, Android 16) | ⏳ running |
+| Screens: Aangan mockups approved; call screen built, parent and family screens next | ⏳ in progress |
 | Voice loop and the elder voice listening test | planned |
 | Supabase schema, RLS, sync and push alerts | planned |
 | Field pilot with 3 families for 2 weeks | planned |
@@ -164,8 +165,9 @@ src/
   safety/        lexicon, classifier, risk router, scripts, output checks
   agent/         PII redaction (prompting and memory to come)
   inference/     provider chain with circuit breakers
-  ring/          daily ring de-duplication
+  ring/          daily ring de-duplication and the reliability report
   alerts/        day-level alert rules
+modules/haalchaal-ring/  native Android module for the daily call (Kotlin)
 evals/safety/    eval set and runner (CI gate)
 docs/            architecture, safety policy, decision records, field guides
 ```

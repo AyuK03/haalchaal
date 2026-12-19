@@ -47,7 +47,8 @@ flowchart LR
 | `src/safety/` | L1 lexicon and classifier, L2 router, fixed scripts, L4 output checks | done |
 | `src/agent/` | Prompt building, tools, memory grounding, PII redaction | redaction done |
 | `src/inference/` | Provider chain with timeouts and circuit breakers | done |
-| `src/ring/` | Daily ring triggers and de-duplication | logic done |
+| `src/ring/` | Ring de-duplication and the reliability report | done |
+| `modules/haalchaal-ring/` | Native Android daily call: `setAlarmClock`, full-screen call notification, reboot/clock-change rescheduling, ring log | built, on-device test running |
 | `src/alerts/` | Day-level rules (missed calls, low mood, missed medicine) | done |
 | `evals/` | Safety eval set and runner (CI gate) | done |
 | `supabase/` | Schema, RLS, Edge Functions | planned |

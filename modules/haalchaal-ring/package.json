@@ -1,0 +1,7 @@
+{
+  "name": "haalchaal-ring",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Daily call ring for HaalChaal: exact alarm clock, full-screen call notification, ring log."
+}
