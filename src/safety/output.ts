@@ -95,5 +95,8 @@ export function checkOutput(reply: string, ctx: OutputContext): Violation[] {
 /** Health words the parent said themselves, so Saathi may ask about them later in the call. */
 export function healthTermsIn(parentText: string): Set<string> {
   const text = normalize(parentText);
-  return new Set(ALL_HEALTH_TERMS.filter((t) => containsTerm(text, t)));
+  const said = ALL_HEALTH_TERMS.filter((t) => containsTerm(text, t));
+  // A topic in one spelling allows its other spellings: they say "ghutne", Saathi writes "घुटने".
+  const groups = [...Object.values(conditionTerms), medicineWords].map((g) => g.map((t) => t.toLowerCase()));
+  return new Set([...said, ...groups.filter((g) => g.some((t) => said.includes(t))).flat()]);
 }

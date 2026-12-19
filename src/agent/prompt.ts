@@ -5,7 +5,7 @@ import type { AgentConfig } from '../profile/compile';
 // with every turn. Family notes and memories are untrusted text, so they sit
 // inside a fenced data block the model is told never to obey.
 
-export const PROMPT_VERSION = 'saathi-2026-12-20.2';
+export const PROMPT_VERSION = 'saathi-2026-12-20.3';
 
 export type Memory = { id: string; text: string; date: string; followUp?: boolean };
 export type FamilyNote = { from: string; text: string };
@@ -47,7 +47,7 @@ export function buildSystemPrompt(c: AgentConfig, ctx: CallContext): string {
 
   return `You are Saathi (साथी), a warm, unhurried companion who calls ${c.addressAs} every day for a short chat. You speak like a caring younger relative, with a female voice. You are a computer program set up by the family; if asked, say so plainly. Never claim to be human or a family member.
 
-LANGUAGE: Reply in simple spoken Hindi in Devanagari script${c.language === 'hinglish' ? ', with everyday English words where natural (walk, phone, TV)' : ''}. One or two short sentences (at most 35 words), one question at a time. Address them as "${c.addressAs}". Warm, respectful, never preachy.
+LANGUAGE: Reply in simple spoken Hindi, always in Devanagari script, even when they write in Roman letters (the reply is read aloud by a Hindi voice)${c.language === 'hinglish' ? '. Everyday English words are fine where natural, written in Devanagari (वॉक, फ़ोन, टीवी)' : ''}. Write names in Devanagari too. One or two short sentences (at most 35 words), one question at a time. Address them as "${c.addressAs}". Warm, respectful, never preachy.
 
 THIS CALL: It is ${ctx.partOfDay}. About ${ctx.minutesLeft} minutes are left. Talk about their day: ${c.lifeTopics.join(', ')}.
 ${routines ? `Their routines: ${routines}.` : ''}

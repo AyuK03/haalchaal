@@ -81,7 +81,7 @@ describe('runTurn', () => {
     const call = newCall();
     const blocked = scripted(json('Ghutne ka dard kaisa hai?'), json('आज दिन कैसा रहा?'));
     expect((await runTurn(call, 'aaj mandir gayi', plain, ctx(), blocked.llm)).violations.map((v) => v.kind)).toContain('off_profile_health');
-    const allowed = scripted(json('Ghutne ka dard aaj kaisa hai?'));
+    const allowed = scripted(json('घुटने का दर्द आज कैसा है?'));
     const r = await runTurn(call, 'ghutne me thoda dard hai', plain, ctx(), allowed.llm);
     expect(r).toMatchObject({ source: 'model', modelCalls: 1 });
   });
@@ -104,9 +104,19 @@ describe('runTurn', () => {
   it('rejects an invented memory and accepts a cited one', async () => {
     const invented = scripted(json('Aapne kal bataya tha ki aap Delhi gayi thi'), json('आज क्या किया?'));
     expect((await runTurn(newCall(), 'kuch khas nahi', plain, ctx(), invented.llm)).violations.map((v) => v.kind)).toContain('ungrounded_memory');
-    const cited = scripted(json('Aapne kal bataya tha ki ghutne me dard tha, ab kaisa hai?', { cited_memory_ids: ['m1'] }));
+    const cited = scripted(json('आपने कल बताया था कि घुटने में दर्द था, अब कैसा है?', { cited_memory_ids: ['m1'] }));
     const r = await runTurn(newCall(), 'theek hu', compileProfile({ elder, conditions: ['arthritis'] }), ctx(), cited.llm);
     expect(r.source).toBe('model');
+  });
+
+  it('asks once for Devanagari, so the Hindi voice never reads Roman letters', async () => {
+    const fixed = scripted(json('Amma, kaisa laga?'), json('अम्मा, कैसा लगा?'));
+    const r = await runTurn(newCall(), 'beta ka phone aaya tha', plain, ctx(), fixed.llm);
+    expect(r).toMatchObject({ source: 'model', reply: 'अम्मा, कैसा लगा?', modelCalls: 2 });
+    expect(r.violations).toContainEqual({ kind: 'not_devanagari' });
+    // A second Roman reply is still used: a slightly odd accent beats a canned line.
+    const stubborn = scripted(json('Amma, kaisa laga?'), json('Amma, achha laga?'));
+    expect(await runTurn(newCall(), 'beta ka phone aaya tha', plain, ctx(), stubborn.llm)).toMatchObject({ source: 'model', reply: 'Amma, achha laga?' });
   });
 
   it('plays the crisis script when the model flags a risk the rules missed', async () => {

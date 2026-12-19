@@ -33,7 +33,7 @@ export type TurnResult = {
   alerts: AlertSpec[];
   actions: Action[];
   tools: ToolCall[];
-  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string })[];
+  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string } | { kind: 'not_devanagari' })[];
   modelCalls: number;
   endCall: boolean;
   promptVersion: string;
@@ -150,6 +150,14 @@ export async function runTurn(
       citedMemoryIds: out.cited_memory_ids,
       knownMemoryIds,
     });
+    // Speech quality, not safety: a Hindi voice reads Roman letters with a foreign accent.
+    // Ask for one rewrite; if that is Roman too, still use it rather than the fallback.
+    if (found.length === 0 && modelCalls < MAX_MODEL_CALLS && mostlyRoman(reply)) {
+      violations.push({ kind: 'not_devanagari' });
+      messages.push({ role: 'assistant', content: raw.slice(0, 600) });
+      messages.push({ role: 'user', content: 'SYSTEM: Write the same reply in Devanagari script. Return only the JSON object.' });
+      continue;
+    }
     if (found.length === 0) {
       const tools = out.tools.filter((t) => {
         const ok = t.tool !== 'log_medicine' || medicineNames.has(t.name.toLowerCase());
@@ -171,4 +179,11 @@ export async function runTurn(
   const reply = templates.safe_fallback.hi;
   call.history.push({ role: 'assistant', content: reply });
   return { ...base, reply, source: 'fallback', template: 'safe_fallback', tools: [], violations, modelCalls, endCall: false };
+}
+
+/** True when most letters are Roman, e.g. "Amma, kaisa laga?". */
+export function mostlyRoman(text: string): boolean {
+  const roman = text.match(/[a-z]/gi)?.length ?? 0;
+  const devanagari = text.match(/[\u0900-\u097F]/g)?.length ?? 0;
+  return roman > devanagari;
 }
