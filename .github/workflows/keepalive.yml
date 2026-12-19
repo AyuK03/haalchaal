@@ -1,0 +1,39 @@
+# Keeps the free services awake and warns when one is down.
+# Supabase pauses free projects after 7 idle days, and GitHub turns off
+# scheduled workflows in repos with no activity for 60 days.
+name: Keep-alive
+
+on:
+  schedule:
+    - cron: '17 3 */2 * *' # every 2 days, 08:47 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: ${{ secrets.SUPABASE_HEALTH_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Web demo is up
+        run: curl -fsS --retry 3 --max-time 20 -o /dev/null https://ayuk03.github.io/haalchaal/
+
+      - name: Backend health (a real database read)
+        if: env.HEALTH_URL != ''
+        run: curl -fsS --retry 3 --max-time 30 "$HEALTH_URL"
+
+      - name: Keep this schedule enabled
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
+
+      - name: Open an issue if anything is down
+        if: failure()
+        run: |
+          gh issue create --repo "${{ github.repository }}" \
+            --title "Keep-alive failed on $(date -u +%F)" \
+            --body "A scheduled health check failed. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

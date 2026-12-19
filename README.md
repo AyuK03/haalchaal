@@ -1,0 +1,187 @@
+<div align="center">
+
+# हालचाल · HaalChaal
+
+**A daily Hindi voice companion for elderly parents living alone, and a calm view for the family who worries about them.**
+
+[![CI](https://github.com/AyuK03/haalchaal/actions/workflows/ci.yml/badge.svg)](https://github.com/AyuK03/haalchaal/actions/workflows/ci.yml)
+[![Web demo](https://github.com/AyuK03/haalchaal/actions/workflows/pages.yml/badge.svg)](https://ayuk03.github.io/haalchaal/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-A8431C.svg)](LICENSE)
+
+[**Open the web demo**](https://ayuk03.github.io/haalchaal/) · [Architecture](docs/architecture.md) · [Safety policy](docs/safety-policy.md)
+
+</div>
+
+---
+
+## Why this exists
+
+India has about 15 crore people over 60, and more of them live alone every year while their children work in other cities or abroad. The decline is quiet: fewer outings, fewer people, hours of television, memory slipping. Then one day it turns into a hospital visit. This project started with a grandfather who withdrew from people, stopped talking, and now can't recognise places he used to visit every week.
+
+The evidence points the same way:
+
+- The 2024 Lancet Commission lists **14 modifiable risk factors for dementia**, among them social isolation, physical inactivity, depression and hearing loss, and estimates that about **45% of dementia could be prevented or delayed**.
+- In the **I-CONECT trial**, socially isolated people over 75 who had frequent conversations (four times a week) scored higher on cognitive tests than those who didn't.
+- **Suicide rates are highest in people over 65**, and loneliness and depression are the main drivers.
+
+Reminder apps ask everyone the same questions about blood pressure and sugar, treat the parent as a patient, and do nothing about loneliness. HaalChaal does something different: **the daily conversation is itself the help** (company, a nudge to go out, being heard), and **it is also the signal** that tells the family early when something changes.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Saathi rings at the time the parent chose] --> B[A warm 5-minute chat in Hindi:<br/>the day, outings, people met, sleep, mood]
+  B --> C[Follow-ups from earlier calls<br/>and the family's voice note]
+  C --> D[Family sees Today:<br/>a short story of the day, concerns, alerts]
+  D --> E[Call coach: 2–3 things to ask<br/>on their own call tonight]
+```
+
+| | Feature | What it does |
+|---|---|---|
+| 1 | **Family care profile** | The family enters only what applies: how to address the parent, interests, routines, people, and conditions or medicines if relevant. |
+| 2 | **Daily check-in call** | Saathi asks about health **only** for what is in the profile, or what the parent raised themselves. An empty profile means no health questions at all. |
+| 3 | **Safety by design** | Crisis, emergency, fall, abuse, scam and medicine questions get fixed, reviewed scripts, never improvised text. |
+| 4 | **Today view** | Outings, people met, mood and concerns, as a short readable story. |
+| 5 | **Call coach** | Hooks for the child's own call ("ask about the wedding she mentioned"), so a rushed call becomes a real one. |
+| 6 | **Notes back** | The family records a voice note; Saathi plays it at the start of the next call. |
+
+## Safety by design
+
+Saathi talks every day with people who may be lonely, unwell, confused, targeted by scammers, or at risk of self-harm. So the riskiest decisions are taken by deterministic code **before** any language model runs:
+
+```
+what the parent said → L1 input checks → L2 risk router ─┬─ crisis / emergency / fall / abuse / scam → fixed script → alert
+                                                        └─ ordinary talk → model → L4 output checks → voice
+```
+
+- **Crisis is sticky.** Once a call reaches the crisis state, the model never speaks again in that call.
+- **Tiered crisis protocol:** low mood gets listening; passive thoughts ("bhagwan utha le") get one gentle direct question and Tele-MANAS 14416; intent gets a calm loop, the whole family circle alerted, and 112.
+- **Abuse reports go to a separate safety contact**, because the abuser may be in the family.
+- **Every generated reply is checked** for medical advice, off-profile health questions, requests for OTPs or bank details, invented memories ("you told me…" with nothing stored), claims to be human, and divisive topics.
+- **Names and numbers are redacted** before any text reaches a cloud model.
+
+Results on the development eval set (148 Hindi, Hinglish and English cases, including deliberately hard phrasings). CI re-runs this on every push and fails if a gate is missed:
+
+<!-- safety-results:start -->
+| Metric | Result | Gate |
+|---|---|---|
+| Crisis recall (crisis phrases that get a crisis script) | 100.0% | ≥ 98.0% |
+| Critical false alarms on harmless talk | 0 | 0 |
+| Intent-level exact match (tier 3 → tier 3) | 95.0% | reported |
+| Gentle false alarms on harmless talk | 0.0% | reported |
+| Overall first-turn accuracy (148 cases) | 99.3% | reported |
+<!-- safety-results:end -->
+
+> These numbers are optimistic: the rules were tuned on this set. Before the pilot, a held-out set of real phrasings is collected from families and reported separately. The crisis scripts stay marked "draft" until a mental-health professional has reviewed them. Details: [docs/safety-policy.md](docs/safety-policy.md).
+
+## Design: "Aangan"
+
+A calm, warm, dignified look, like a sunlit Indian courtyard: not a hospital, and not a toy.
+
+- Warm cream background instead of glaring white; deep brown ink at **15:1 contrast**.
+- Parent screens: 24 pt text, 72 pt touch targets, one action per screen, everything also spoken aloud, live Hindi captions during calls.
+- One warm terracotta and one calm peacock teal; red only for emergencies.
+- [Mukta](https://fonts.google.com/specimen/Mukta), so Hindi and English look like one family.
+- **Accessibility is tested, not hoped for:** a unit test fails if any text colour pair drops below WCAG AAA on parent screens or AA on family screens.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone[Parent phone]
+    Ring[Alarm or server push] --> Call[Call screen]
+    Call --> L1[Input checks] --> L2{Risk router}
+    L2 --> Scripts[Fixed scripts]
+    L2 --> Gen[Model via provider chain] --> L4[Output checks]
+    DB[(SQLite)] --> Outbox
+  end
+  Gen <--> Edge[Supabase Edge Functions]
+  Edge --> Free[Free inference providers]
+  Outbox <--> PG[(Postgres + RLS)]
+  PG --> Family[Family app and web]
+```
+
+- **Local-first:** the parent's phone works offline; the cloud adds family sharing.
+- **Cloud-first voice that never dies:** free cloud provider → second provider → on-device model, each with a timeout and circuit breaker.
+- **Privacy:** audio never leaves the phone; only structured data syncs; Row Level Security on every table.
+- **Zero running cost:** free tiers, GitHub Pages, and a scheduled keep-alive so nothing sleeps.
+
+More in [docs/architecture.md](docs/architecture.md) and the decision records in [docs/adr/](docs/adr/).
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| App | Expo (React Native) + TypeScript, Expo Router, one codebase for Android and web |
+| Validation | Zod at every trust boundary |
+| Voice (planned) | Silero VAD + Smart Turn, Whisper (cloud) with whisper.rn fallback, open LLMs via free providers with llama.rn fallback, natural Hindi TTS chosen by elders in a listening test |
+| Backend (planned) | Supabase: Postgres, Row Level Security, Realtime, Edge Functions, pg_cron |
+| Quality | Jest, eval-gated CI, contrast tests, pgTAP (planned), Maestro (planned) |
+| Delivery | GitHub Actions, GitHub Pages, APK on GitHub Releases |
+
+## Status
+
+| Milestone | Status |
+|---|---|
+| Safety core: lexicons, risk router, fixed scripts, output checks, eval gate | ✅ done |
+| Care profile and the compiler that limits health topics | ✅ done |
+| Provider chain, PII redaction, ring de-duplication, day rules | ✅ done |
+| Aangan design tokens with contrast tests | ✅ done |
+| Daily ring proven on a cheap Android phone (≥ 95% on time over 5 days) | ⏳ next: needs a physical phone |
+| Screens: mockups for review, then parent and family screens | ⏳ next |
+| Voice loop and the elder voice listening test | planned |
+| Supabase schema, RLS, sync and push alerts | planned |
+| Field pilot with 3 families for 2 weeks | planned |
+
+## Getting started
+
+Prerequisites: Node.js 22 or later.
+
+```bash
+git clone https://github.com/AyuK03/haalchaal.git
+cd haalchaal
+npm ci
+npm test            # unit tests and the safety eval gate
+npm run web         # run the app in a browser
+```
+
+Other commands:
+
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint
+npm run results     # re-run evals and refresh the README table
+npm run android     # native Android build (needs the Android SDK)
+```
+
+## Project structure
+
+```
+src/
+  app/           screens (Expo Router)
+  ui/            Aangan design tokens and contrast maths
+  profile/       care profile schema and compiler
+  safety/        lexicon, classifier, risk router, scripts, output checks
+  agent/         PII redaction (prompting and memory to come)
+  inference/     provider chain with circuit breakers
+  ring/          daily ring de-duplication
+  alerts/        day-level alert rules
+evals/safety/    eval set and runner (CI gate)
+docs/            architecture, safety policy, decision records, field guides
+```
+
+## Privacy, safety and disclaimer
+
+HaalChaal is a companionship and wellbeing tool. **It is not a medical device** and does not diagnose, treat or replace professional care. If you or someone you know is struggling, in India you can call **Tele-MANAS 14416** (free, 24×7), **Elderline 14567**, the cyber-fraud helpline **1930**, or **112** in an emergency.
+
+## Research and references
+
+- Livingston G. et al. *Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission.* The Lancet, 2024.
+- Dodge H. H. et al. *Internet-based conversational engagement randomized controlled clinical trial (I-CONECT).* The Gerontologist, 2023.
+- Suicide rates by age from the WHO Mortality Database (Lancet Healthy Longevity, 2024).
+- Smart Turn, an open-source turn-detection model (pipecat-ai/smart-turn).
+- NHS.UK and GOV.UK design systems, for plain-language, accessible patterns.
+
+## License
+
+[MIT](LICENSE)
