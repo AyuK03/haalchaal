@@ -74,7 +74,7 @@ jobs:
           echo "Could not log in through the session pooler in $REGION (check SUPABASE_DB_PASSWORD)."
           exit 1
       - name: Apply migrations
-        run: supabase db push --db-url "$DB_URL" --include-all
+        run: supabase db push --remote="$DB_URL" --include-all --yes
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$REF"
       - name: Provider key for the proxy
