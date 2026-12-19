@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 
 import { Ring } from '../../modules/haalchaal-ring';
 import { palette } from '@/ui/tokens';
+import { hindiVoice } from '@/voice/hindi';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,6 +33,7 @@ export default function RootLayout() {
   // Opening the app always re-arms the daily calls (a swipe-away can cancel them).
   useEffect(() => {
     Ring?.rearm();
+    void hindiVoice(); // look up the Hindi voice early so the first line has no delay
   }, []);
 
   // Font failure must not block the app: system fonts still render Devanagari.

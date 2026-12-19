@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Ring } from '../../modules/haalchaal-ring';
 import { Body, Button, Card, Screen } from '@/ui/components';
 import { callStates, density, fonts, palette, space } from '@/ui/tokens';
+import { speakHindi } from '@/voice/hindi';
 
 const P = density.parent;
 
@@ -53,10 +54,7 @@ function Pulse() {
 /** Records the answer, which also stops the ring, and greets the parent. */
 function startCall(slot?: string) {
   if (slot) Ring?.markOutcome(slot, 'answered');
-  Speech.speak('नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है। आपकी आवाज़ वाली बातचीत जल्द शुरू होगी।', {
-    language: 'hi-IN',
-    rate: 0.9,
-  });
+  speakHindi('नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है। आपकी आवाज़ वाली बातचीत जल्द शुरू होगी।');
 }
 
 // Tapping Answer, or the notification itself, already means "yes": skip the ringing screen.

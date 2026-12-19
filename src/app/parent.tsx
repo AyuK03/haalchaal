@@ -9,13 +9,13 @@ import Svg, { Path } from 'react-native-svg';
 import { Ring } from '../../modules/haalchaal-ring';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
+import { speakHindi } from '@/voice/hindi';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 const P = density.parent;
 const DEFAULT_TIMES = ['10:30', '19:00'];
 const HELP_SECONDS = 5;
 const NOTE = 'अम्मा, मैं रोहित। आज शाम को फ़ोन करूँगा। अपना ध्यान रखना।';
-const HINDI = { language: 'hi-IN', rate: 0.9 };
 const PLAY_SIZE = 68;
 const PLAY_ICON = 'M8 5v14l11-7z';
 const PAUSE_ICON = 'M6 5h4v14H6zM14 5h4v14h-4z';
@@ -72,7 +72,7 @@ export default function ParentHome() {
     setPlaying(true);
     const done = () => setPlaying(false);
     // No onStopped: a late stop event from a paused note would mark the replay as finished.
-    Speech.speak(NOTE, { ...HINDI, onDone: done, onError: done });
+    speakHindi(NOTE, { onDone: done, onError: done });
   };
 
   const talk = () => {
@@ -89,7 +89,7 @@ export default function ParentHome() {
   const startHelp = () => {
     if (timer.current) return;
     stopNote();
-    Speech.speak(`${HELP_SECONDS} सेकंड में 112 पर फ़ोन लगेगा`, HINDI);
+    speakHindi(`${HELP_SECONDS} सेकंड में 112 पर फ़ोन लगेगा`);
     // Counted from the clock, not by ticks: timers run late when the phone is busy.
     const end = Date.now() + HELP_SECONDS * 1000;
     setHelpLeft(HELP_SECONDS);
@@ -102,7 +102,7 @@ export default function ParentHome() {
       }
       closeHelp();
       // tel: only opens the dialer with 112 filled in; the parent still presses call.
-      Linking.openURL('tel:112').catch(() => Speech.speak('फ़ोन नहीं खुल सका। 112 पर ख़ुद फ़ोन लगाएँ।', HINDI));
+      Linking.openURL('tel:112').catch(() => speakHindi('फ़ोन नहीं खुल सका। 112 पर ख़ुद फ़ोन लगाएँ।'));
     }, 200);
   };
 

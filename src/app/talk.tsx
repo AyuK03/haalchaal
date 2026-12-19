@@ -11,6 +11,7 @@ import { transcribe } from '@/backend/stt';
 import { compileProfile } from '@/profile/compile';
 import { Button } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
+import { speakHindi } from '@/voice/hindi';
 
 // Talk to Saathi by typing: the real conversation engine end to end (safety
 // checks, the model through the server proxy, output checks, fallback).
@@ -48,7 +49,7 @@ export default function Talk() {
     try {
       const r = await runTurn(call, text, DEMO_PROFILE, { partOfDay: 'evening', medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
-      if (speak) Speech.speak(r.reply, { language: 'hi-IN', rate: DEMO_PROFILE.speech.rate });
+      if (speak) speakHindi(r.reply, { rate: DEMO_PROFILE.speech.rate });
     } catch (e) {
       setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     } finally {
