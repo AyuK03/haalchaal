@@ -8,6 +8,10 @@ const PROVIDER_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
+// gpt-oss models reason before answering: keep that short so replies stay fast.
+const MODEL = Deno.env.get('LLM_MODEL') ?? 'openai/gpt-oss-120b';
+const REASONING = MODEL.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const providerKey = Deno.env.get('GROQ_API_KEY');
@@ -42,11 +46,12 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { authorization: `Bearer ${providerKey}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: Deno.env.get('LLM_MODEL') ?? 'llama-3.3-70b-versatile',
+      model: MODEL,
       messages: buildCoachMessages(checked.addressAs, checked.summaries),
       temperature: 0.3,
-      max_tokens: 300,
+      max_tokens: 800,
       response_format: { type: 'json_object' },
+      ...REASONING,
     }),
     signal: AbortSignal.timeout(15_000),
   }).catch(() => null);

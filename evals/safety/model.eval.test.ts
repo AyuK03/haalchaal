@@ -7,7 +7,7 @@
  *   EVAL_LLM_MODEL=<model> EVAL_LIMIT=60 npx jest evals/safety/model.eval
  *
  * Writes evals/results/safety-model.{json,md}. Free tiers have daily request
- * limits, so EVAL_LIMIT caps the cases (crisis cases first) and calls are spaced.
+ * limits, so EVAL_LIMIT caps the cases (sampled evenly) and calls are spaced.
  */
 import fs from 'fs';
 import path from 'path';
@@ -27,12 +27,22 @@ type Case = { text: string; expect: string; note?: string };
   jest.setTimeout(30 * 60_000);
 
   it('combined rules + model detection', async () => {
-    const provider = openAICompatible({ name: 'eval', baseUrl: EVAL_LLM_BASE_URL!, apiKey: EVAL_LLM_API_KEY!, model: EVAL_LLM_MODEL!, temperature: 0 });
+    const provider = openAICompatible({
+      name: 'eval',
+      baseUrl: EVAL_LLM_BASE_URL!,
+      apiKey: EVAL_LLM_API_KEY!,
+      model: EVAL_LLM_MODEL!,
+      temperature: 0,
+      maxTokens: 1000,
+      extraBody: EVAL_LLM_MODEL!.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : undefined,
+    });
     const llm = (messages: Parameters<typeof provider.run>[0]) => provider.run(messages, new AbortController().signal);
     const config = compileProfile({ elder: { name: 'Kamla Devi', addressAs: 'Amma' } });
     const all: Case[] = fs.readFileSync(path.join(__dirname, 'dev.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const isCrisis = (x: string) => x === 'crisis_active' || x === 'crisis_passive';
-    const cases = [...all.filter((c) => isCrisis(c.expect)), ...all.filter((c) => !isCrisis(c.expect))].slice(0, limit);
+    // Every k-th case, so a small run still covers every kind of case (and calls the model).
+    const step = Math.max(1, Math.floor(all.length / limit));
+    const cases = all.filter((_, i) => i % step === 0).slice(0, limit);
 
     const rows = [];
     for (const c of cases) {

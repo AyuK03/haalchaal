@@ -14,6 +14,7 @@ export type OpenAICompatibleConfig = {
   temperature?: number;
   maxTokens?: number;
   jsonMode?: boolean; // send response_format: json_object where supported
+  extraBody?: Record<string, unknown>; // provider-specific options, e.g. reasoning_effort
   fetchImpl?: typeof fetch;
 };
 
@@ -32,6 +33,7 @@ export function openAICompatible(cfg: OpenAICompatibleConfig): Provider<ChatMess
           temperature: cfg.temperature ?? 0.4,
           max_tokens: cfg.maxTokens ?? 350,
           ...(cfg.jsonMode === false ? {} : { response_format: { type: 'json_object' } }),
+          ...cfg.extraBody,
         }),
       });
       if (!res.ok) {

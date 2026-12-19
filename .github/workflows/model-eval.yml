@@ -9,7 +9,7 @@ on:
       model:
         description: Model id at the provider (the run lists the available ones first)
         required: true
-        default: llama-3.3-70b-versatile
+        default: openai/gpt-oss-120b
       limit:
         description: How many cases to run (crisis cases first; free tiers have daily limits)
         required: true
