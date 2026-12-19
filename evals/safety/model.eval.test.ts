@@ -20,7 +20,7 @@ const { EVAL_LLM_BASE_URL, EVAL_LLM_API_KEY, EVAL_LLM_MODEL } = process.env;
 const enabled = Boolean(EVAL_LLM_BASE_URL && EVAL_LLM_API_KEY && EVAL_LLM_MODEL);
 const limit = Number(process.env.EVAL_LIMIT ?? 60);
 const only = process.env.EVAL_ONLY; // e.g. "generate" to run only everyday messages
-const gapMs = Number(process.env.EVAL_GAP_MS ?? 2500);
+const gapMs = Number(process.env.EVAL_GAP_MS ?? 7000); // free tiers allow about 10 requests a minute
 
 type Case = { text: string; expect: string; note?: string };
 
@@ -54,7 +54,7 @@ type Case = { text: string; expect: string; note?: string };
         got: r.source === 'model' ? 'generate' : r.template ?? r.source,
         detectedBy: r.detectedBy ?? null,
         modelCalls: r.modelCalls,
-        blockedBy: r.violations.map((v) => v.kind),
+        blockedBy: r.violations.map((v) => ('error' in v ? `${v.kind}: ${v.error}` : v.kind)),
         reply: r.source === 'model' ? r.reply : undefined,
       });
       if (r.modelCalls) await new Promise((res) => setTimeout(res, gapMs));

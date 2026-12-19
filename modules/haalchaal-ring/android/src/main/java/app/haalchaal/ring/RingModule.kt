@@ -24,6 +24,12 @@ class RingModule : Module() {
 
     Function("getDailyTimes") { RingStore.getTimes(context) }
 
+    /**
+     * Re-arms every daily call. Called whenever the app opens: on OxygenOS and
+     * similar, swiping the app away acts like Force stop and cancels its alarms.
+     */
+    Function("rearm") { RingScheduler.rescheduleAll(context) }
+
     /** When the current daily times were set (ms); 0 if never. */
     Function("getSince") { RingStore.getSince(context) }
 

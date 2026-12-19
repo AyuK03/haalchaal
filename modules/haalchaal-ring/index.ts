@@ -30,6 +30,7 @@ type NativeRing = {
   setDailyTimes(times: string[]): Record<string, number>;
   getDailyTimes(): string[];
   getSince(): number;
+  rearm(): void;
   scheduleTest(delaySeconds: number): number;
   getLog(): string;
   clearLog(): void;

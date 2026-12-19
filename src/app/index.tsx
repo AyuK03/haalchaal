@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Platform, StyleSheet, Text } from 'react-native';
 
+import { MissedCallNotice } from '@/ring/MissedCallNotice';
 import { Body, Button, Card, Screen } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
@@ -20,6 +21,7 @@ export default function Home() {
         <Body>Saathi will call every day, ask about the day in Hindi, and keep the family close.</Body>
       </Card>
 
+      <MissedCallNotice />
       <Button label="Talk to Saathi (type)" variant="answer" onPress={() => router.push('/talk')} />
       <Button label="Parent home (preview)" variant="primary" onPress={() => router.push('/parent')} />
       <Button label="Family app (preview)" variant="secondary" onPress={() => router.push('/family')} />

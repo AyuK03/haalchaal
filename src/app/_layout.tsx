@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { Ring } from '../../modules/haalchaal-ring';
 import { palette } from '@/ui/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +28,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
+
+  // Opening the app always re-arms the daily calls (a swipe-away can cancel them).
+  useEffect(() => {
+    Ring?.rearm();
+  }, []);
 
   // Font failure must not block the app: system fonts still render Devanagari.
   if (!loaded && !error) return null;
