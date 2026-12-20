@@ -1,7 +1,7 @@
 -- Who can see and do what. Each block signs in as one person and checks it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(51);
 
 -- People: admin, member, neighbour, safety contact (family 1), an outsider
 -- (admin of family 2), the paired phone, a new phone, a demo visitor.
@@ -32,6 +32,8 @@ insert into public.alerts (id, elder_id, rule, severity, audience) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e1', 'missed_calls', 'high', 'family'),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 'emergency', 'critical', 'circle'),
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000e1', 'abuse', 'high', 'safety_contact');
+insert into public.medicine_logs (id, elder_id, slot, medicines, outcome) values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000e1', '2026-12-21T08:00', '{Metformin}', 'taken');
 
 -- Admin
 set local role authenticated;
@@ -44,6 +46,13 @@ select ok(
   set_config('test.code', public.create_pairing_code('00000000-0000-0000-0000-0000000000e1'), true) ~ '^[0-9]{6}$',
   'admin gets a 6-digit pairing code'
 );
+select is((select count(*)::int from public.medicine_logs), 1, 'admin sees the medicine log');
+select throws_ok(
+  $$ insert into public.medicine_logs (id, elder_id, slot, outcome) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', '2026-12-21T20:00', 'taken') $$,
+  '42501', null, 'only the paired phone writes medicine logs'
+);
+select throws_ok($$ update public.alerts set emailed_at = now() $$, '42501', null, 'nobody marks an alert emailed from the app');
+select throws_ok($$ select public.claim_alert_email('00000000-0000-0000-0000-0000000000a1') $$, '42501', null, 'the app cannot send alert emails');
 
 -- Member
 reset role;
@@ -51,6 +60,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
 select is((select count(*)::int from public.elders), 1, 'member sees the elder');
 select is((select count(*)::int from public.alerts), 2, 'member sees family and circle alerts');
+select is((select count(*)::int from public.medicine_logs), 1, 'member sees the medicine log');
 with u as (update public.elders set profile = '{}' where id = '00000000-0000-0000-0000-0000000000e1' returning 1)
 select is(count(*)::int, 0, 'member cannot edit the care profile') from u;
 select throws_ok($$ select public.create_pairing_code('00000000-0000-0000-0000-0000000000e1') $$, '42501', null, 'member cannot pair a phone');
@@ -61,6 +71,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
 select is((select count(*)::int from public.elders), 0, 'neighbour never sees the care profile');
 select is((select count(*)::int from public.alerts), 1, 'neighbour sees only circle alerts');
+select is((select count(*)::int from public.medicine_logs), 0, 'neighbour never sees medicine logs');
 
 -- Safety contact
 reset role;
@@ -76,6 +87,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000e", "role": "authenticated"}';
 select is((select count(*)::int from public.elders where id = '00000000-0000-0000-0000-0000000000e1'), 0, 'outsider cannot see another family''s elder');
 select is((select count(*)::int from public.alerts), 0, 'outsider sees none of another family''s alerts');
+select is((select count(*)::int from public.medicine_logs), 0, 'another family cannot read medicine logs');
 select throws_ok(
   $$ insert into public.notes (elder_id, author_id, text) values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000e', 'hello') $$,
   '42501', null, 'outsider cannot leave a note for another family'
@@ -103,6 +115,19 @@ select lives_ok(
 select lives_ok(
   $$ insert into public.alerts (id, elder_id, rule, severity, audience) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', 'fall', 'high', 'circle') $$,
   'the paired phone raises an alert during a call'
+);
+select lives_ok(
+  $$ insert into public.medicine_logs (id, elder_id, slot, medicines, outcome) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', '2026-12-21T13:00', '{Amlodipine, Vitamin D}', 'later') $$,
+  'the paired phone records a medicine reminder'
+);
+select throws_ok(
+  $$ insert into public.medicine_logs (id, elder_id, slot, outcome) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e2', '2026-12-21T13:00', 'taken') $$,
+  '42501', null, 'the paired phone cannot record medicines for another elder'
+);
+select lives_ok(
+  $$ insert into public.alerts (id, elder_id, rule, severity, audience, detail)
+     values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', 'help_button', 'critical', 'circle', 'Location (within 18 m): https://maps.google.com/?q=26.84669,80.94617') $$,
+  'the Help button raises a critical alert with the location'
 );
 select throws_ok(
   $$ update public.devices set elder_id = '00000000-0000-0000-0000-0000000000e2' where user_id = '00000000-0000-0000-0000-00000000000f' $$,
@@ -155,6 +180,17 @@ select ok(has_table_privilege('authenticated', 'public.elders', 'select'), 'sign
 select ok(has_table_privilege('authenticated', 'public.families', 'select'), 'signed-in users can reach families');
 select ok(not has_table_privilege('authenticated', 'public.pairing_codes', 'select'), 'pairing codes are reachable only through functions');
 select ok(not has_table_privilege('anon', 'public.elders', 'select'), 'no access without signing in');
+select ok(has_table_privilege('authenticated', 'public.medicine_logs', 'insert'), 'the phone can reach medicine logs (RLS then checks the elder)');
+
+-- Alert email (run by the alert-email function with the service role).
+update public.elders set profile = '{"elder": {"name": "Kamla Devi"}, "emergencyContacts": [{"name": "Rohit", "relation": "beta", "phone": "+447700900123", "email": "rohit@example.com"}]}'
+where id = '00000000-0000-0000-0000-0000000000e1';
+select ok(
+  (public.claim_alert_email('00000000-0000-0000-0000-0000000000a2') -> 'recipients') @> '["admin@test.local", "member@test.local", "neighbour@test.local", "rohit@example.com"]'::jsonb,
+  'a circle alert emails the whole circle and the emergency contacts'
+);
+select is(public.claim_alert_email('00000000-0000-0000-0000-0000000000a2'), null, 'an alert is emailed only once');
+select is(public.claim_alert_email('00000000-0000-0000-0000-0000000000a3') -> 'recipients', '["safety@test.local"]'::jsonb, 'an abuse report is emailed to safety contacts only');
 
 select * from finish();
 rollback;
