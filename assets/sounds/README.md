@@ -5,8 +5,7 @@ recordings; its output is free to use. Mixed, trimmed and levelled for the app (
 
 | File | From (earshot design) | Where it plays |
 |---|---|---|
-| `intro-ambience.m4a` | `forest/morning` with `wind/trees` underneath, 8 s, faded in and out | the opening scene |
-| `drop.m4a` | `water/drop` | each time the sparrow drinks from the urli |
+| `intro-ambience.m4a` | `wind/trees` (its liveliest 8 s) with `forest/morning` birdsong softly under it, faded in and out | the opening scene |
 | `chime.m4a` | `heal/chime` | the name हालचाल finishes writing |
 | `success.m4a` | `success/rise` | the phone is linked, call times are saved, a pairing code is made |
 | `saathi_ring.ogg` | `notify/motif` and a pause | Saathi's daily call (Android repeats it until answered) |

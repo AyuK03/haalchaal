@@ -5,7 +5,6 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 
 const SOURCES = {
   ambience: require('../../assets/sounds/intro-ambience.m4a'),
-  drop: require('../../assets/sounds/drop.m4a'),
   chime: require('../../assets/sounds/chime.m4a'),
   success: require('../../assets/sounds/success.m4a'),
 } as const;

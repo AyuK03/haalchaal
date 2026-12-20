@@ -101,8 +101,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
     }
     playSound('ambience', 0.7);
     later(2300, () => playSound('chime', 0.45)); // as the name finishes writing
-    // a soft plink each time the sparrow's beak meets the water
-    for (let at = DRINK_START + SIP_AT * DRINK_MS; at < HOLD_MS; at += DRINK_MS) later(at, () => playSound('drop', 0.5));
     zoom.set(withTiming(1, { duration: 900, easing: out }));
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
