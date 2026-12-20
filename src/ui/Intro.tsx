@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { extras, layers, SCENE_BG, SIP_ORIGIN, sparrowNeck, URLI_ORIGIN } from './introScene';
+import { extras, layers, SCENE_BG, SIP_ORIGIN, sparrowNeck, URLI_ORIGIN, WING2_ORIGIN } from './introScene';
 import { playSound, stopSound } from './sounds';
 import { fonts, palette } from './tokens';
 
@@ -24,6 +24,9 @@ const NECK = [sparrowNeck(0), sparrowNeck(1)];
 const SIP_AT = 0.27; // the moment in a sip when the beak touches the water
 const REFLECTION_BANDS = 8; // the name's reflection fades out over these thin bands
 const BAND = 6;
+const AMBIENCE_VOLUME = 0.4;
+// Browsers block sound until the page is tapped, so on the web it starts from the Sound button.
+const SOUND_AT_START = Platform.OS !== 'web';
 const HOLD_MS = 7000; // the scene plays this long, then the app appears (Skip ends it sooner)
 const ease = Easing.inOut(Easing.sin);
 const out = Easing.out(Easing.cubic);
@@ -45,6 +48,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const box = Math.min(width * 0.74, height * 0.48, 420);
   const [still, setStill] = useState<boolean | null>(null);
+  const soundOn = useRef(SOUND_AT_START);
+  const [askSound, setAskSound] = useState(!SOUND_AT_START);
 
   const zoom = useSharedValue(0.62); // the splash draws the arch smaller: grow from there
   const float = useSharedValue(0);
@@ -95,12 +100,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
       write.set(1);
       line.set(1);
       tagline.set(1);
-      later(200, () => playSound('chime', 0.45));
+      later(200, () => soundOn.current && playSound('chime', 0.45));
       later(1500, finish);
       return stopAll;
     }
-    playSound('ambience', 0.3); // a quiet bed under the scene, not in front of it
-    later(2300, () => playSound('chime', 0.45)); // as the name finishes writing
+    if (soundOn.current) playSound('ambience', AMBIENCE_VOLUME); // a quiet bed under the scene, not in front of it
+    later(2300, () => soundOn.current && playSound('chime', 0.45)); // as the name finishes writing
     zoom.set(withTiming(1, { duration: 900, easing: out }));
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
@@ -170,14 +175,25 @@ export function Intro({ onDone }: { onDone: () => void }) {
     const dip = interpolate(drink.value, [0, 0.12, 0.3, 0.42, 1], [0, 1, 1, 0, 0]);
     return { transform: [{ translateY: dip * box * 0.006 }, { rotate: `${dip * 70 * NECK[0].dir}deg` }] };
   });
-  // Preening: the head turns back over the shoulder, nibbles the wing feathers, then looks up.
+  // Preening: the sparrow lifts its wing, turns its head to face it (a sideways turn, never
+  // a spin), nibbles the feathers with small side-to-side movements, then settles.
   const preenStyle = useAnimatedStyle(() => {
-    const turn = interpolate(preen.value, [0, 0.12, 0.2, 0.28, 0.36, 0.44, 0.56, 0.68, 1], [0, 105, 94, 113, 96, 110, 105, 0, 0]);
-    const back = turn / 105;
+    const t = preen.value;
+    const flip = interpolate(t, [0, 0.1, 0.6, 0.7, 1], [1, -1, -1, 1, 1]);
+    const back = interpolate(t, [0, 0.1, 0.6, 0.7, 1], [0, 1, 1, 0, 0]);
+    const nibble = interpolate(t, [0.1, 0.18, 0.26, 0.34, 0.42, 0.5, 0.58], [0, 10, -8, 10, -6, 8, 0], 'clamp');
     return {
-      transform: [{ translateX: -NECK[1].dir * back * box * 0.006 }, { translateY: back * box * 0.002 }, { rotate: `${-NECK[1].dir * turn}deg` }],
+      transform: [
+        { translateX: -NECK[1].dir * back * box * (12 / 1024) },
+        { translateY: back * box * (3 / 1024) },
+        { rotate: `${nibble}deg` },
+        { scaleX: flip },
+      ],
     };
   });
+  const wingStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${interpolate(preen.value, [0, 0.08, 0.62, 0.72, 1], [0, 1, 1, 0, 0]) * 28 * NECK[1].dir}deg` }],
+  }));
   const sipStyle = useAnimatedStyle(() => rippleStyle(interpolate(drink.value, [SIP_AT, 0.95], [0, 1], 'clamp')));
   const glintStyle = useAnimatedStyle(() => ({ opacity: glint.value, transform: [{ scaleX: 0.8 + glint.value * 0.4 }] }));
   const marigoldStyle = useAnimatedStyle(() => {
@@ -198,6 +214,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
       <SvgXml xml={xml} width={box} height={box} />
     </Animated.View>
   );
+
+  const turnSoundOn = () => {
+    soundOn.current = true;
+    setAskSound(false);
+    playSound('ambience', AMBIENCE_VOLUME);
+  };
 
   const skip = () => fade.set(withTiming(0, { duration: 250 }, (done) => done && runOnJS(onDone)()));
 
@@ -226,6 +248,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.marigold, marigoldStyle)}
           {layer(layers.sparrows)}
           {layer(layers.sparrowHead1, drinkStyle, NECK[0].origin)}
+          {layer(layers.sparrowWing2, wingStyle, WING2_ORIGIN)}
           {layer(layers.sparrowHead2, preenStyle, NECK[1].origin)}
           {layer(layers.frame)}
         </Animated.View>
@@ -252,6 +275,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
         </Animated.View>
         <Animated.Text style={[styles.tagline, taglineStyle]}>रोज़ की बात, अपनों के साथ</Animated.Text>
       </View>
+
+      {askSound ? (
+        <Pressable onPress={turnSoundOn} accessibilityRole="button" accessibilityLabel="Turn sound on" style={({ pressed }) => [styles.sound, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.soundText}>🔊 आवाज़ · Sound on</Text>
+        </Pressable>
+      ) : null}
 
       <Pressable onPress={skip} accessibilityRole="button" accessibilityLabel="Skip" style={({ pressed }) => [styles.skip, pressed && { opacity: 0.7 }]}>
         <Text style={styles.skipText}>आगे बढ़ें · Skip ›</Text>
@@ -284,4 +313,15 @@ const styles = StyleSheet.create({
     borderColor: palette.white,
   },
   skipText: { fontFamily: fonts.bold, fontSize: 18, color: palette.white },
+  sound: {
+    position: 'absolute',
+    top: 48,
+    right: 20,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  soundText: { fontFamily: fonts.bold, fontSize: 16, color: palette.white },
 });

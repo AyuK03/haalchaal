@@ -15,12 +15,20 @@ const players: Partial<Record<SoundName, AudioPlayer>> = {};
 
 export function playSound(name: SoundName, volume = 1) {
   try {
-    const player = (players[name] ??= createAudioPlayer(SOURCES[name]));
-    player.volume = volume;
-    player
+    const existing = players[name];
+    if (!existing) {
+      // First time: play as soon as it loads (rewinding a sound that hasn't loaded can fail).
+      const player = createAudioPlayer(SOURCES[name]);
+      players[name] = player;
+      player.volume = volume;
+      player.play();
+      return;
+    }
+    existing.volume = volume;
+    existing
       .seekTo(0)
-      .then(() => player.play())
-      .catch(() => {});
+      .catch(() => {})
+      .then(() => existing.play());
   } catch {
     // no audio here: stay silent
   }

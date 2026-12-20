@@ -52,6 +52,8 @@ export const sparrowNeck = (i: 0 | 1) => {
   // the back of the neck (local 0, -15): turning about it swings the head forward and down
   return { origin: `${(p.x / 1024) * 100}% ${((p.y - 15 * p.k) / 1024) * 100}%`, dir: p.left ? -1 : 1 };
 };
+/** The second sparrow's shoulder, where its wing hinges. */
+export const WING2_ORIGIN = `${((SPARROWS[1].x - 4 * SPARROWS[1].k) / 1024) * 100}% ${((SPARROWS[1].y - 16 * SPARROWS[1].k) / 1024) * 100}%`;
 /** Where the first sparrow's beak meets the water. */
 export const SIP_ORIGIN = `${(709 / 1024) * 100}% ${(853 / 1024) * 100}%`;
 export const URLI_ORIGIN = `${(655 / 1024) * 100}% ${(852 / 1024) * 100}%`;
@@ -71,8 +73,9 @@ const SPARROW_BODY =
   `<path d="M-24 -12 L-42 -20 L-40 -9 Z" fill="${C.sparrowDark}"/>` +
   `<ellipse cx="-8" cy="-13" rx="19" ry="11.5" fill="${C.sparrow}"/>` +
   `<ellipse cx="-4" cy="-9" rx="13" ry="6.5" fill="${C.sparrowBelly}"/>` +
-  `<path d="M-24 -17 Q-10 -28 6 -16 Q-6 -11 -24 -13 Z" fill="${C.sparrowDark}"/>` +
   `<path d="M-6 -3 V1 M1 -3 V1" stroke="${C.sparrowDark}" stroke-width="2.4" stroke-linecap="round"/>`;
+/** The near wing, hinged at the shoulder (4, -16): it lifts when the sparrow preens. */
+const SPARROW_WING = `<path d="M-24 -17 Q-10 -28 6 -16 Q-6 -11 -24 -13 Z" fill="${C.sparrowDark}"/>`;
 const SPARROW_HEAD =
   `<circle cx="9" cy="-22" r="8.5" fill="${C.sparrow}"/>` +
   `<path d="M2 -27 Q9 -33 16 -27" stroke="${C.sparrowDark}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
@@ -159,7 +162,8 @@ export const layers = {
   ),
   // Two sparrows on the right, facing the water: one drinks from the urli's rim, one
   // preens beside it. Each head is its own layer so it can dip.
-  sparrows: svg(SPARROWS.map((p) => sparrowAt(p, SPARROW_BODY)).join('')),
+  sparrows: svg(SPARROWS.map((p) => sparrowAt(p, SPARROW_BODY)).join('') + sparrowAt(SPARROWS[0], SPARROW_WING)),
+  sparrowWing2: svg(sparrowAt(SPARROWS[1], SPARROW_WING)),
   sparrowHead1: svg(sparrowAt(SPARROWS[0], SPARROW_HEAD)),
   sparrowHead2: svg(sparrowAt(SPARROWS[1], SPARROW_HEAD)),
   // The arch frame, on top: covers anything that strays past the opening.
@@ -205,7 +209,7 @@ export const extras = {
   leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
 };
 
-const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'sparrows', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'sparrows', 'sparrowWing2', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
 
 /** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>
