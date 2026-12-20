@@ -40,7 +40,8 @@ export function checkEmail(raw: string): { ok: true; email: string } | { ok: fal
 /** Plain-language text for the sign-in errors a family member can hit. */
 export function friendlyAuthError(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
-  const message = e instanceof Error ? e.message : '';
+  // Database errors are plain objects, not Error instances: read their message too.
+  const message = (e as { message?: string })?.message ?? '';
   if (code === 'otp_expired' || /expired or is invalid/i.test(message))
     return 'That code didn’t work. Use the code from the newest email (each new code replaces the old one) and type all its digits.';
   if (/rate|only request this after/i.test(code + message)) return 'Please wait a minute before asking for another code.';

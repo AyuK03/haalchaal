@@ -1,7 +1,7 @@
 -- Who can see and do what. Each block signs in as one person and checks it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(33);
 
 -- People: admin, member, neighbour, safety contact (family 1), an outsider
 -- (admin of family 2), the paired phone, a new phone, a demo visitor.
@@ -123,8 +123,15 @@ select is(public.bump_usage('llm'), false, 'the 21st is refused');
 reset role;
 set local role anon;
 set local request.jwt.claims to '{"role": "anon"}';
-select is((select count(*)::int from public.elders), 0, 'signed-out visitors see nothing');
+select throws_ok('select count(*) from public.elders', '42501', null, 'signed-out visitors are refused outright');
 select ok((public.health() ->> 'ok')::boolean, 'the health check reads the database');
+
+-- Table privileges match the live project (which grants nothing by default).
+reset role;
+select ok(has_table_privilege('authenticated', 'public.elders', 'select'), 'signed-in users can reach elders (RLS then filters rows)');
+select ok(has_table_privilege('authenticated', 'public.families', 'select'), 'signed-in users can reach families');
+select ok(not has_table_privilege('authenticated', 'public.pairing_codes', 'select'), 'pairing codes are reachable only through functions');
+select ok(not has_table_privilege('anon', 'public.elders', 'select'), 'no access without signing in');
 
 select * from finish();
 rollback;
