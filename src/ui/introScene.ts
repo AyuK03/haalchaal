@@ -43,7 +43,7 @@ const URLI = (body: string) => `<g transform="translate(655 852) scale(1.15) tra
 type Perch = { x: number; y: number; k: number; left: boolean };
 const SPARROWS: Perch[] = [
   { x: 728, y: 841, k: 1.3, left: true }, // on the urli's right rim
-  { x: 790, y: 884, k: 1.15, left: true }, // on the floor beside it
+  { x: 790, y: 884, k: 1.15, left: true }, // beside it, preening
 ];
 const sparrowAt = (p: Perch, body: string) => `<g transform="translate(${p.x} ${p.y}) scale(${p.left ? -p.k : p.k} ${p.k})">${body}</g>`;
 /** Where a sparrow's head turns (its neck), as an animation origin, and which way it dips. */
@@ -158,7 +158,7 @@ export const layers = {
       ),
   ),
   // Two sparrows on the right, facing the water: one drinks from the urli's rim, one
-  // pecks the floor beside it. Each head is its own layer so it can dip.
+  // preens beside it. Each head is its own layer so it can dip.
   sparrows: svg(SPARROWS.map((p) => sparrowAt(p, SPARROW_BODY)).join('')),
   sparrowHead1: svg(sparrowAt(SPARROWS[0], SPARROW_HEAD)),
   sparrowHead2: svg(sparrowAt(SPARROWS[1], SPARROW_HEAD)),

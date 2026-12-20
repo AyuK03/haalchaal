@@ -19,7 +19,7 @@ import { fonts, palette } from './tokens';
 
 const DRINK_MS = 2400; // one sip: the sparrow dips, drinks, looks up, waits
 const DRINK_START = 1000;
-const PECK_MS = 1700; // the second sparrow pecks the floor on its own rhythm
+const PREEN_MS = 3200; // the second sparrow, beside the bowl, preens: head back, a few nibbles, look up
 const NECK = [sparrowNeck(0), sparrowNeck(1)];
 const SIP_AT = 0.27; // the moment in a sip when the beak touches the water
 const REFLECTION_BANDS = 8; // the name's reflection fades out over these thin bands
@@ -60,7 +60,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const dapple = useSharedValue(0);
   const ripple = useSharedValue(0);
   const drink = useSharedValue(0);
-  const peck = useSharedValue(0);
+  const preen = useSharedValue(0);
   const glint = useSharedValue(0.5);
   const drift = useSharedValue(0);
   const shimmer = useSharedValue(0); // the name's reflection moves like water
@@ -115,7 +115,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     dapple.set(swing(0, 1, 2600));
     ripple.set(withDelay(500, loop(2600)));
     drink.set(withDelay(DRINK_START, loop(DRINK_MS)));
-    peck.set(withDelay(DRINK_START + 600, loop(PECK_MS)));
+    preen.set(withDelay(DRINK_START + 800, loop(PREEN_MS)));
     glint.set(swing(0.4, 1, 700));
     drift.set(loop(9000));
     shimmer.set(withDelay(2200, swing(0, 1, 1200)));
@@ -125,7 +125,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     later(HOLD_MS, finish);
     return stopAll;
-  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, peck, glint, drift, shimmer, write, line, breathe, tagline]);
+  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
 
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
@@ -170,9 +170,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
     const dip = interpolate(drink.value, [0, 0.12, 0.3, 0.42, 1], [0, 1, 1, 0, 0]);
     return { transform: [{ translateY: dip * box * 0.006 }, { rotate: `${dip * 70 * NECK[0].dir}deg` }] };
   });
-  const peckStyle = useAnimatedStyle(() => {
-    const dip = interpolate(peck.value, [0, 0.15, 0.25, 0.4, 1], [0, 1, 1, 0, 0]);
-    return { transform: [{ translateY: dip * box * 0.004 }, { rotate: `${dip * 55 * NECK[1].dir}deg` }] };
+  // Preening: the head turns back over the shoulder, nibbles the wing feathers, then looks up.
+  const preenStyle = useAnimatedStyle(() => {
+    const turn = interpolate(preen.value, [0, 0.12, 0.2, 0.28, 0.36, 0.44, 0.56, 0.68, 1], [0, 105, 94, 113, 96, 110, 105, 0, 0]);
+    const back = turn / 105;
+    return {
+      transform: [{ translateX: -NECK[1].dir * back * box * 0.006 }, { translateY: back * box * 0.002 }, { rotate: `${-NECK[1].dir * turn}deg` }],
+    };
   });
   const sipStyle = useAnimatedStyle(() => rippleStyle(interpolate(drink.value, [SIP_AT, 0.95], [0, 1], 'clamp')));
   const glintStyle = useAnimatedStyle(() => ({ opacity: glint.value, transform: [{ scaleX: 0.8 + glint.value * 0.4 }] }));
@@ -222,7 +226,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.marigold, marigoldStyle)}
           {layer(layers.sparrows)}
           {layer(layers.sparrowHead1, drinkStyle, NECK[0].origin)}
-          {layer(layers.sparrowHead2, peckStyle, NECK[1].origin)}
+          {layer(layers.sparrowHead2, preenStyle, NECK[1].origin)}
           {layer(layers.frame)}
         </Animated.View>
 
