@@ -1,12 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Ring } from '../../modules/haalchaal-ring';
+import { HelpButton } from '@/help/HelpButton';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { speakHindi } from '@/voice/hindi';
@@ -15,7 +15,6 @@ import { density, fonts, palette, space } from '@/ui/tokens';
 
 const P = density.parent;
 const DEFAULT_TIMES = ['10:30', '19:00'];
-const HELP_SECONDS = 5;
 const NOTE = 'अम्मा, मैं रोहित। आज शाम को फ़ोन करूँगा। अपना ध्यान रखना।';
 const PLAY_SIZE = 68;
 const PLAY_ICON = 'M8 5v14l11-7z';
@@ -39,9 +38,6 @@ function readToday() {
 export default function ParentHome() {
   const [today, setToday] = useState(readToday);
   const [playing, setPlaying] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [helpLeft, setHelpLeft] = useState(HELP_SECONDS);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [name, setName] = useState('अम्मा');
   const [paired, setPaired] = useState(false);
 
@@ -61,13 +57,7 @@ export default function ParentHome() {
     return () => sub.remove();
   }, []);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-      Speech.stop();
-    },
-    [],
-  );
+  useEffect(() => () => void Speech.stop(), []);
 
   const stopNote = () => {
     setPlaying(false);
@@ -89,37 +79,6 @@ export default function ParentHome() {
   const talk = () => {
     if (playing) stopNote();
     router.push('/talk');
-  };
-
-  const closeHelp = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-    setHelpOpen(false);
-  };
-
-  const startHelp = () => {
-    if (timer.current) return;
-    stopNote();
-    speakHindi(`${HELP_SECONDS} सेकंड में 112 पर फ़ोन लगेगा`);
-    // Counted from the clock, not by ticks: timers run late when the phone is busy.
-    const end = Date.now() + HELP_SECONDS * 1000;
-    setHelpLeft(HELP_SECONDS);
-    setHelpOpen(true);
-    timer.current = setInterval(() => {
-      const left = Math.ceil((end - Date.now()) / 1000);
-      if (left > 0) {
-        setHelpLeft(left);
-        return;
-      }
-      closeHelp();
-      // tel: only opens the dialer with 112 filled in; the parent still presses call.
-      Linking.openURL('tel:112').catch(() => speakHindi('फ़ोन नहीं खुल सका। 112 पर ख़ुद फ़ोन लगाएँ।'));
-    }, 200);
-  };
-
-  const cancelHelp = () => {
-    closeHelp();
-    Speech.stop();
   };
 
   const next = display(today.next);
@@ -177,32 +136,8 @@ export default function ParentHome() {
         )}
 
         <View style={{ flex: 1 }} />
-        <Button
-          mode="parent"
-          variant="help"
-          label="मदद चाहिए"
-          hint="Opens the phone dialer with 112 after a 5 second countdown you can cancel"
-          onPress={startHelp}
-        />
+        <HelpButton onStart={stopNote} />
       </Screen>
-
-      <Modal visible={helpOpen} animationType="fade" onRequestClose={cancelHelp}>
-        <SafeAreaView style={styles.panel}>
-          <View style={styles.panelInner}>
-            <View style={styles.panelBody}>
-              <Text accessibilityRole="header" style={styles.panelTitle}>
-                मदद
-              </Text>
-              <Text style={styles.count} accessibilityElementsHidden importantForAccessibility="no">
-                {helpLeft}
-              </Text>
-              <Text style={styles.panelText}>{helpLeft} सेकंड में 112 पर फ़ोन लगेगा</Text>
-              <Text style={styles.panelNote}>फ़ोन में नंबर खुलेगा, फिर कॉल का बटन दबाएँ।</Text>
-            </View>
-            <Button mode="parent" variant="quiet" label="रद्द करें · Cancel" hint="Stops the call to 112" onPress={cancelHelp} style={styles.cancel} />
-          </View>
-        </SafeAreaView>
-      </Modal>
     </>
   );
 }
@@ -224,12 +159,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  panel: { flex: 1, backgroundColor: palette.danger },
-  panelInner: { flex: 1, padding: space.lg, gap: space.lg },
-  panelBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },
-  panelTitle: { fontFamily: fonts.extrabold, fontSize: P.title, lineHeight: P.title * 1.25, color: palette.white },
-  count: { fontFamily: fonts.extrabold, fontSize: 132, lineHeight: 156, color: palette.white },
-  panelText: { fontFamily: fonts.bold, fontSize: P.title, lineHeight: P.title * 1.3, color: palette.white, textAlign: 'center' },
-  panelNote: { fontFamily: fonts.medium, fontSize: P.body, lineHeight: P.body * P.lineHeight, color: palette.white, textAlign: 'center' },
-  cancel: { minHeight: 104, backgroundColor: palette.white, borderColor: palette.white },
 });

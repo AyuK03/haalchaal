@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
-import { readRingLog } from '../../modules/haalchaal-ring';
+import { readMedicineLog, readRingLog } from '../../modules/haalchaal-ring';
 import { supabase } from '../backend/client';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { pairedElderId, pairedName } from '../backend/pairing';
@@ -14,6 +14,7 @@ import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './
 
 const QUEUE_KEY = 'haalchaal.outbox';
 const RECORDED_KEY = 'haalchaal.ringOutcomesRecorded';
+const MEDICINES_KEY = 'haalchaal.medicineOutcomesRecorded';
 
 const phoneStore: OutboxStore = {
   load: async () => JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) ?? '[]') as OutboxItem[],
@@ -45,6 +46,45 @@ export async function raiseAlerts(alerts: AlertSpec[]) {
   for (const a of alerts) {
     await outbox.enqueue('alerts', { elder_id: elderId, rule: a.rule, severity: a.severity, audience: a.audience }, Crypto.randomUUID());
   }
+  void syncNow();
+}
+
+/** The Help button: the whole circle, critical (and emailed). False on a phone that is not linked. */
+export async function raiseHelp(detail: string | null): Promise<boolean> {
+  const elderId = await pairedElderId();
+  if (!elderId) return false;
+  await outbox.enqueue('alerts', { elder_id: elderId, rule: 'help_button', severity: 'critical', audience: 'circle', detail }, Crypto.randomUUID());
+  void syncNow();
+  return true;
+}
+
+/**
+ * What the parent did with each medicine reminder (taken, later, missed) goes to the
+ * family, once each; a missed one also raises an alert. Called when the app wakes and
+ * after each tap on the reminder screen.
+ */
+export async function recordMedicineOutcomes() {
+  const elderId = await pairedElderId();
+  if (!elderId) return;
+  const done = new Set<string>(JSON.parse((await AsyncStorage.getItem(MEDICINES_KEY)) ?? '[]'));
+  let added = 0;
+  for (const e of readMedicineLog()) {
+    const medicines = e.label ? e.label.split('\n') : [];
+    const events = [...Array.from({ length: e.laters }, (_, i) => `later-${i + 1}`), ...(e.outcome ? [e.outcome] : [])];
+    for (const event of events) {
+      const key = `${e.slot}:${event}`;
+      if (done.has(key)) continue;
+      const outcome = event.startsWith('later') ? 'later' : event;
+      await outbox.enqueue('medicine_logs', { elder_id: elderId, slot: e.slot, medicines, outcome }, await stableId(`${elderId}:medicine:${key}`));
+      if (outcome === 'missed') {
+        const detail = `${e.time}: ${medicines.join(', ')}`.slice(0, 300);
+        await outbox.enqueue('alerts', { elder_id: elderId, rule: 'medicine_missed', severity: 'info', audience: 'family', detail }, await stableId(`${elderId}:alert:${key}`));
+      }
+      done.add(key);
+      added++;
+    }
+  }
+  if (added) await AsyncStorage.setItem(MEDICINES_KEY, JSON.stringify([...done].slice(-400)));
   void syncNow();
 }
 

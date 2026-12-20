@@ -109,9 +109,10 @@ object RingScheduler {
     return times.associateWith { scheduleNext(context, it) }
   }
 
-  /** After a reboot, an app update, or a clock change. */
+  /** After a reboot, an app update, or a clock change: the daily calls and the medicine reminders. */
   fun rescheduleAll(context: Context) {
     RingStore.getTimes(context).forEach { scheduleNext(context, it) }
+    MedicineReminder.rescheduleAll(context)
   }
 
   fun scheduleTest(context: Context, delaySeconds: Int): Long {

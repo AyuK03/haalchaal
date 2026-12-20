@@ -55,26 +55,24 @@ object CallNotifier {
    * It must be a VIEW intent: React Native only treats an intent's data as a
    * link (initial URL, or a "url" event for a running app) for ACTION_VIEW.
    */
-  fun openAppIntent(context: Context, slot: String, source: String): PendingIntent {
-    val uri = Uri.parse("haalchaal://call?slot=${Uri.encode(slot)}&source=${Uri.encode(source)}")
+  fun openAppIntent(context: Context, slot: String, source: String): PendingIntent =
+    openApp(context, Uri.parse("haalchaal://call?slot=${Uri.encode(slot)}&source=${Uri.encode(source)}"), (slot + source).hashCode())
+
+  /** Opens the app on a haalchaal:// link, over the lock screen (a ring opened it). */
+  fun openApp(context: Context, uri: Uri, requestCode: Int): PendingIntent {
     val view = Intent(Intent.ACTION_VIEW, uri).setPackage(context.packageName)
     context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.let { view.component = it }
     view.putExtra(EXTRA_FROM_RING, true)
     view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    return PendingIntent.getActivity(
-      context,
-      (slot + source).hashCode(),
-      view,
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    return PendingIntent.getActivity(context, requestCode, view, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   /** The white diya silhouette added by the app's notification-icon plugin; the app icon if it is missing. */
-  private fun smallIcon(context: Context): Int =
+  fun smallIcon(context: Context): Int =
     context.resources.getIdentifier("ic_stat_saathi", "drawable", context.packageName).takeIf { it != 0 }
       ?: context.applicationInfo.icon
 
-  private val TERRACOTTA = 0xFFA8431C.toInt()
+  val TERRACOTTA = 0xFFA8431C.toInt()
 
   fun canUseFullScreen(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 34) return true
