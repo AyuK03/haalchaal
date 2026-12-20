@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -22,8 +23,6 @@ const DRINK_START = 1000;
 const PREEN_MS = 3200; // the second sparrow, beside the bowl, preens: head back, a few nibbles, look up
 const NECK = [sparrowNeck(0), sparrowNeck(1)];
 const SIP_AT = 0.27; // the moment in a sip when the beak touches the water
-const REFLECTION_BANDS = 8; // the name's reflection fades out over these thin bands
-const BAND = 6;
 const AMBIENCE_VOLUME = 0.4;
 // Browsers block sound until the page is tapped, so on the web it starts from the Sound button.
 const SOUND_AT_START = Platform.OS !== 'web';
@@ -49,10 +48,13 @@ const loop = (ms: number, pause = 0) =>
  * swaying tree, and the name is written in. Skip ends it; with "reduce motion" on it
  * stays still and is short.
  */
-export function Intro({ onDone }: { onDone: () => void }) {
+export function Intro({ onDone, onShown }: { onDone: () => void; onShown?: () => void }) {
   const { width, height } = useWindowDimensions();
   const box = Math.min(width * 0.74, height * 0.48, 420);
-  const [still, setStill] = useState<boolean | null>(null);
+  const still = useReducedMotion(); // read at once: no wait before the scene moves
+  // The scene's ~20 vector layers take a moment to draw the first time. The launch screen
+  // stays up until they are drawn, and the motion starts at that moment, not before.
+  const [drawn, setDrawn] = useState(false);
   const soundOn = useRef(SOUND_AT_START);
   const [askSound, setAskSound] = useState(!SOUND_AT_START);
 
@@ -76,7 +78,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const preen = useSharedValue(0);
   const glint = useSharedValue(0.5);
   const drift = useSharedValue(0);
-  const shimmer = useSharedValue(0); // the name's reflection moves like water
   const write = useSharedValue(0); // the name is revealed left to right
   const wordW = useSharedValue(0);
   const line = useSharedValue(0);
@@ -85,13 +86,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const fade = useSharedValue(1);
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(setStill)
-      .catch(() => setStill(false));
-  }, []);
-
-  useEffect(() => {
-    if (still === null) return;
+    if (!drawn) return;
     const finish = () => {
       stopSound('ambience');
       fade.set(withTiming(0, { duration: 600 }, (done) => done && runOnJS(onDone)()));
@@ -116,8 +111,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
     if (soundOn.current) playSound('ambience', AMBIENCE_VOLUME); // a quiet bed under the scene, not in front of it
     later(2300, () => soundOn.current && playSound('chime', 0.45)); // as the name finishes writing
     // hold the launch screen's pose for a beat, then grow and rise together
-    zoom.set(withDelay(150, withTiming(1, { duration: 1000, easing: out })));
-    rise.set(withDelay(150, withTiming(1, { duration: 1000, easing: out })));
+    zoom.set(withTiming(1, { duration: 1000, easing: out }));
+    rise.set(withTiming(1, { duration: 1000, easing: out }));
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
     sway.set(swing(-2, 2, 1100));
@@ -135,14 +130,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
     preen.set(withDelay(DRINK_START + 800, loop(PREEN_MS)));
     glint.set(swing(0.4, 1, 700));
     drift.set(loop(9000));
-    shimmer.set(withDelay(2200, swing(0, 1, 1200)));
     write.set(withDelay(900, withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) })));
     line.set(withDelay(2200, withTiming(1, { duration: 900, easing: out })));
     breathe.set(withDelay(2400, swing(1, 1.035, 1400)));
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     later(HOLD_MS, finish);
     return stopAll;
-  }, [still, onDone, fade, zoom, rise, float, rock, sway, flutter, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
+  }, [still, drawn, onDone, fade, zoom, rise, float, rock, sway, flutter, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, write, line, breathe, tagline]);
 
   const groupStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -RISE * rise.value }] }));
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
@@ -214,9 +208,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
     const a = drift.value * Math.PI * 2;
     return { transform: [{ translateX: Math.sin(a) * box * 0.03 }, { translateY: Math.cos(a) * box * 0.006 }] };
   });
-  const reflectionStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: -1 }, { translateX: (shimmer.value - 0.5) * 4 }, { scaleX: 1 + shimmer.value * 0.025 }, { skewX: `${(shimmer.value - 0.5) * 6}deg` }],
-  }));
   const curtainStyle = useAnimatedStyle(() => ({ transform: [{ translateX: write.value * (wordW.value + 24) }] }));
   const wordStyle = useAnimatedStyle(() => ({ opacity: write.value > 0 ? 1 : 0, transform: [{ scale: breathe.value }, { translateY: float.value * 0.4 }] }));
   const lineStyle = useAnimatedStyle(() => ({ width: line.value * wordW.value * 0.7, opacity: line.value }));
@@ -238,7 +229,14 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const skip = () => fade.set(withTiming(0, { duration: 250 }, (done) => done && runOnJS(onDone)()));
 
   return (
-    <Animated.View style={[styles.root, rootStyle]}>
+    <Animated.View
+      style={[styles.root, rootStyle]}
+      onLayout={() => {
+        if (drawn) return;
+        setDrawn(true);
+        onShown?.();
+      }}
+    >
       <View style={styles.center} accessible accessibilityRole="image" accessibilityLabel="HaalChaal: a rocking chair on a courtyard at sunset">
         <Animated.View style={[{ width: box, height: box }, groupStyle]}>
           <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]}>
@@ -273,22 +271,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
           <View style={[styles.below, { top: box + 18, left: -box, right: -box }]}>
 
         <Animated.View style={[styles.words, wordStyle]}>
-          {/* the name is written in (a curtain the colour of the background slides off it),
-              then rests on a waterline above its own rippling reflection */}
+          {/* the name is written in (a curtain the colour of the background slides off it), then underlined */}
           <View style={styles.wordClip} onLayout={(e: LayoutChangeEvent) => wordW.set(e.nativeEvent.layout.width)}>
             <Text style={styles.brand}>हालचाल</Text>
             <Animated.View style={[styles.line, lineStyle]} />
-            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              {Array.from({ length: REFLECTION_BANDS }, (_, i) => (
-                <View key={i} style={styles.band}>
-                  <Animated.Text
-                    style={[styles.brand, styles.reflection, { opacity: 0.3 * (1 - i / REFLECTION_BANDS) ** 1.6, marginTop: -8 - i * BAND }, reflectionStyle]}
-                  >
-                    हालचाल
-                  </Animated.Text>
-                </View>
-              ))}
-            </View>
             <Animated.View style={[styles.curtain, curtainStyle]} />
           </View>
         </Animated.View>
@@ -317,9 +303,6 @@ const styles = StyleSheet.create({
   words: { alignItems: 'center' },
   wordClip: { overflow: 'hidden', paddingHorizontal: 8 },
   brand: { fontFamily: fonts.wordmark, fontSize: 62, lineHeight: 92, color: palette.white, textAlign: 'center' },
-  band: { height: BAND, overflow: 'hidden' },
-  // flipped about its middle, the letters' feet land just under the waterline; a soft glow blurs the edges
-  reflection: { textShadowColor: palette.white, textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 } },
   curtain: { position: 'absolute', top: 0, bottom: 0, left: 0, right: -24, backgroundColor: SCENE_BG },
   line: { height: 3, borderRadius: 2, backgroundColor: palette.marigoldSoft, alignSelf: 'center', marginTop: -10 },
   tagline: { fontFamily: fonts.bold, fontSize: 20, color: palette.white, marginTop: 18 },

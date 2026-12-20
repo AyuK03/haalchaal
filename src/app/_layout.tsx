@@ -36,9 +36,15 @@ export default function RootLayout() {
   const [intro, setIntro] = useState(() => !pathname.startsWith('/call'));
   const endIntro = useCallback(() => setIntro(false), []);
 
+  // With the opening scene, the launch screen stays until the scene is drawn (onShown),
+  // so the hand-over is seamless; never longer than 3 s. Without it, when fonts are ready.
+  const hideSplash = useCallback(() => void SplashScreen.hideAsync().catch(() => {}), []);
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if (!(loaded || error)) return;
+    if (!intro) return hideSplash();
+    const t = setTimeout(hideSplash, 3000);
+    return () => clearTimeout(t);
+  }, [loaded, error, intro, hideSplash]);
 
   // Opening the app always re-arms the daily calls (a swipe-away can cancel them).
   useEffect(() => {
@@ -57,7 +63,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
-      {intro ? <Intro onDone={endIntro} /> : null}
+      {intro ? <Intro onDone={endIntro} onShown={hideSplash} /> : null}
     </>
   );
 }
