@@ -79,7 +79,8 @@ jobs:
       # so this warns instead of blocking the deploy (set them in the dashboard then).
       - name: Auth settings (only what config.toml declares)
         continue-on-error: true
-        run: supabase config push --yes || { echo "::warning::Auth settings not pushed: the token lacks permission. Set the email template in the dashboard (docs/field/setup-runbook.md)."; exit 1; }
+        run: |
+          supabase config push --yes || { echo "::warning::Auth settings not pushed (the token lacks permission). Set the email template in the dashboard, see docs/field/setup-runbook.md."; exit 1; }
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$REF" --yes
       - name: Provider key for the proxy
