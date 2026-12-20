@@ -1,0 +1,117 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, Text } from 'react-native';
+
+import { Ring, type RingStatus } from '../../modules/haalchaal-ring';
+import { Body, Button, Card, CheckRow } from '@/ui/components';
+import { fonts, palette, space } from '@/ui/tokens';
+import { hindiVoice, refreshHindiVoice, speakHindi, type VoiceInfo } from '@/voice/hindi';
+
+// Everything the phone must allow before Saathi's daily call rings reliably.
+// Shared by the daily call setup and the 5-day ring test.
+
+const AGGRESSIVE_OEMS = /oneplus|oppo|realme|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|samsung/i;
+const MANUAL_KEY = 'haalchaal.manualStepsDone';
+const SAMPLE = 'नमस्ते! मैं साथी हूँ। आज आपका दिन कैसा रहा? आप पार्क गए थे क्या?';
+
+export type Readiness = { done: number; total: number };
+
+/** The setting checks, the Hindi voice and, on phones that kill apps, the steps done by hand. */
+export function PhoneChecklist({ status, onChange }: { status: RingStatus; onChange: (r: Readiness) => void }) {
+  const ring = Ring!;
+  const [voice, setVoice] = useState<VoiceInfo | null | undefined>(undefined);
+  const [manualDone, setManualDone] = useState(false);
+  const needsManual = AGGRESSIVE_OEMS.test(status.manufacturer);
+
+  useEffect(() => {
+    hindiVoice().then(setVoice);
+    AsyncStorage.getItem(MANUAL_KEY).then((v) => setManualDone(v === '1'));
+    // Coming back from the voice settings: look again, the user may have installed Hindi.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshHindiVoice().then(setVoice));
+    return () => sub.remove();
+  }, []);
+
+  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, ...(needsManual ? [manualDone] : [])];
+  const done = checks.filter(Boolean).length;
+  useEffect(() => onChange({ done, total: checks.length }), [done, checks.length, onChange]);
+
+  const allowNotifications = async () => {
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+      if (r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) ring.openNotificationSettings();
+    } else {
+      ring.openNotificationSettings();
+    }
+  };
+
+  const voiceDetail =
+    voice === undefined
+      ? 'Checking the phone’s voices…'
+      : voice
+        ? `Saathi speaks with ${voice.name}${/local/i.test(voice.identifier) ? ', stored on the phone so it works offline' : ''}. Play the sample: it should sound like a native Hindi speaker.`
+        : 'No Hindi voice on this phone, so Saathi could sound foreign or unclear. Install the Hindi (India) voice in the speech settings.';
+
+  return (
+    <>
+      <CheckRow
+        ok={status.notificationsOn}
+        title="सूचनाएँ · Notifications"
+        detail="The call arrives as a ringing notification."
+        fixLabel="Allow notifications"
+        onFix={allowNotifications}
+      />
+      <CheckRow
+        ok={status.exactAlarms}
+        title="अलार्म · Alarms and reminders"
+        detail="Lets the call ring at the exact minute, even in deep sleep."
+        fixLabel="Open alarm settings"
+        onFix={() => ring.openExactAlarmSettings()}
+      />
+      <CheckRow
+        ok={status.fullScreen}
+        title="पूरी स्क्रीन पर कॉल · Full-screen calls"
+        detail="Shows the call over the lock screen, like a phone call."
+        fixLabel="Open full-screen settings"
+        onFix={() => ring.openFullScreenSettings()}
+      />
+      <CheckRow
+        ok={status.batteryUnrestricted}
+        title="बैटरी · Battery: unrestricted"
+        detail="Stops Android from putting HaalChaal to sleep."
+        fixLabel="Allow unrestricted battery"
+        onFix={() => ring.requestBatteryUnrestricted()}
+      />
+      <CheckRow
+        ok={!!voice}
+        title="हिंदी आवाज़ · Hindi voice"
+        detail={voiceDetail}
+        fixLabel="Open speech settings"
+        onFix={() => Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings())}
+      />
+      <Button label="▶ Play Hindi sample" variant="quiet" onPress={() => speakHindi(SAMPLE)} />
+      {needsManual ? (
+        <Card tone={manualDone ? 'surface' : 'sand'} style={{ gap: space.xs }}>
+          <Text style={styles.title}>
+            {manualDone ? '✓ ' : ''}Extra steps for {status.manufacturer}
+          </Text>
+          <Body>1. Settings → Apps → HaalChaal → Battery: turn on “Allow background activity” and “Allow auto launch”.</Body>
+          <Body>2. Open Recent apps, press and hold HaalChaal, and tap Lock.</Body>
+          <Body soft>The app can&apos;t check these, so tick them off once done. Without them, swiping the app away can stop the call.</Body>
+          <Button label="Open app settings" variant="quiet" onPress={() => ring.openAppSettings()} />
+          <Button
+            label={manualDone ? 'Done ✓ (tap to undo)' : 'I’ve done both steps'}
+            variant={manualDone ? 'quiet' : 'secondary'}
+            onPress={async () => {
+              await AsyncStorage.setItem(MANUAL_KEY, manualDone ? '0' : '1');
+              setManualDone(!manualDone);
+            }}
+          />
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontFamily: fonts.bold, fontSize: 18, color: palette.ink },
+});

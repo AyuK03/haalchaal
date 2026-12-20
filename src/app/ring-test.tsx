@@ -1,17 +1,16 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, PermissionsAndroid, Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { AppState, Share, StyleSheet, Text, View } from 'react-native';
 
 import { readRingLog, Ring, type RingLogEntry, type RingStatus } from '../../modules/haalchaal-ring';
+import { PhoneChecklist } from '@/ring/PhoneChecklist';
 import { ringReport, TARGET_DAYS, TARGET_RATE } from '@/ring/report';
-import { Body, Button, Card, CheckRow, Label, Screen, Title } from '@/ui/components';
+import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { label as timeLabel } from '@/ui/time';
 import { TimePicker } from '@/ui/TimePicker';
 import { fonts, palette, radius, space } from '@/ui/tokens';
-import { hindiVoice, refreshHindiVoice, speakHindi, type VoiceInfo } from '@/voice/hindi';
 
 const DEFAULT_TIMES = ['10:30', '19:00'];
-const AGGRESSIVE_OEMS = /oneplus|oppo|realme|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|samsung/i;
 
 const fmt = (ms: number) =>
   new Date(ms).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -21,40 +20,6 @@ type Snapshot = { status: RingStatus; times: string[]; since: number; log: RingL
 function readSnapshot(): Snapshot | null {
   if (!Ring) return null;
   return { status: Ring.getStatus(), times: Ring.getDailyTimes(), since: Ring.getSince(), log: readRingLog(), now: Date.now() };
-}
-
-const SAMPLE = 'नमस्ते! मैं साथी हूँ। आज आपका दिन कैसा रहा? आप पार्क गए थे क्या?';
-
-/** Shows which Hindi voice Saathi uses, so a missing voice never turns into a foreign accent unnoticed. */
-function HindiVoiceCheck() {
-  const [voice, setVoice] = useState<VoiceInfo | null | undefined>(undefined);
-
-  useEffect(() => {
-    hindiVoice().then(setVoice);
-    // Coming back from the voice settings: look again, the user may have installed Hindi.
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshHindiVoice().then(setVoice));
-    return () => sub.remove();
-  }, []);
-
-  const detail =
-    voice === undefined
-      ? 'Checking the phone’s voices…'
-      : voice
-        ? `Saathi speaks with ${voice.name}${/local/i.test(voice.identifier) ? ', stored on the phone so it works offline' : ''}. Play the sample: it should sound like a native Hindi speaker.`
-        : 'This phone has no Hindi voice, so Saathi could sound foreign or unclear. Install the Hindi (India) voice in the speech settings.';
-
-  return (
-    <>
-      <CheckRow
-        ok={!!voice}
-        title="Hindi voice"
-        detail={detail}
-        fixLabel="Open speech settings"
-        onFix={() => Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings())}
-      />
-      <Button label="Play Hindi sample" variant="quiet" onPress={() => speakHindi(SAMPLE)} />
-    </>
-  );
 }
 
 export default function RingTest() {
@@ -87,16 +52,6 @@ export default function RingTest() {
   }
 
   const { status, since, log, now } = snap;
-
-  const allowNotifications = async () => {
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-      const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-      if (r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) ring.openNotificationSettings();
-    } else {
-      ring.openNotificationSettings();
-    }
-    refresh();
-  };
 
   const start = () => {
     const next = ring.setDailyTimes([...new Set(times)]);
@@ -137,44 +92,7 @@ export default function RingTest() {
       </Body>
 
       <Label>1 · Phone settings</Label>
-      <CheckRow
-        ok={!!status?.notificationsOn}
-        title="Notifications"
-        detail="The call arrives as a ringing notification."
-        fixLabel="Allow notifications"
-        onFix={allowNotifications}
-      />
-      <CheckRow
-        ok={!!status?.exactAlarms}
-        title="Alarms and reminders"
-        detail="Lets the call ring at the exact minute, even in deep sleep."
-        fixLabel="Open alarm settings"
-        onFix={() => ring.openExactAlarmSettings()}
-      />
-      <CheckRow
-        ok={!!status?.fullScreen}
-        title="Full-screen calls"
-        detail="Shows the call over the lock screen, like a phone call."
-        fixLabel="Open full-screen settings"
-        onFix={() => ring.openFullScreenSettings()}
-      />
-      <CheckRow
-        ok={!!status?.batteryUnrestricted}
-        title="Battery: unrestricted"
-        detail="Stops Android from putting HaalChaal to sleep."
-        fixLabel="Allow unrestricted battery"
-        onFix={() => ring.requestBatteryUnrestricted()}
-      />
-      <HindiVoiceCheck />
-      {status && AGGRESSIVE_OEMS.test(status.manufacturer) ? (
-        <Card tone="sand" style={{ gap: space.xs }}>
-          <Text style={styles.cardTitle}>Extra steps for {status.manufacturer}</Text>
-          <Body>1. Settings → Apps → HaalChaal → Battery: turn on “Allow background activity” and “Allow auto launch”.</Body>
-          <Body>2. Open Recent apps, press and hold HaalChaal, and tap Lock.</Body>
-          <Body soft>These can&apos;t be checked by the app, so please do them by hand.</Body>
-          <Button label="Open app settings" variant="quiet" onPress={() => ring.openAppSettings()} />
-        </Card>
-      ) : null}
+      {status ? <PhoneChecklist status={status} onChange={() => {}} /> : null}
 
       <Label>2 · Call times</Label>
       {times.map((t, i) => (

@@ -39,7 +39,7 @@ export default function PairPhone() {
         {Platform.OS === 'android' ? (
           <>
             <Body soft>अब फ़ोन की सेटिंग जाँच लें, ताकि साथी का रोज़ का फ़ोन समय पर बजे। (Phone setup: needed once.)</Body>
-            <Button mode="parent" label="सेटिंग जाँचें" onPress={() => router.replace('/ring-test')} />
+            <Button mode="parent" label="सेटिंग जाँचें" onPress={() => router.replace('/daily-call')} />
           </>
         ) : null}
         <Button mode="parent" variant={Platform.OS === 'android' ? 'quiet' : 'primary'} label="होम पर जाएँ" onPress={() => router.replace('/parent')} />

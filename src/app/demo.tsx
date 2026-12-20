@@ -29,7 +29,10 @@ export default function Demo() {
       <Button label="Link this phone to a family (parent)" variant="quiet" onPress={() => router.push('/pair')} />
       <Button label="Preview the call screen" variant="answer" onPress={() => router.push('/call')} />
       {Platform.OS === 'android' ? (
-        <Button label="Daily ring test" variant="secondary" onPress={() => router.push('/ring-test')} hint="Check that the daily call rings on time" />
+        <>
+          <Button label="Daily call setup" variant="primary" onPress={() => router.push('/daily-call')} hint="Phone settings, call times and a test ring" />
+          <Button label="Daily ring test" variant="secondary" onPress={() => router.push('/ring-test')} hint="Check that the daily call rings on time" />
+        </>
       ) : (
         <Body soft>The daily ring test runs in the Android app.</Body>
       )}

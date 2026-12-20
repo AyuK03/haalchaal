@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -49,6 +49,9 @@ export default function ParentHome() {
     pairedName().then((n) => n && setName(n));
     pairedElderId().then((id) => setPaired(!!id));
   }, []);
+
+  // Back from the call-time setup: show the new next call.
+  useFocusEffect(useCallback(() => setToday(readToday()), []));
 
   // Android keeps the app alive for days, so a date read once at launch goes stale.
   useEffect(() => {
@@ -132,10 +135,17 @@ export default function ParentHome() {
           </Body>
         </View>
 
-        <Card tone="sand" style={{ gap: space.xs }}>
-          <Text style={styles.nextLabel}>अगला कॉल</Text>
-          <Text style={styles.nextTime}>{nextText}</Text>
-        </Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`अगला कॉल ${nextText}`}
+          accessibilityHint="Opens the daily call times"
+          onPress={() => router.push('/daily-call')}
+        >
+          <Card tone="sand" style={{ gap: space.xs }}>
+            <Text style={styles.nextLabel}>अगला कॉल · समय बदलें ›</Text>
+            <Text style={styles.nextTime}>{nextText}</Text>
+          </Card>
+        </Pressable>
 
         <Button mode="parent" variant="primary" label="अभी बात करें" hint="Talk to Saathi now" onPress={talk} style={{ minHeight: 88 }} />
 
