@@ -31,12 +31,14 @@ jobs:
       - run: npm ci
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
+      # Caches Gradle's downloads between runs, so a flaky plugin site rarely matters.
+      - uses: gradle/actions/setup-gradle@v4
       - name: Build the release APK (arm64 phones)
         working-directory: android
-        # One retry: the Gradle plugin site sometimes fails briefly for CI runners.
+        # Retries: the Gradle plugin site sometimes fails for CI runners for a few minutes.
         run: |
           build() { ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a; }
-          build || { echo "Retrying in 60 s"; sleep 60; build; }
+          build || { echo "Retrying in 60 s"; sleep 60; build; } || { echo "Retrying in 180 s"; sleep 180; build; }
       - name: Name the APK
         run: |
           NAME="haalchaal-${GITHUB_REF_NAME//\//-}.apk"
