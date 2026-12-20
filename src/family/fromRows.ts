@@ -13,7 +13,7 @@ export type SummaryRow = {
   summary: string | null;
   minutes: number | null;
 };
-export type AlertRow = { rule: string; severity: string; created_at: string; acked_at: string | null };
+export type AlertRow = { rule: string; severity: string; created_at: string; acked_at: string | null; detail?: string | null };
 
 const MOOD: Record<string, string> = { good: 'Good', okay: 'Okay', low: 'Low' };
 
@@ -27,7 +27,20 @@ export const ALERT_TEXT: Record<string, string> = {
   scam: 'Mentioned a call or message asking for money or an OTP. Please check it is not a scam.',
   medical_question: 'Asked about changing a medicine. Saathi said to ask the doctor or you.',
   callback_request: 'Asked you to call.',
+  help_button: 'Pressed the Help button. Please call now.',
+  medicine_missed: 'Missed a medicine reminder.',
 };
+
+const HELP_SHOWN_MS = 24 * 3_600_000;
+
+/** The latest Help press in the last day, not yet acknowledged: the red banner on Today. */
+export function helpBanner(alerts: AlertRow[], now: Date): { at: string; day: string; mapLink: string | null } | null {
+  const a = alerts
+    .filter((x) => x.rule === 'help_button' && !x.acked_at && now.getTime() - new Date(x.created_at).getTime() < HELP_SHOWN_MS)
+    .sort((x, y) => y.created_at.localeCompare(x.created_at))[0];
+  if (!a) return null;
+  return { at: clock(a.created_at), day: dayLabel(a.created_at, now), mapLink: a.detail?.match(/https:\/\/\S+/)?.[0] ?? null };
+}
 
 /** "Today", "Yesterday" or a date, for a call slot. */
 export function dayLabel(slot: string, now: Date): string {

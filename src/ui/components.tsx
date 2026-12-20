@@ -1,4 +1,6 @@
 import * as Haptics from 'expo-haptics';
+import { router, type Href } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -137,7 +139,63 @@ export function CheckRow({ ok, title, detail, fixLabel, onFix }: { ok: boolean; 
   );
 }
 
+/** "‹ Today": back, or to `fallback` when the screen was opened directly. */
+export function BackLink({ label, fallback }: { label: string; fallback: Href }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Back to ${label}`}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+      hitSlop={space.sm}
+      style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      <ChevronLeft color={palette.peacock} size={22} strokeWidth={2.5} />
+      <Text style={styles.backText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Choice chips (family mode): the ones in `value` are on; the caller decides one or several. */
+export function Chips<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T[]; onChange: (v: T) => void }) {
+  return (
+    <View style={styles.chips}>
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => {
+              if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+              onChange(o.value);
+            }}
+            style={[styles.chip, on && styles.chipOn]}
+          >
+            <Text style={styles.chipText}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, gap: 2 },
+  backText: { fontFamily: fonts.semibold, fontSize: 17, color: palette.peacock },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: palette.sandDeep,
+    backgroundColor: palette.surface,
+    justifyContent: 'center',
+  },
+  chipOn: { borderColor: palette.terracotta, backgroundColor: palette.terracottaSoft },
+  chipText: { fontFamily: fonts.semibold, fontSize: 16, color: palette.ink },
   safe: { flex: 1, backgroundColor: palette.paper },
   scroll: { flexGrow: 1 },
   page: { flexGrow: 1, padding: space.lg, gap: space.md, width: '100%', maxWidth: 640, alignSelf: 'center' },

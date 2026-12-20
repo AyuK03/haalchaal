@@ -10,7 +10,7 @@ export function useFamily(): FamilyState {
     useCallback(() => {
       loadFamilyDay()
         .then(setState)
-        .catch(() => setState({ kind: 'empty', addressAs: 'Your parent' }));
+        .catch(() => setState({ kind: 'empty', addressAs: 'Your parent', help: null, medicines: null }));
     }, []),
   );
   return state;
