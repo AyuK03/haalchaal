@@ -108,11 +108,15 @@ export const layers = {
       `<rect x="162" y="700" width="700" height="28" fill="${C.rail}"/>` +
       `<path d="M162 728 H862 V825 A80 80 0 0 1 782 905 H242 A80 80 0 0 1 162 825 Z" fill="${C.floor}"/>` +
       `<path d="M300 905 L520 728 H600 L400 905 Z M600 905 L760 728 H820 L690 905 Z" fill="${C.floorLight}" opacity="0.7"/>` +
-      // potted plant at the back right, by the railing, clear of the sparrows
-      `<path d="M786 734 H850 L843 794 Q818 808 793 794 Z" fill="${C.pot}"/>` +
-      leaf(818, 734, -112, C.leaf, 0.95) +
-      leaf(818, 736, -62, C.leafDark, 0.85) +
-      leaf(820, 730, -86, C.leafLight, 0.7),
+      // potted plant at the back right, standing against the railing, clear of the sparrows
+      `<path d="M795 714 H853 L847 766 Q824 778 801 766 Z" fill="${C.pot}"/>` +
+      `<path d="M824 714 V650" stroke="${C.trunk}" stroke-width="4" stroke-linecap="round"/>` +
+      leaf(824, 716, -128, C.leaf, 1.05) +
+      leaf(824, 716, -52, C.leafDark, 1.0) +
+      leaf(824, 690, -118, C.leafDark, 0.95) +
+      leaf(824, 688, -64, C.leaf, 0.9) +
+      leaf(824, 664, -100, C.leafLight, 0.85) +
+      leaf(824, 662, -78, C.leaf, 0.75),
   ),
   tree: svg(
     `<path d="M112 540 C160 450 230 350 330 262" stroke="${C.trunk}" stroke-width="26" stroke-linecap="round" fill="none"/>` +
@@ -166,6 +170,14 @@ export const layers = {
   sparrowWing2: svg(sparrowAt(SPARROWS[1], SPARROW_WING)),
   sparrowHead1: svg(sparrowAt(SPARROWS[0], SPARROW_HEAD)),
   sparrowHead2: svg(sparrowAt(SPARROWS[1], SPARROW_HEAD)),
+  // a marigold floating on the urli's water
+  marigold: svg(
+    URLI(
+    `<g transform="translate(618 862)">` +
+      [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-6" rx="4" ry="6.5" fill="${C.marigold}" transform="rotate(${a})"/>`).join('') +
+      `<circle r="4.5" fill="${C.trunk}"/></g>`,
+    ),
+  ),
   // The arch frame, on top: covers anything that strays past the opening.
   frame: svg(`<path d="M-1024 -1024 H2048 V2048 H-1024 Z ${OUTER}" fill="${SCENE_BG}" fill-rule="evenodd"/><path d="${OUTER} ${INNER}" fill="${C.frame}" fill-rule="evenodd"/>`),
 };
@@ -186,17 +198,10 @@ export const extras = {
       `<path d="M220 790 C300 770 380 810 480 786"/>` +
       `</g>`,
   ),
-  // water in the urli: a ring that spreads, the sun's glint, a floating marigold
+  // water in the urli: a ring that spreads, the sun's glint
   ripple: svg(URLI(`<ellipse cx="640" cy="863" rx="62" ry="11.5" stroke="${C.light}" stroke-width="2.5" fill="none"/>`)),
   sip: svg(`<ellipse cx="709" cy="853" rx="24" ry="5" stroke="${C.light}" stroke-width="2.5" fill="none"/>`),
   glint: svg(URLI(`<ellipse cx="662" cy="859" rx="16" ry="3" fill="${C.light}"/>`)),
-  marigold: svg(
-    URLI(
-    `<g transform="translate(618 862)">` +
-      [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-6" rx="4" ry="6.5" fill="${C.marigold}" transform="rotate(${a})"/>`).join('') +
-      `<circle r="4.5" fill="${C.trunk}"/></g>`,
-    ),
-  ),
   // dappled sunlight through the leaves, drifting on the floor
   dapples: svg(
     [
@@ -209,7 +214,7 @@ export const extras = {
   leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
 };
 
-const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'sparrows', 'sparrowWing2', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'marigold', 'sparrows', 'sparrowWing2', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
 
 /** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>

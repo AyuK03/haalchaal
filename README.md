@@ -8,7 +8,10 @@
 [![Web demo](https://github.com/AyuK03/haalchaal/actions/workflows/pages.yml/badge.svg)](https://ayuk03.github.io/haalchaal/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-A8431C.svg)](LICENSE)
 
-[**Open the web demo**](https://ayuk03.github.io/haalchaal/) · [Architecture](docs/architecture.md) · [Safety policy](docs/safety-policy.md)
+[**Open the web demo**](https://ayuk03.github.io/haalchaal/) · [**Download the Android app**](https://github.com/AyuK03/haalchaal/releases/latest/download/haalchaal.apk) · [Architecture](docs/architecture.md) · [Safety policy](docs/safety-policy.md)
+
+<img src="docs/media/install-qr.png" width="140" alt="QR code: scan with an Android phone to install the latest HaalChaal app"/><br/>
+<sub>Scan with an Android phone: always the latest build</sub>
 
 </div>
 

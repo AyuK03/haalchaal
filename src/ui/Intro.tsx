@@ -257,7 +257,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.ripple, rippleOne, URLI_ORIGIN)}
           {layer(extras.sip, sipStyle, SIP_ORIGIN)}
           {layer(extras.glint, glintStyle, '66.4% 82.75%')}
-          {layer(extras.marigold, marigoldStyle)}
+          {layer(layers.marigold, marigoldStyle)}
           {layer(layers.sparrows)}
           {layer(layers.sparrowHead1, drinkStyle, NECK[0].origin)}
           {layer(layers.sparrowWing2, wingStyle, WING2_ORIGIN)}
