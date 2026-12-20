@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { redeemCode } from '@/backend/pairing';
+import { FamilyAccountError, redeemCode } from '@/backend/pairing';
 import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
 import { density, space } from '@/ui/tokens';
 
-type State = 'idle' | 'busy' | 'wrong' | 'offline' | 'done';
+type State = 'idle' | 'busy' | 'wrong' | 'offline' | 'family' | 'done';
 
 const MESSAGE: Partial<Record<State, string>> = {
   wrong: 'यह कोड सही नहीं है या पुराना हो गया है। परिवार से नया कोड माँगें।',
   offline: 'इंटरनेट नहीं मिल रहा। थोड़ी देर बाद फिर कोशिश करें।',
+  family: 'यह फ़ोन परिवार के सदस्य के खाते से जुड़ा है। यह कोड माता-पिता के फ़ोन पर डालें।',
 };
 
 /** Parent's phone: type the family's 6-digit code to link this phone. */
@@ -21,8 +22,8 @@ export default function PairPhone() {
     setState('busy');
     try {
       setState((await redeemCode(code)) ? 'done' : 'wrong');
-    } catch {
-      setState('offline');
+    } catch (e) {
+      setState(e instanceof FamilyAccountError ? 'family' : 'offline');
     }
   };
 

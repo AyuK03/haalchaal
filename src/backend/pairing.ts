@@ -7,12 +7,13 @@ const ELDER_KEY = 'haalchaal.elderId';
 // Family side: email code sign-in (no links to open, works the same on web and phones).
 
 export async function sendCode(email: string) {
-  const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) throw error;
 }
 
 export async function verifyCode(email: string, code: string) {
-  const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+  // Digits only: codes copied from an email can carry spaces. Length is the project's setting (6–10).
+  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\D/g, ''), type: 'email' });
   if (error) throw error;
 }
 
@@ -34,8 +35,21 @@ export async function myElder(): Promise<ElderRow | null> {
 
 /** Creates the family and the parent's profile, for a first-time family admin. */
 export async function addElder(name: string, addressAs: string): Promise<ElderRow> {
-  const { data: familyId, error } = await supabase.rpc('create_family', { family_name: `${name.trim()} family` });
-  if (error) throw error;
+  // Reuse a family left from an earlier, half-finished attempt instead of making a second one.
+  const { data: session } = await supabase.auth.getSession();
+  const { data: existing, error: findError } = await supabase
+    .from('families')
+    .select('id')
+    .eq('created_by', session.session?.user.id ?? '')
+    .limit(1)
+    .maybeSingle();
+  if (findError) throw findError;
+  let familyId = existing?.id as string | undefined;
+  if (!familyId) {
+    const { data, error } = await supabase.rpc('create_family', { family_name: `${name.trim()} family` });
+    if (error) throw error;
+    familyId = data as string;
+  }
   const elder = { name: name.trim(), addressAs: addressAs.trim() };
   const { data, error: insertError } = await supabase.from('elders').insert({ family_id: familyId, profile: { elder } }).select('id').single();
   if (insertError) throw insertError;
@@ -54,11 +68,15 @@ export async function newPairingCode(elderId: string): Promise<string> {
 /** True when the code linked this phone; false for a wrong, used or expired code. */
 export async function redeemCode(code: string): Promise<boolean> {
   await ensureSignedIn();
+  // A family member's own phone must not become the parent's device.
+  if (await familyEmail()) throw new FamilyAccountError();
   const { data, error } = await supabase.rpc('redeem_pairing', { pairing_code: code.trim() });
   if (error) throw error;
   if (!data) return false;
   await AsyncStorage.setItem(ELDER_KEY, data as string);
   return true;
 }
+
+export class FamilyAccountError extends Error {}
 
 export const pairedElderId = () => AsyncStorage.getItem(ELDER_KEY);

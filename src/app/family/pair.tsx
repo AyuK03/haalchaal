@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
+import { checkEmail, friendlyAuthError } from '@/backend/auth-text';
 import { addElder, familyEmail, myElder, newPairingCode, sendCode, verifyCode, type ElderRow } from '@/backend/pairing';
 import { Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
@@ -19,6 +20,14 @@ export default function Pair() {
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
+
+  // Supabase allows a new code once a minute; count down so the button never fails.
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   const afterSignIn = async () => {
     const found = await myElder();
@@ -34,16 +43,33 @@ export default function Pair() {
 
   // Runs one step; shows its error in plain words instead of failing silently.
   const run = (fn: () => Promise<void>) => async () => {
+    if (busy) return; // a second tap would send a second code and cancel the first
     setBusy(true);
     setError(null);
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(friendlyAuthError(e));
     } finally {
       setBusy(false);
     }
   };
+
+  const send = run(async () => {
+    const checked = checkEmail(email);
+    if (!checked.ok) throw new Error(checked.message);
+    setEmail(checked.email);
+    await sendCode(checked.email);
+    setOtp('');
+    setResendIn(60);
+    setStep('otp');
+  });
+
+  const signIn = run(async () => {
+    if (otp.length < 6) throw new Error('Please type all the digits from the email.');
+    await verifyCode(email, otp);
+    await afterSignIn();
+  });
 
   return (
     <Screen>
@@ -54,17 +80,37 @@ export default function Pair() {
       {step === 'email' ? (
         <>
           <Body soft>Sign in with your email. We send a 6-digit code: no password, nothing to click.</Body>
-          <Field label="Your email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-          <Button label={busy ? 'Sending…' : 'Send code'} onPress={run(async () => (await sendCode(email), setStep('otp')))} />
+          <Field label="Your email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onSubmitEditing={send} />
+          <Button label={busy ? 'Sending…' : 'Send code'} onPress={send} />
         </>
       ) : null}
 
       {step === 'otp' ? (
         <>
-          <Body soft>We sent a code to {email}. It works for 15 minutes.</Body>
-          <Field label="6-digit code" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
-          <Button label={busy ? 'Checking…' : 'Sign in'} onPress={run(async () => (await verifyCode(email, otp), await afterSignIn()))} />
-          <Button label="Use a different email" variant="quiet" onPress={() => setStep('email')} />
+          <Body soft>
+            We sent a code to <Text style={styles.bold}>{email}</Text>. Not that address? Tap “Use a different email”. Nothing in a few minutes? Check
+            Spam.
+          </Body>
+          <Field
+            label="Code from the email"
+            value={otp}
+            onChangeText={(t) => setOtp(t.replace(/\D/g, ''))}
+            keyboardType="number-pad"
+            maxLength={10}
+            autoComplete="one-time-code"
+            onSubmitEditing={signIn}
+          />
+          <Button label={busy ? 'Checking…' : 'Sign in'} onPress={signIn} />
+          <Button label={resendIn > 0 ? `Send a new code (${resendIn} s)` : 'Send a new code'} variant="quiet" onPress={() => resendIn <= 0 && send()} />
+          <Button
+            label="Use a different email"
+            variant="quiet"
+            onPress={() => {
+              setOtp('');
+              setError(null);
+              setStep('email');
+            }}
+          />
         </>
       ) : null}
 
