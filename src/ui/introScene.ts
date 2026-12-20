@@ -47,14 +47,16 @@ export const layers = {
       `<path d="${INNER}" fill="url(#hcSky)"/>`,
   ),
   sun: svg(`<circle cx="612" cy="392" r="124" fill="${C.glow}" opacity="0.45"/><circle cx="612" cy="392" r="90" fill="${C.sun}"/>`),
-  middle: svg(
-    // clouds drift across the lower sun
+  // clouds drift across the lower sun
+  clouds: svg(
     `<rect x="560" y="452" width="300" height="14" rx="7" fill="${C.cloud}"/>` +
       `<rect x="660" y="474" width="200" height="12" rx="6" fill="${C.cloud}"/>` +
       `<rect x="420" y="540" width="170" height="12" rx="6" fill="${C.cloud}"/>` +
-      `<rect x="470" y="560" width="230" height="12" rx="6" fill="${C.cloud}"/>` +
-      // railing and floor
-      `<rect x="162" y="598" width="700" height="22" fill="${C.rail}"/>` +
+      `<rect x="470" y="560" width="230" height="12" rx="6" fill="${C.cloud}"/>`,
+  ),
+  middle: svg(
+    // railing and floor
+    `<rect x="162" y="598" width="700" height="22" fill="${C.rail}"/>` +
       balusters +
       `<rect x="162" y="700" width="700" height="28" fill="${C.rail}"/>` +
       `<path d="M162 728 H862 V825 A80 80 0 0 1 782 905 H242 A80 80 0 0 1 162 825 Z" fill="${C.floor}"/>` +
@@ -104,11 +106,33 @@ export const layers = {
   frame: svg(`<path d="M-1024 -1024 H2048 V2048 H-1024 Z ${OUTER}" fill="${SCENE_BG}" fill-rule="evenodd"/><path d="${OUTER} ${INNER}" fill="${C.frame}" fill-rule="evenodd"/>`),
 };
 
-/** Every layer stacked: the scene at rest (used for the splash image). */
+// Moving extras for the animation only (they start out of view, so the splash leaves them out).
+const bird = (x: number, y: number, k: number, up: boolean) =>
+  `<path d="${up ? 'M0 0 Q12 -16 24 -2 Q36 -16 48 0' : 'M0 -6 Q12 6 24 -2 Q36 6 48 -6'}" stroke="${C.chairDark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(${x} ${y}) scale(${k})"/>`;
+const flock = (up: boolean) => svg(bird(150, 292, 1.5, up) + bird(240, 256, 1.2, !up) + bird(315, 306, 1.05, up));
+
+export const extras = {
+  birdsUp: flock(true),
+  birdsDown: flock(false),
+  // wind: soft streaks that blow across the sky and the floor
+  wind: svg(
+    `<g stroke="#FFF7E2" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.85">` +
+      `<path d="M200 430 C260 410 320 450 400 430 C430 422 450 426 470 434"/>` +
+      `<path d="M300 520 C360 500 420 540 520 518"/>` +
+      `<path d="M220 790 C300 770 380 810 480 786"/>` +
+      `</g>`,
+  ),
+  // one leaf that the wind takes off the tree
+  leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
+};
+
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'frame'] as const;
+
+/** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>
   svg(
     `<rect width="1024" height="1024" fill="${background}"/>` +
-      Object.values(layers)
+      STILL.map((k) => layers[k])
         .map((l) => l.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''))
         .join(''),
   );
