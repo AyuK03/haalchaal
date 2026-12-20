@@ -1,8 +1,9 @@
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { newCall, runTurn, type TurnResult } from '@/agent/turn';
@@ -12,15 +13,18 @@ import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
 import { raiseAlerts, saveCall } from '@/sync/device';
-import { compileProfile } from '@/profile/compile';
+import { compileProfile, type AgentConfig } from '@/profile/compile';
+import { CallOrb } from '@/ui/CallOrb';
 import { Button } from '@/ui/components';
-import { density, fonts, palette, radius, space } from '@/ui/tokens';
+import { playSound } from '@/ui/sounds';
+import { callStates, density, fonts, palette, radius, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
+import { turnDetector } from '@/voice/turnTaking';
 
-// Talk to Saathi by typing: the real conversation engine end to end (safety
-// checks, the model through the server proxy, output checks, fallback).
-// Speak with tap-to-talk (Whisper through the stt function) or type; replies
-// are read aloud with the phone's Hindi voice.
+// A conversation with Saathi like a phone call: she speaks, then listens on her own,
+// and the parent's turn ends when they fall quiet, with no taps. Everything runs through
+// the real engine (safety checks, the model through the server proxy, output checks,
+// fallback). "Type instead" shows the written chat, where the web demo starts.
 
 const DEMO_PROFILE = compileProfile({
   elder: { name: 'Kamla Devi', addressAs: 'Amma' },
@@ -29,9 +33,31 @@ const DEMO_PROFILE = compileProfile({
   people: [{ name: 'Rohit', relation: 'beta' }, { name: 'Mrs Verma', relation: 'padosi' }],
 });
 
+// Speech only: mono 16 kHz (what the recogniser works at) and a low bitrate, so a turn uploads fast.
+const VOICE_REC: RecordingOptions = {
+  extension: '.m4a',
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 32000,
+  isMeteringEnabled: true,
+  android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
+  web: { mimeType: 'audio/webm', bitsPerSecond: 32000 },
+};
+const POLL_MS = 100;
+const AFTER_SPEECH_MS = 300; // the last of Saathi's voice leaves the speaker before the mic opens
+
 type Line = { who: 'parent' | 'saathi'; text: string; tag?: string };
+/** waiting: the parent's move (nothing heard twice, an error, or no microphone). */
+type Phase = 'speaking' | 'listening' | 'thinking' | 'waiting';
+type Lap = { stt: number; reply: number; voice: number };
 
 const greeting = (addressAs: string) => `नमस्ते ${addressAs}! आज दिन कैसा रहा?`;
+const checkIn = (c: AgentConfig) =>
+  `${c.addressAs}, ${c.gender === 'male' ? 'क्या आप मुझे सुन पा रहे हैं?' : c.gender === 'female' ? 'क्या आप मुझे सुन पा रही हैं?' : 'मेरी आवाज़ आ रही है?'} मैं सुन रही हूँ, आप बोलिए।`;
+const WAIT_LINE = 'कोई बात नहीं। जब मन हो, नीचे "बोलिए" बटन दबाइए।';
+const NOT_HEARD = 'माफ़ कीजिए, सुनाई नहीं दिया। एक बार फिर बोलिए।';
+const SORRY = 'माफ़ कीजिए, अभी मैं जुड़ नहीं पा रही हूँ। थोड़ी देर में फिर बात करते हैं।';
 const partOfDay = (h: number) => (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening');
 
 const friendly = (e: unknown) =>
@@ -40,31 +66,46 @@ const friendly = (e: unknown) =>
 const tagFor = (r: TurnResult) =>
   r.source === 'template' ? `safety script${r.detectedBy === 'model' ? ' (model flagged)' : ''}` : r.source === 'fallback' ? 'safe fallback' : undefined;
 
+// A call answered on the lock screen has nothing to go back to.
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+const secs = (ms: number) => (ms / 1000).toFixed(1);
+
 export default function Talk() {
-  // Opened by answering the daily call: Saathi speaks first, and the summary carries the ring's slot.
+  // Opened by answering the daily call or from home; the summary carries the ring's slot.
   const { from, slot } = useLocalSearchParams<{ from?: string; slot?: string }>();
   const [call] = useState(newCall);
-  const [config, setConfig] = useState(DEMO_PROFILE);
+  const cfg = useRef<AgentConfig>(DEMO_PROFILE); // a ref: the conversation's callbacks outlive the render that made them
   const [lines, setLines] = useState<Line[]>([{ who: 'saathi', text: greeting(DEMO_PROFILE.addressAs) }]);
   const record = useRef<CallRecord | null>(null);
-
-  // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise).
-  useEffect(() => {
-    pairedProfile().then((real) => {
-      const c = real ?? DEMO_PROFILE;
-      if (real) setConfig(real);
-      setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: greeting(c.addressAs) }] : l));
-      if (from === 'call') speakHindi(greeting(c.addressAs), { rate: c.speech.rate });
-    });
-  }, [from]);
   const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
   const [speak, setSpeak] = useState(Platform.OS !== 'web');
+  // The web demo opens on the written chat: no microphone prompt on page load.
+  const [typing, setTyping] = useState(Platform.OS === 'web');
+  const [phase, setPhase] = useState<Phase>('speaking');
+  const [caption, setCaption] = useState({ saathi: greeting(DEMO_PROFILE.addressAs), heard: '' });
+  const [tapToStop, setTapToStop] = useState(false); // no level readings here: the parent taps when done
+  const [laps, setLaps] = useState<Lap[]>([]);
+  const [debug, setDebug] = useState(false);
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const [recording, setRecording] = useState(false);
+  const recorder = useAudioRecorder(VOICE_REC);
+  const level = useSharedValue(0);
   const onScreen = useRef(true);
+  const gen = useRef(0); // bumped by every new step; a callback from an older step does nothing
+  const poll = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const noMeter = useRef(false);
+  const misses = useRef(0); // listens in a row that heard nothing
+  const startedAt = useRef(0);
+  const lap = useRef<{ end: number; text: number; reply?: number } | null>(null);
   const list = useRef<ScrollViewInstance>(null);
+
+  const stopMic = async () => {
+    clearInterval(poll.current);
+    poll.current = undefined;
+    level.set(withTiming(0, { duration: 200 }));
+    if (recorder.isRecording) await recorder.stop().catch(() => {});
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  };
 
   // Leaving the screen silences Saathi and turns the microphone off.
   useFocusEffect(
@@ -72,131 +113,297 @@ export default function Talk() {
       onScreen.current = true;
       return () => {
         onScreen.current = false;
+        gen.current += 1;
+        clearInterval(poll.current);
         Speech.stop();
         // The conversation is over: save the day's summary for the family.
-        if (record.current) void saveCall(record.current, slot, config.privateNames);
+        if (record.current) void saveCall(record.current, slot, cfg.current.privateNames);
         if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
         record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});
-        setRecording(false);
+        setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
       };
-    }, [recorder, slot, from, config.privateNames]),
+    }, [recorder, slot, from]),
   );
 
-  const reply = async (text: string) => {
-    setBusy(true);
-    setLines((l) => [...l, { who: 'parent', text }]);
+  /** Saathi says a line, then `next` runs (by default: wait for the parent's tap). */
+  const say = (text: string, next: () => void = () => setPhase('waiting')) => {
+    const my = ++gen.current;
+    setPhase('speaking');
+    setCaption((c) => ({ ...c, saathi: text }));
+    let finished = false;
+    let watch: ReturnType<typeof setTimeout> | undefined;
+    const done = () => {
+      clearTimeout(watch);
+      if (finished) return;
+      finished = true;
+      setTimeout(() => my === gen.current && onScreen.current && next(), AFTER_SPEECH_MS);
+    };
+    const started = () => {
+      const l = lap.current;
+      lap.current = null;
+      if (l?.reply) {
+        const { end, text: heard, reply } = l;
+        setLaps((all) => [...all.slice(-4), { stt: heard - end, reply: reply - heard, voice: Date.now() - reply }]);
+      }
+    };
+    speakHindi(text, { rate: cfg.current.speech.rate, onStart: started, onDone: done, onError: done });
+    // shortcut: some speech engines never report the end; past a generous guess, go on once the phone is quiet.
+    const check = () => void Speech.isSpeakingAsync().then((busy) => (busy ? (watch = setTimeout(check, 1000)) : done()));
+    watch = setTimeout(check, 3000 + text.length * 120);
+  };
+
+  /** Opens the microphone until the parent's turn ends, or nothing is heard. */
+  const listen = async () => {
+    const my = ++gen.current;
+    Speech.stop(); // never record Saathi's own voice
+    const perm = await requestRecordingPermissionsAsync().catch(() => null);
+    if (my !== gen.current) return;
+    if (!perm?.granted) {
+      setLines((l) => [...l, { who: 'saathi', text: 'Please allow the microphone so Saathi can hear you.', tag: 'error' }]);
+      setCaption((c) => ({ ...c, saathi: 'माइक की अनुमति दीजिए, तभी मैं सुन पाऊँगी।' }));
+      return setPhase('waiting');
+    }
     try {
-      const r = await runTurn(call, text, config, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch {
+      await stopMic();
+      return setPhase('waiting');
+    }
+    if (my !== gen.current || !onScreen.current) return stopMic(); // left, or another step began meanwhile
+    setPhase('listening');
+    setCaption((c) => ({ ...c, heard: '' }));
+    if (noMeter.current) return;
+    const turn = turnDetector();
+    const t0 = Date.now();
+    poll.current = setInterval(() => {
+      const at = Date.now() - t0;
+      const db = recorder.getStatus().metering;
+      if (db === undefined) {
+        if (at < 1500) return;
+        // No level readings on this phone or browser: the parent taps when done, as before.
+        clearInterval(poll.current);
+        noMeter.current = true;
+        return setTapToStop(true);
+      }
+      const event = turn.feed(db, at);
+      level.set(withTiming(Math.min(1, Math.max(0, (db - (turn.floor() ?? db) - 6) / 30)), { duration: POLL_MS }));
+      if (event === 'silence') void heardNothing(my);
+      else if (event === 'end' || event === 'max') void hear(my);
+    }, POLL_MS);
+  };
+
+  /** The parent's turn is over: transcribe it and answer. */
+  const hear = async (my: number) => {
+    if (my !== gen.current) return;
+    const end = Date.now();
+    await stopMic();
+    const uri = recorder.uri;
+    if (my !== gen.current || !onScreen.current || !uri) return;
+    playSound('chime', 0.3); // a soft "got it"
+    setPhase('thinking');
+    let text: string;
+    try {
+      text = await transcribe(uri);
+    } catch (e) {
+      if (my === gen.current && onScreen.current) trouble(e);
+      return;
+    }
+    if (my !== gen.current || !onScreen.current) return;
+    if (!text) return heardNothing(my, NOT_HEARD);
+    misses.current = 0;
+    lap.current = { end, text: Date.now() };
+    return reply(text, true);
+  };
+
+  /** Nothing heard: ask once whether they can hear Saathi, then wait for the button. */
+  const heardNothing = async (my: number, line?: string) => {
+    if (my !== gen.current) return;
+    await stopMic();
+    if (my !== gen.current || !onScreen.current) return;
+    misses.current += 1;
+    if (misses.current === 1) say(line ?? checkIn(cfg.current), listen);
+    else say(WAIT_LINE);
+  };
+
+  const trouble = (e: unknown) => {
+    setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
+    say(SORRY);
+  };
+
+  const reply = async (text: string, voice: boolean) => {
+    const my = gen.current;
+    setPhase('thinking');
+    setLines((l) => [...l, { who: 'parent', text }]);
+    setCaption((c) => ({ ...c, heard: text }));
+    // Saathi starts to wrap up as the family's chosen call length runs out.
+    const minutesLeft = Math.max(0, Math.round(cfg.current.callMinutes - (Date.now() - startedAt.current) / 60_000));
+    try {
+      const r = await runTurn(call, text, cfg.current, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft }, proxyLlm);
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
-      if (speak && onScreen.current) speakHindi(r.reply, { rate: config.speech.rate }); // a late reply stays silent
       const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
       record.current = turn.record;
       if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
+      if (!onScreen.current || my !== gen.current) return; // a late reply stays silent
+      if (voice) {
+        if (lap.current) lap.current.reply = Date.now();
+        say(r.reply, r.endCall ? leave : listen); // after the goodbye, the call ends
+      } else {
+        setPhase('waiting');
+        setCaption((c) => ({ ...c, saathi: r.reply }));
+        if (speak) speakHindi(r.reply, { rate: cfg.current.speech.rate });
+      }
     } catch (e) {
+      if (my !== gen.current || !onScreen.current) return;
+      if (voice) return trouble(e);
       setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
-    } finally {
-      setBusy(false);
+      setPhase('waiting');
     }
+  };
+
+  // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise), and opens the call.
+  const begin = useEffectEvent((c: AgentConfig) => {
+    startedAt.current = Date.now();
+    setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: greeting(c.addressAs) }] : l));
+    if (!typing) return say(greeting(c.addressAs), listen);
+    setPhase('waiting');
+    setCaption((x) => ({ ...x, saathi: greeting(c.addressAs) }));
+    if (from === 'call') speakHindi(greeting(c.addressAs), { rate: c.speech.rate });
+  });
+  useEffect(() => {
+    pairedProfile().then((real) => {
+      cfg.current = real ?? DEMO_PROFILE;
+      begin(cfg.current);
+    });
+  }, []);
+
+  /** The orb and the big button: interrupt Saathi, finish speaking, or start again. */
+  const tap = () => {
+    if (phase === 'thinking') return;
+    misses.current = 0;
+    if (phase === 'listening') void hear(gen.current);
+    else void listen();
+  };
+
+  const toggleTyping = async () => {
+    if (typing) {
+      setTyping(false);
+      misses.current = 0;
+      return listen();
+    }
+    setTyping(true);
+    gen.current += 1; // the voice loop stops here; Saathi may finish her sentence
+    await stopMic();
+    setPhase('waiting');
   };
 
   const send = () => {
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || phase === 'thinking') return;
     setDraft('');
-    reply(text);
+    gen.current += 1;
+    reply(text, false);
   };
 
-  // Tap to talk: first tap records, second tap stops and sends the turn.
-  const toggleMic = async () => {
-    if (busy) return;
-    if (!recording) {
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) {
-        setLines((l) => [...l, { who: 'saathi', text: 'Please allow the microphone so Saathi can hear you.', tag: 'error' }]);
-        return;
-      }
-      Speech.stop(); // never record Saathi's own voice
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-      setRecording(true);
-      return;
-    }
-    setRecording(false);
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
-    const uri = recorder.uri;
-    if (!uri) return;
-    setBusy(true);
-    try {
-      const text = await transcribe(uri);
-      setBusy(false);
-      if (text) reply(text);
-      else setLines((l) => [...l, { who: 'saathi', text: 'माफ़ कीजिए, सुनाई नहीं दिया। एक बार फिर बोलिए।', tag: 'heard nothing' }]);
-    } catch (e) {
-      setBusy(false);
-      setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
-    }
-  };
+  const state = phase === 'waiting' ? null : callStates[phase];
+  const stateColor = phase === 'listening' ? palette.peacock : phase === 'speaking' ? palette.terracotta : palette.inkSoft; // marigold is never text
+  const orbLabel = {
+    speaking: 'साथी को रोककर बोलिए · Interrupt Saathi and speak',
+    listening: 'बोल लिया · Done speaking',
+    thinking: 'साथी सोच रही है · Saathi is thinking',
+    waiting: 'बोलिए · Speak',
+  }[phase];
+  const debugLine = laps.map((l) => `${secs(l.stt + l.reply + l.voice)}s = stt ${secs(l.stt)} + reply ${secs(l.reply)} + voice ${secs(l.voice)}`).join('\n');
 
   return (
     <SafeAreaView style={styles.safe}>
       {/* Android draws under the keyboard (edge to edge), so padding is needed there too. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>
+          {/* Long-press shows how long the last turns took: times only, never words. */}
+          <Text accessibilityRole="header" style={styles.title} onLongPress={() => setDebug((x) => !x)}>
             साथी से बात
           </Text>
-          <View style={styles.speakRow}>
-            <Text style={styles.small}>Read aloud</Text>
-            <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Read Saathi's replies aloud" />
-          </View>
-        </View>
-        <ScrollView
-          ref={list}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
-          onLayout={() => list.current?.scrollToEnd({ animated: false })} // the keyboard opening keeps the latest line in view
-        >
-          {lines.map((l, i) => (
-            <View key={i} style={[styles.bubble, l.who === 'parent' ? styles.parent : styles.saathi]}>
-              <Text style={styles.text}>{l.text}</Text>
-              {l.tag ? <Text style={styles.tag}>{l.tag}</Text> : null}
+          {typing ? (
+            <View style={styles.speakRow}>
+              <Text style={styles.small}>Read aloud</Text>
+              <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Read Saathi's replies aloud" />
             </View>
-          ))}
-          {busy ? <Text style={styles.small}>साथी सोच रही है…</Text> : null}
-        </ScrollView>
-        <Button
-          mode="parent"
-          variant={recording ? 'dark' : 'answer'}
-          label={recording ? 'रोकिए · Stop and send' : 'बोलिए · Tap and speak'}
-          hint={recording ? 'Stops recording and sends what you said' : 'Starts listening'}
-          onPress={toggleMic}
-          style={{ marginHorizontal: space.md }}
-        />
-        {recording ? <Text style={[styles.small, { textAlign: 'center' }]}>सुन रही हूँ… बोलते रहिए</Text> : null}
-        <View style={styles.composer}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            onSubmitEditing={send}
-            placeholder="Amma ki tarah likhiye… (e.g. aaj park gayi thi)"
-            placeholderTextColor={palette.inkSoft}
-            accessibilityLabel="Your message to Saathi"
-            style={styles.input}
-            returnKeyType="send"
-          />
-          <Button label="Send" onPress={send} />
+          ) : null}
         </View>
-        <Button label="Back" variant="quiet" onPress={() => router.back()} style={{ margin: space.md, marginTop: 0 }} />
+        {debug ? <Text style={[styles.small, { paddingHorizontal: space.md }]}>{debugLine || 'No timed turns yet'}</Text> : null}
+
+        {typing ? (
+          <>
+            <ScrollView
+              ref={list}
+              contentContainerStyle={styles.list}
+              keyboardShouldPersistTaps="handled"
+              onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+              onLayout={() => list.current?.scrollToEnd({ animated: false })} // the keyboard opening keeps the latest line in view
+            >
+              {lines.map((l, i) => (
+                <View key={i} style={[styles.bubble, l.who === 'parent' ? styles.parent : styles.saathi]}>
+                  <Text style={styles.text}>{l.text}</Text>
+                  {l.tag ? <Text style={styles.tag}>{l.tag}</Text> : null}
+                </View>
+              ))}
+              {phase === 'thinking' ? <Text style={styles.small}>साथी सोच रही है…</Text> : null}
+            </ScrollView>
+            <View style={styles.composer}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={send}
+                placeholder="Amma ki tarah likhiye… (e.g. aaj park gayi thi)"
+                placeholderTextColor={palette.inkSoft}
+                accessibilityLabel="Your message to Saathi"
+                style={styles.input}
+                returnKeyType="send"
+              />
+              <Button label="Send" onPress={send} />
+            </View>
+          </>
+        ) : (
+          <>
+            <CallOrb state={phase} level={level} label={orbLabel} onPress={phase === 'thinking' ? undefined : tap} />
+            <Text accessibilityLiveRegion="polite" accessibilityLabel={state ? `${state.hi} · ${state.en}` : 'आपकी बारी · Your turn'} style={[styles.state, { color: stateColor }]}>
+              {state ? state.hi : 'आपकी बारी'}
+            </Text>
+            <ScrollView contentContainerStyle={styles.captions}>
+              <Text accessibilityLiveRegion="polite" style={styles.caption}>
+                {caption.saathi}
+              </Text>
+              {caption.heard ? <Text style={styles.heard}>{`आपने कहा: ${caption.heard}`}</Text> : null}
+            </ScrollView>
+            {phase === 'waiting' || (phase === 'listening' && tapToStop) ? (
+              <Button
+                mode="parent"
+                variant={phase === 'listening' ? 'secondary' : 'answer'}
+                label={phase === 'listening' ? 'रोकिए · Stop and send' : 'बोलिए · Tap and speak'}
+                hint={phase === 'listening' ? 'Sends what you said' : 'Saathi starts listening'}
+                onPress={tap}
+                style={{ marginHorizontal: space.md, marginBottom: space.sm }}
+              />
+            ) : null}
+          </>
+        )}
+        <Button mode="parent" variant="dark" label="बात ख़त्म करें · End" hint="Ends the conversation" onPress={leave} style={{ marginHorizontal: space.md }} />
+        <Button
+          label={typing ? 'बोलकर बात करें · Speak instead' : 'लिखकर बात करें · Type instead'}
+          variant="quiet"
+          onPress={toggleTyping}
+          style={{ margin: space.md, marginTop: space.sm }}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const d = density.family;
+const p = density.parent;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.paper },
@@ -207,9 +414,13 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '85%', borderRadius: radius.md, padding: space.md, gap: 4 },
   parent: { alignSelf: 'flex-end', backgroundColor: palette.peacockSoft },
   saathi: { alignSelf: 'flex-start', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.sandDeep },
-  text: { fontFamily: fonts.regular, fontSize: density.parent.body - 2, lineHeight: (density.parent.body - 2) * 1.4, color: palette.ink },
+  text: { fontFamily: fonts.regular, fontSize: p.body - 2, lineHeight: (p.body - 2) * 1.4, color: palette.ink },
   tag: { fontFamily: fonts.semibold, fontSize: 13, color: palette.terracotta },
   small: { fontFamily: fonts.medium, fontSize: 14, color: palette.inkSoft },
+  state: { fontFamily: fonts.bold, fontSize: p.lead, textAlign: 'center' },
+  captions: { padding: space.lg, gap: space.md },
+  caption: { fontFamily: fonts.semibold, fontSize: p.lead, lineHeight: p.lead * p.lineHeight, color: palette.ink, textAlign: 'center' },
+  heard: { fontFamily: fonts.regular, fontSize: p.body, lineHeight: p.body * p.lineHeight, color: palette.inkSoft, textAlign: 'center' },
   composer: { flexDirection: 'row', gap: space.sm, padding: space.md, alignItems: 'center' },
   input: {
     flex: 1,
