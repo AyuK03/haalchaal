@@ -56,6 +56,8 @@ export const sparrowNeck = (i: 0 | 1) => {
 export const WING2_ORIGIN = `${((SPARROWS[1].x - 4 * SPARROWS[1].k) / 1024) * 100}% ${((SPARROWS[1].y - 16 * SPARROWS[1].k) / 1024) * 100}%`;
 /** Where the first sparrow's beak meets the water. */
 export const SIP_ORIGIN = `${(709 / 1024) * 100}% ${(853 / 1024) * 100}%`;
+/** Where the plant's stem leaves the pot: it sways about this point. */
+export const PLANT_ORIGIN = `${(801 / 1024) * 100}% ${(714 / 1024) * 100}%`;
 export const URLI_ORIGIN = `${(655 / 1024) * 100}% ${(852 / 1024) * 100}%`;
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${body}</svg>`;
@@ -109,12 +111,7 @@ export const layers = {
       `<path d="M162 728 H862 V825 A80 80 0 0 1 782 905 H242 A80 80 0 0 1 162 825 Z" fill="${C.floor}"/>` +
       `<path d="M300 905 L520 728 H600 L400 905 Z M600 905 L760 728 H820 L690 905 Z" fill="${C.floorLight}" opacity="0.7"/>` +
       // potted plant at the back right, against the railing, with a little gap from the arch
-      `<path d="M772 714 H830 L824 766 Q801 778 778 766 Z" fill="${C.pot}"/>` +
-      `<path d="M801 714 V662" stroke="${C.trunk}" stroke-width="4" stroke-linecap="round"/>` +
-      leaf(801, 716, -126, C.leaf, 1.0) +
-      leaf(801, 716, -54, C.leafDark, 0.95) +
-      leaf(801, 684, -110, C.leafDark, 0.9) +
-      leaf(801, 672, -72, C.leafLight, 0.8),
+      `<path d="M772 714 H830 L824 766 Q801 778 778 766 Z" fill="${C.pot}"/>`,
   ),
   tree: svg(
     `<path d="M112 540 C160 450 230 350 330 262" stroke="${C.trunk}" stroke-width="26" stroke-linecap="round" fill="none"/>` +
@@ -150,6 +147,14 @@ export const layers = {
       `<path d="M98 -278 L84 -156" stroke="${C.chair}" stroke-width="14"/>` +
       `<path d="M-200 -14 Q-10 46 210 -26" stroke="${C.chair}" stroke-width="16"/>` +
       `</g>`,
+  ),
+  // The pot's plant, its own layer so it sways in the wind from the top of the pot (801, 714).
+  plant: svg(
+    `<path d="M801 714 V662" stroke="${C.trunk}" stroke-width="4" stroke-linecap="round"/>` +
+      leaf(801, 716, -126, C.leaf, 1.0) +
+      leaf(801, 716, -54, C.leafDark, 0.95) +
+      leaf(801, 684, -110, C.leafDark, 0.9) +
+      leaf(801, 672, -72, C.leafLight, 0.8),
   ),
   // The urli: a shallow brass bowl of water at the front of the courtyard.
   urli: svg(
@@ -212,7 +217,7 @@ export const extras = {
   leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
 };
 
-const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'marigold', 'sparrows', 'sparrowWing2', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'plant', 'tree', 'chair', 'urli', 'marigold', 'sparrows', 'sparrowWing2', 'sparrowHead1', 'sparrowHead2', 'frame'] as const;
 
 /** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>

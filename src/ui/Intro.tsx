@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { extras, layers, SCENE_BG, SIP_ORIGIN, sparrowNeck, URLI_ORIGIN, WING2_ORIGIN } from './introScene';
+import { extras, layers, PLANT_ORIGIN, SCENE_BG, SIP_ORIGIN, sparrowNeck, URLI_ORIGIN, WING2_ORIGIN } from './introScene';
 import { playSound, stopSound } from './sounds';
 import { fonts, palette } from './tokens';
 
@@ -62,6 +62,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const float = useSharedValue(0);
   const rock = useSharedValue(0);
   const sway = useSharedValue(0);
+  const flutter = useSharedValue(0); // the potted plant, lighter and quicker than the tree
   const sun = useSharedValue(1);
   const sunRise = useSharedValue(24);
   const clouds = useSharedValue(0);
@@ -120,6 +121,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
     sway.set(swing(-2, 2, 1100));
+    flutter.set(withDelay(300, swing(-3.5, 3, 750)));
     sunRise.set(withTiming(0, { duration: 1600, easing: out }));
     sun.set(withDelay(900, swing(1, 1.07, 1100)));
     clouds.set(swing(0, 1, 4000));
@@ -140,12 +142,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     later(HOLD_MS, finish);
     return stopAll;
-  }, [still, onDone, fade, zoom, rise, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
+  }, [still, onDone, fade, zoom, rise, float, rock, sway, flutter, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
 
   const groupStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -RISE * rise.value }] }));
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
   const treeStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${sway.value}deg` }] }));
+  const plantStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${flutter.value}deg` }] }));
   const sunStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sunRise.value }, { scale: sun.value }] }));
   const cloudStyle = useAnimatedStyle(() => ({ transform: [{ translateX: clouds.value * box * 0.06 }] }));
   // The flock crosses the sky, rising a little and bobbing; two wing poses alternate.
@@ -246,6 +249,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.birdsDown, birdsDownStyle)}
           {layer(layers.clouds, cloudStyle)}
           {layer(layers.middle)}
+          {layer(layers.plant, plantStyle, PLANT_ORIGIN)}
           {layer(extras.dapples, dappleStyle)}
           {layer(extras.wind, windStyle)}
           {/* the tree sways from where its trunk enters (112, 540) */}
