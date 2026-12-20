@@ -9,7 +9,7 @@ export type CoachHook = { id: string; title: string; detail: string };
 export type DaySummary = {
   addressAs: string;
   city: string;
-  call: { answeredAt: string; minutes: number };
+  call: { answeredAt: string; minutes: number; status?: 'answered' | 'missed' | 'declined'; day?: string };
   story: string;
   signals: Signal[];
   worthKnowing: string[];

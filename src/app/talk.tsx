@@ -1,13 +1,17 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import * as Speech from 'expo-speech';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { newCall, runTurn, type TurnResult } from '@/agent/turn';
 import { ProxyError, proxyLlm } from '@/backend/llm';
+import { Ring } from '../../modules/haalchaal-ring';
+import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
+import { addTurn, newRecord, type CallRecord } from '@/call/record';
+import { raiseAlerts, saveCall } from '@/sync/device';
 import { compileProfile } from '@/profile/compile';
 import { Button } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
@@ -27,6 +31,9 @@ const DEMO_PROFILE = compileProfile({
 
 type Line = { who: 'parent' | 'saathi'; text: string; tag?: string };
 
+const greeting = (addressAs: string) => `नमस्ते ${addressAs}! आज दिन कैसा रहा?`;
+const partOfDay = (h: number) => (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening');
+
 const friendly = (e: unknown) =>
   e instanceof ProxyError && e.code === 'daily_limit' ? "Today's free limit is used up." : 'Saathi could not be reached. Check the internet and try again.';
 
@@ -34,8 +41,22 @@ const tagFor = (r: TurnResult) =>
   r.source === 'template' ? `safety script${r.detectedBy === 'model' ? ' (model flagged)' : ''}` : r.source === 'fallback' ? 'safe fallback' : undefined;
 
 export default function Talk() {
+  // Opened by answering the daily call: Saathi speaks first, and the summary carries the ring's slot.
+  const { from, slot } = useLocalSearchParams<{ from?: string; slot?: string }>();
   const [call] = useState(newCall);
-  const [lines, setLines] = useState<Line[]>([{ who: 'saathi', text: 'नमस्ते अम्मा! आज दिन कैसा रहा?' }]);
+  const [config, setConfig] = useState(DEMO_PROFILE);
+  const [lines, setLines] = useState<Line[]>([{ who: 'saathi', text: greeting(DEMO_PROFILE.addressAs) }]);
+  const record = useRef<CallRecord | null>(null);
+
+  // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise).
+  useEffect(() => {
+    pairedProfile().then((real) => {
+      const c = real ?? DEMO_PROFILE;
+      if (real) setConfig(real);
+      setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: greeting(c.addressAs) }] : l));
+      if (from === 'call') speakHindi(greeting(c.addressAs), { rate: c.speech.rate });
+    });
+  }, [from]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [speak, setSpeak] = useState(Platform.OS !== 'web');
@@ -51,19 +72,26 @@ export default function Talk() {
       return () => {
         onScreen.current = false;
         Speech.stop();
+        // The conversation is over: save the day's summary for the family.
+        if (record.current) void saveCall(record.current, slot);
+        if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
+        record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});
         setRecording(false);
       };
-    }, [recorder]),
+    }, [recorder, slot, from]),
   );
 
   const reply = async (text: string) => {
     setBusy(true);
     setLines((l) => [...l, { who: 'parent', text }]);
     try {
-      const r = await runTurn(call, text, DEMO_PROFILE, { partOfDay: 'evening', medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
+      const r = await runTurn(call, text, config, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
-      if (speak && onScreen.current) speakHindi(r.reply, { rate: DEMO_PROFILE.speech.rate }); // a late reply stays silent
+      if (speak && onScreen.current) speakHindi(r.reply, { rate: config.speech.rate }); // a late reply stays silent
+      const turn = addTurn(record.current ?? newRecord(Date.now()), r);
+      record.current = turn.record;
+      if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
     } catch (e) {
       setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     } finally {

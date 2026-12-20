@@ -1,0 +1,78 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
+
+import { readRingLog } from '../../modules/haalchaal-ring';
+import { supabase } from '../backend/client';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
+import { pairedElderId, pairedName } from '../backend/pairing';
+import { summaryRow, type CallRecord } from '../call/record';
+import type { AlertSpec } from '../safety/router';
+import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './outbox';
+
+// The parent's phone saves what the family should see (call summaries, alerts)
+// to a queue on the phone first, then uploads it whenever there is a connection.
+
+const QUEUE_KEY = 'haalchaal.outbox';
+const RECORDED_KEY = 'haalchaal.ringOutcomesRecorded';
+
+const phoneStore: OutboxStore = {
+  load: async () => JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) ?? '[]') as OutboxItem[],
+  save: async (items) => AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(items)),
+};
+
+export const outbox = new Outbox(
+  phoneStore,
+  postgrestUploader({
+    baseUrl: SUPABASE_URL,
+    apiKey: SUPABASE_PUBLISHABLE_KEY,
+    getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+  }),
+);
+
+/** Uploads whatever is waiting; never throws. */
+export const syncNow = () => outbox.flush().catch(() => null);
+
+/** A stable id from text, so the same missed ring is never recorded twice. */
+async function stableId(text: string): Promise<string> {
+  const h = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/** A safety alert goes up straight away, not at the end of the call. */
+export async function raiseAlerts(alerts: AlertSpec[]) {
+  const elderId = await pairedElderId();
+  if (!elderId || !alerts.length) return;
+  for (const a of alerts) {
+    await outbox.enqueue('alerts', { elder_id: elderId, rule: a.rule, severity: a.severity, audience: a.audience }, Crypto.randomUUID());
+  }
+  void syncNow();
+}
+
+/** Saves the day's summary of a finished conversation (only on a paired phone). */
+export async function saveCall(rec: CallRecord, slot?: string) {
+  const [elderId, addressAs] = await Promise.all([pairedElderId(), pairedName()]);
+  if (!elderId || rec.turns === 0) return;
+  // The ring's slot is local time without a zone ("2026-12-20T10:30"): store it as a real instant.
+  const at = slot ? new Date(slot).toISOString() : undefined;
+  await outbox.enqueue('daily_summaries', summaryRow(rec, { elderId, addressAs: addressAs ?? 'Your parent', now: Date.now(), slot: at }), Crypto.randomUUID());
+  void syncNow();
+}
+
+/**
+ * Rings that went unanswered or were turned down also tell the family something.
+ * Called when the app opens: each ring older than a few minutes without an answer
+ * becomes a "missed" (or "declined") summary, once.
+ */
+export async function recordRingOutcomes(now = Date.now()) {
+  const elderId = await pairedElderId();
+  if (!elderId) return;
+  const done = new Set<string>(JSON.parse((await AsyncStorage.getItem(RECORDED_KEY)) ?? '[]'));
+  const settled = readRingLog().filter((e) => e.time !== 'test' && e.outcome !== 'answered' && now - e.firedAt > 5 * 60_000 && !done.has(e.slot));
+  for (const e of settled) {
+    const status = e.outcome === 'declined' ? 'declined' : 'missed';
+    await outbox.enqueue('daily_summaries', { elder_id: elderId, slot: new Date(e.dueAt).toISOString(), status, people_met: [], concerns: [] }, await stableId(`${elderId}:${e.slot}`));
+    done.add(e.slot);
+  }
+  if (settled.length) await AsyncStorage.setItem(RECORDED_KEY, JSON.stringify([...done].slice(-60)));
+  void syncNow();
+}

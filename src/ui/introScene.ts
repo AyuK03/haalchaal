@@ -108,11 +108,11 @@ export const layers = {
       `<rect x="162" y="700" width="700" height="28" fill="${C.rail}"/>` +
       `<path d="M162 728 H862 V825 A80 80 0 0 1 782 905 H242 A80 80 0 0 1 162 825 Z" fill="${C.floor}"/>` +
       `<path d="M300 905 L520 728 H600 L400 905 Z M600 905 L760 728 H820 L690 905 Z" fill="${C.floorLight}" opacity="0.7"/>` +
-      // potted plant by the railing
-      `<path d="M172 760 H248 L240 840 Q210 856 180 840 Z" fill="${C.pot}"/>` +
-      leaf(210, 760, -112, C.leaf, 1.1) +
-      leaf(210, 762, -62, C.leafDark, 1.0) +
-      leaf(212, 755, -86, C.leafLight, 0.8),
+      // potted plant at the back right, by the railing, clear of the sparrows
+      `<path d="M786 734 H850 L843 794 Q818 808 793 794 Z" fill="${C.pot}"/>` +
+      leaf(818, 734, -112, C.leaf, 0.95) +
+      leaf(818, 736, -62, C.leafDark, 0.85) +
+      leaf(820, 730, -86, C.leafLight, 0.7),
   ),
   tree: svg(
     `<path d="M112 540 C160 450 230 350 330 262" stroke="${C.trunk}" stroke-width="26" stroke-linecap="round" fill="none"/>` +

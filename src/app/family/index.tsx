@@ -3,7 +3,7 @@ import { MessageCircle, PhoneCall } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { demoDay } from '@/family/demo';
+import { useFamily } from '@/family/useFamily';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
@@ -12,25 +12,64 @@ const F = density.family;
 const todayLabel = () => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function Today() {
-  const day = demoDay;
+  const state = useFamily();
   const [date] = useState(todayLabel);
+
+  const header = (who: string) => (
+    <View style={styles.header}>
+      <View style={styles.headerText}>
+        {who ? <Text style={styles.who}>{who}</Text> : null}
+        <Title>Today</Title>
+      </View>
+      <Text style={styles.date}>{date}</Text>
+    </View>
+  );
+  const pairButton = <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />;
+
+  if (state.kind === 'loading') {
+    return <Screen>{header('')}</Screen>;
+  }
+  if (state.kind === 'setup' || state.kind === 'empty') {
+    return (
+      <Screen>
+        {header(state.kind === 'empty' ? state.addressAs : '')}
+        <Card style={{ gap: space.sm }}>
+          <Body>
+            {state.kind === 'setup'
+              ? 'Add your parent and link their phone, and their day will appear here after each call with Saathi.'
+              : `No call yet. Once ${state.addressAs} talks with Saathi, the day's summary appears here.`}
+          </Body>
+        </Card>
+        {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : pairButton}
+      </Screen>
+    );
+  }
+
+  const day = state.day;
+  const sample = state.kind === 'sample';
+  const status = day.call.status ?? 'answered';
+  const answered = status === 'answered';
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.who}>
-            {day.addressAs} · {day.city}
-          </Text>
-          <Title>Today</Title>
-        </View>
-        <Text style={styles.date}>{date}</Text>
-      </View>
+      {header(sample ? `${day.addressAs} · ${day.city}` : day.addressAs)}
 
-      <View style={styles.chip} accessible accessibilityLabel={`Call answered at ${day.call.answeredAt}, ${day.call.minutes} minutes`}>
-        <PhoneCall color={palette.leaf} size={16} strokeWidth={2.5} />
-        <Text style={styles.chipText}>
-          Call answered · {day.call.answeredAt} · {day.call.minutes} min
+      {sample ? (
+        <Card tone="peacock" style={{ gap: space.xs }}>
+          <Body>A sample day. Sign in and link your parent&apos;s phone to see their real day here.</Body>
+          <Button label="Sign in" variant="secondary" onPress={() => router.push('/family/pair')} />
+        </Card>
+      ) : null}
+
+      <View
+        style={[styles.chip, !answered && styles.chipMissed]}
+        accessible
+        accessibilityLabel={answered ? `Call answered at ${day.call.answeredAt}, ${day.call.minutes} minutes` : `Call ${status} at ${day.call.answeredAt}`}
+      >
+        <PhoneCall color={answered ? palette.leaf : palette.danger} size={16} strokeWidth={2.5} />
+        <Text style={[styles.chipText, !answered && { color: palette.danger }]}>
+          {day.call.day && day.call.day !== 'Today' ? `${day.call.day} · ` : ''}
+          {answered ? `Call answered · ${day.call.answeredAt}${day.call.minutes ? ` · ${day.call.minutes} min` : ''}` : `Call ${status === 'declined' ? 'declined' : 'missed'} · ${day.call.answeredAt}`}
         </Text>
       </View>
 
@@ -39,33 +78,37 @@ export default function Today() {
         <Text style={styles.story}>{day.story}</Text>
       </Card>
 
-      <View style={styles.grid}>
-        {day.signals.map((s) => (
-          <View key={s.label} style={styles.tile} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
-            <Text style={styles.tileLabel}>{s.label}</Text>
-            <Text style={styles.tileValue}>{s.value}</Text>
-          </View>
-        ))}
-      </View>
+      {day.signals.length ? (
+        <View style={styles.grid}>
+          {day.signals.map((s) => (
+            <View key={s.label} style={styles.tile} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+              <Text style={styles.tileLabel}>{s.label}</Text>
+              <Text style={styles.tileValue}>{s.value}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
-      <Card tone="sand" style={{ gap: space.sm }}>
-        <Label>Worth knowing</Label>
-        {day.worthKnowing.map((item) => (
-          <View key={item} style={styles.item}>
-            <View style={styles.bullet} />
-            <Body style={styles.itemText}>{item}</Body>
-          </View>
-        ))}
-      </Card>
+      {day.worthKnowing.length ? (
+        <Card tone="sand" style={{ gap: space.sm }}>
+          <Label>Worth knowing</Label>
+          {day.worthKnowing.map((item) => (
+            <View key={item} style={styles.item}>
+              <View style={styles.bullet} />
+              <Body style={styles.itemText}>{item}</Body>
+            </View>
+          ))}
+        </Card>
+      ) : null}
 
       <Button
-        label={`${day.hooks.length} things to talk about tonight`}
+        label={sample ? `${day.hooks.length} things to talk about tonight` : 'Things to talk about tonight'}
         variant="secondary"
         icon={<MessageCircle color={palette.white} size={22} />}
         hint="Opens your call coach"
         onPress={() => router.push('/family/coach')}
       />
-      <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />
+      {pairButton}
     </Screen>
   );
 }
@@ -86,6 +129,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs + 2,
   },
   chipText: { fontFamily: fonts.semibold, fontSize: F.caption, color: palette.leaf },
+  chipMissed: { backgroundColor: palette.dangerSoft },
   story: { fontFamily: fonts.regular, fontSize: F.lead, lineHeight: F.lead * F.lineHeight, color: palette.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: {

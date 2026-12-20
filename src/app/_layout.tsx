@@ -11,8 +11,10 @@ import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
+import { recordRingOutcomes } from '@/sync/device';
 import { Intro } from '@/ui/Intro';
 import { palette } from '@/ui/tokens';
 import { hindiVoice } from '@/voice/hindi';
@@ -42,6 +44,10 @@ export default function RootLayout() {
   useEffect(() => {
     Ring?.rearm();
     void hindiVoice(); // look up the Hindi voice early so the first line has no delay
+    // Missed rings become summaries for the family; anything saved offline uploads now.
+    void recordRingOutcomes();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void recordRingOutcomes());
+    return () => sub.remove();
   }, []);
 
   // Font failure must not block the app: system fonts still render Devanagari.

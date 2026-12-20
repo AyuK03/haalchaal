@@ -6,7 +6,7 @@
     "mark.svg": "abf2c8300ae1a6cff3ed5a3a8078718503e2a5bf5f9f8eaf568892a9fe73e63c",
     "monochrome.svg": "c66f7db2e059685209a3d4b3157aa423ef1a126559effd0b76cff203ab968f2a",
     "notification.svg": "a401be44d221fe1df4f330cbde68410afdc9ba7ae29dd6573953a2233b76aa60",
-    "introScene.ts": "cc1644300193d716f5c213b5adb19fba577205a6528456f5c562902b9970f0e1"
+    "introScene.ts": "06fed29746ffc4b0d74dcb93cd2ad21f5b531dda9dd9902162b606d661da164c"
   },
   "outputs": {
     "assets/images/android-icon-background.png": "f0c9fef3e04786bc102d8380749e71e6e9b5ec57c521dd643e17d784a7c5d23a",
@@ -14,7 +14,7 @@
     "assets/images/android-icon-monochrome.png": "aaffae5cf32caf9efcad5d2515fa1377b37c2db2ab5bbbe5f6483dac3144f9bc",
     "assets/images/favicon.png": "f9b79d35e2ea587fbd7e5b558db586fc42902187bed3084b0d09e49e08397691",
     "assets/images/icon.png": "9355e6a65be61efb574ab3029341c94cb37f7eea52457186a92bca1ebe7a3ba6",
-    "assets/images/splash-icon.png": "346eab0059cb9645223a611ab7cea7a50e78772ad68d79812e6bc5cd34929ff0",
+    "assets/images/splash-icon.png": "00bb3ff1859a94fb44e84096bb57337336a4da91011a751a6e127b578af59137",
     "assets/notification/drawable-hdpi/ic_stat_saathi.png": "d885013963230da9ec8d1de2968986979b5182f5776d2edf49926cdb687eea03",
     "assets/notification/drawable-mdpi/ic_stat_saathi.png": "3a9ac292a4fb3a3919d09685224cdb21f4bab4d2a70716df093033d6cb50f0b8",
     "assets/notification/drawable-xhdpi/ic_stat_saathi.png": "150384de5d79c319dd3cd2fbb59b6f198799e3a99f0fef473c665265279e286c",

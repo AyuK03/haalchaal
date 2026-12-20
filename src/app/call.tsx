@@ -1,13 +1,11 @@
-import * as Speech from 'expo-speech';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Ring } from '../../modules/haalchaal-ring';
-import { Body, Button, Card, Screen } from '@/ui/components';
-import { callStates, density, fonts, palette, space } from '@/ui/tokens';
-import { speakHindi } from '@/voice/hindi';
+import { Body, Button, Screen } from '@/ui/components';
+import { density, fonts, palette, space } from '@/ui/tokens';
 
 const P = density.parent;
 
@@ -51,10 +49,14 @@ function Pulse() {
   );
 }
 
-/** Records the answer, which also stops the ring, and greets the parent. */
+// Set when the call goes on into the conversation, which then keeps the screen over the lock screen.
+let continuing = false;
+
+/** Records the answer (which also stops the ring) and opens the conversation, where Saathi speaks first. */
 function startCall(slot?: string) {
   if (slot) Ring?.markOutcome(slot, 'answered');
-  speakHindi('नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है। आपकी आवाज़ वाली बातचीत जल्द शुरू होगी।');
+  continuing = true;
+  router.replace({ pathname: '/talk', params: { from: 'call', ...(slot ? { slot } : {}) } });
 }
 
 // Tapping Answer, or the notification itself, already means "yes": skip the ringing screen.
@@ -63,48 +65,28 @@ const ANSWERED_SOURCES = new Set(['answer', 'notification']);
 export default function CallScreen() {
   const { slot, source } = useLocalSearchParams<{ slot?: string; source?: string }>();
   const answeredAlready = !!source && ANSWERED_SOURCES.has(source);
-  const [phase, setPhase] = useState<'ringing' | 'in_call'>(answeredAlready ? 'in_call' : 'ringing');
 
-  useEffect(() => () => Ring?.releaseLockScreen(), []);
+  useEffect(
+    () => () => {
+      if (!continuing) Ring?.releaseLockScreen();
+      continuing = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (answeredAlready) startCall(slot);
   }, [answeredAlready, slot]);
 
-  const answer = () => {
-    startCall(slot);
-    setPhase('in_call');
-  };
+  const answer = () => startCall(slot);
 
   const later = () => {
     if (slot) Ring?.markOutcome(slot, 'declined');
     router.replace('/');
   };
 
-  const end = () => {
-    Speech.stop();
-    router.replace('/');
-  };
-
-  if (phase === 'in_call') {
-    const s = callStates.speaking;
-    return (
-      <Screen scroll={false} style={styles.center}>
-        <Text style={styles.kicker}>साथी से बात</Text>
-        <View style={[styles.orb, { backgroundColor: s.color }]} accessible accessibilityLabel={`Saathi: ${s.en}`}>
-          <SaathiMark size={72} />
-        </View>
-        <Text style={styles.state}>{s.hi}</Text>
-        <Card style={{ alignSelf: 'stretch', gap: space.xs }}>
-          <Text style={styles.speaker}>साथी</Text>
-          <Body mode="parent">नमस्ते! मैं साथी हूँ। ये रोज़ के कॉल का परीक्षण है।</Body>
-          <Body soft>Test call: Saathi&apos;s conversation arrives in the next build.</Body>
-        </Card>
-        <View style={{ flex: 1 }} />
-        <Button mode="parent" variant="dark" label="कॉल ख़त्म करें" hint="End the call" onPress={end} style={{ alignSelf: 'stretch' }} />
-      </Screen>
-    );
-  }
+  // Answered from the notification: the conversation opens straight away.
+  if (answeredAlready) return <Screen scroll={false}>{null}</Screen>;
 
   return (
     <Screen scroll={false} style={styles.center}>

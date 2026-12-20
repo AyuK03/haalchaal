@@ -88,7 +88,7 @@ export default function ParentHome() {
 
   const talk = () => {
     if (playing) stopNote();
-    router.push('/call?source=answer');
+    router.push('/talk');
   };
 
   const closeHelp = () => {

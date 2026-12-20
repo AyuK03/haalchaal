@@ -1,10 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Check, ChevronLeft, Mic } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { demoDay } from '@/family/demo';
+import type { CoachHook } from '@/family/demo';
+import { loadHooks } from '@/family/load';
+import { useFamily } from '@/family/useFamily';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
@@ -16,8 +18,20 @@ const tap = () => {
 };
 
 export default function Coach() {
-  const day = demoDay;
+  const state = useFamily();
+  const [hooks, setHooks] = useState<CoachHook[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [talked, setTalked] = useState<string[]>([]);
+  const addressAs = state.kind === 'sample' || state.kind === 'real' ? state.day.addressAs : state.kind === 'empty' ? state.addressAs : 'your parent';
+
+  // Real talking points come from the call-coach function; the sample day has its own.
+  useEffect(() => {
+    if (state.kind === 'real')
+      loadHooks(state)
+        .then(setHooks)
+        .catch(() => setFailed(true));
+  }, [state]);
+  const shown = state.kind === 'sample' ? state.day.hooks : hooks;
   const [noteInfo, setNoteInfo] = useState<string | null>(null);
 
   const toggle = (id: string) => {
@@ -32,7 +46,7 @@ export default function Coach() {
   };
 
   const recordNote = () => {
-    const info = `Recording arrives with the voice build. Until then, tell ${day.addressAs} on your call tonight.`;
+    const info = `Recording arrives with the voice build. Until then, tell ${addressAs} on your call tonight.`;
     setNoteInfo(info);
     AccessibilityInfo.announceForAccessibility(info);
   };
@@ -51,9 +65,19 @@ export default function Coach() {
       </Pressable>
 
       <Title>For your call tonight</Title>
-      <Body soft>{`From ${day.addressAs}'s call this morning. Tick what you talked about, so Saathi can follow up.`}</Body>
+      <Body soft>
+        {state.kind === 'real' || state.kind === 'sample'
+          ? `From ${addressAs}'s latest call with Saathi. Tick what you talked about.`
+          : `Once ${addressAs} talks with Saathi, two or three things to bring up on your call appear here.`}
+      </Body>
+      {state.kind === 'real' && !shown && !failed ? <Body soft>Reading the latest call…</Body> : null}
+      {failed ? (
+        <Card tone="sand">
+          <Body>{`Couldn't get today's talking points just now. Open Today to read ${addressAs}'s call.`}</Body>
+        </Card>
+      ) : null}
 
-      {day.hooks.map((hook) => {
+      {(shown ?? []).map((hook) => {
         const done = talked.includes(hook.id);
         return (
           <Card key={hook.id} style={done ? { ...styles.hook, ...styles.hookDone } : styles.hook}>
@@ -77,7 +101,7 @@ export default function Coach() {
       })}
 
       <Text style={styles.count} accessibilityLiveRegion="polite">
-        {talked.length} of {day.hooks.length} talked about
+        {shown?.length ? `${talked.length} of ${shown.length} talked about` : ''}
       </Text>
 
       <Button label="Record a voice note for tomorrow" icon={<Mic color={palette.white} size={22} />} onPress={recordNote} />

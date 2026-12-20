@@ -1,7 +1,7 @@
 -- Who can see and do what. Each block signs in as one person and checks it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 -- People: admin, member, neighbour, safety contact (family 1), an outsider
 -- (admin of family 2), the paired phone, a new phone, a demo visitor.
@@ -93,6 +93,16 @@ select lives_ok(
 select throws_ok(
   $$ insert into public.daily_summaries (id, elder_id, slot, status) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e2', now(), 'answered') $$,
   '42501', null, 'the paired phone cannot write for another elder'
+);
+select lives_ok(
+  $$ insert into public.daily_summaries (id, elder_id, slot, status, mood, outing, people_met, concerns, summary, minutes)
+     values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', now(), 'answered', 'good', 'park walk',
+             '{Sharma ji}', '{knee pain}', 'Amma talked with Saathi for 4 min.', 4) $$,
+  'the paired phone saves a full call summary, as the app sends it'
+);
+select lives_ok(
+  $$ insert into public.alerts (id, elder_id, rule, severity, audience) values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', 'fall', 'high', 'circle') $$,
+  'the paired phone raises an alert during a call'
 );
 select throws_ok(
   $$ update public.devices set elder_id = '00000000-0000-0000-0000-0000000000e2' where user_id = '00000000-0000-0000-0000-00000000000f' $$,
