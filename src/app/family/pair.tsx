@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, Share, StyleSheet, Text } from 'react-native';
 
 import { checkEmail, friendlyAuthError } from '@/backend/auth-text';
+import { APK_URL } from '@/backend/config';
 import { addElder, familyEmail, myElder, newPairingCode, resetThisPhone, sendCode, setRole, verifyCode, type ElderRow } from '@/backend/pairing';
 import { Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
+import { QrCode } from '@/ui/QrCode';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 type Step = 'loading' | 'email' | 'otp' | 'setup' | 'ready';
@@ -22,6 +24,7 @@ export default function Pair() {
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [sentAt, setSentAt] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Supabase allows a new code once a minute; count down so the button never fails.
   useEffect(() => {
@@ -138,6 +141,15 @@ export default function Pair() {
           <Body>
             Set up for <Text style={styles.bold}>{elder.name}</Text> ({elder.addressAs}).
           </Body>
+          <Card style={{ gap: space.sm, alignItems: 'center' }}>
+            <Label>1 · Install HaalChaal on {elder.addressAs}&apos;s phone</Label>
+            <QrCode value={APK_URL} label="QR code to download the HaalChaal app" />
+            <Body soft>Scan with their phone&apos;s camera, or send them the link. Android phones only. If the phone asks, allow installing from this source.</Body>
+            <Text selectable style={styles.link}>
+              {APK_URL}
+            </Text>
+          </Card>
+          <Label>2 · Link their phone</Label>
           {code ? (
             <Card tone="peacock" style={{ gap: space.sm, alignItems: 'center' }}>
               <Label>Code for {elder.addressAs}&apos;s phone</Label>
@@ -148,8 +160,15 @@ export default function Pair() {
             </Card>
           ) : null}
           <Button label={busy ? 'Making a code…' : code ? 'Make a new code' : 'Get a code for their phone'} onPress={run(async () => setCode(await newPairingCode(elder.id)))} />
-          <Button label="Open the family app" variant="secondary" onPress={() => router.replace('/family')} />
+          <Button label="Send the link and steps to them" variant="secondary" onPress={run(async () => setNotice((await shareSetup(elder.addressAs, code)) === 'copied' ? 'Copied the link and steps. Paste them into WhatsApp or a message.' : null))} />
+          <Button label="Open the family app" variant="quiet" onPress={() => router.replace('/family')} />
         </>
+      ) : null}
+
+      {notice ? (
+        <Card tone="leaf">
+          <Body>{notice}</Body>
+        </Card>
       ) : null}
 
       {error ? (
@@ -171,7 +190,25 @@ export default function Pair() {
   );
 }
 
+/** The install link and steps in one message, for WhatsApp or SMS; copied on browsers that can't share. */
+async function shareSetup(addressAs: string, code: string | null) {
+  const message = [
+    `Saathi (HaalChaal) for ${addressAs}'s phone:`,
+    `1. Open this link on the phone and install the app: ${APK_URL}`,
+    '2. Open HaalChaal and tap "मैं — साथी मुझे फ़ोन करेगी".',
+    code ? `3. Type this code: ${code} (works once, for 15 minutes).` : '3. Type the 6-digit code I will send you.',
+  ].join('\n');
+  const nav = (globalThis as { navigator?: Navigator }).navigator;
+  if (Platform.OS === 'web' && !nav?.share) {
+    await nav?.clipboard.writeText(message);
+    return 'copied';
+  }
+  await Share.share({ message });
+  return 'shared';
+}
+
 const styles = StyleSheet.create({
   bold: { fontFamily: fonts.bold },
+  link: { fontFamily: fonts.medium, fontSize: density.family.caption, color: palette.peacockDeep, textAlign: 'center' },
   code: { fontFamily: fonts.bold, fontSize: density.family.display + 8, letterSpacing: 8, color: palette.ink },
 });

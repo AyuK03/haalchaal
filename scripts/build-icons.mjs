@@ -11,7 +11,9 @@ import { Resvg } from '@resvg/resvg-js';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const brandDir = path.join(root, 'assets/brand');
-const brand = (f) => fs.readFileSync(path.join(brandDir, f), 'utf8');
+// SVG sources may reference logo.png (the raster logo); it is inlined for rendering.
+const logoUri = `data:image/png;base64,${fs.readFileSync(path.join(brandDir, 'logo.png')).toString('base64')}`;
+const brand = (f) => fs.readFileSync(path.join(brandDir, f), 'utf8').replaceAll('href="logo.png"', `href="${logoUri}"`);
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const outputs = {};
 const out = (rel, png) => {
@@ -60,7 +62,7 @@ for (const [dpi, px] of Object.entries(densities)) {
 const sources = Object.fromEntries(
   fs
     .readdirSync(brandDir)
-    .filter((f) => f.endsWith('.svg'))
+    .filter((f) => /\.(svg|png)$/.test(f))
     .sort()
     .map((f) => [f, sha256(fs.readFileSync(path.join(brandDir, f)))]),
 );
@@ -90,12 +92,12 @@ const homeIcon = dataUri(render(rounded(icon, 512), 150));
 const sheet = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -300 1600 1600" width="1600" height="1600">
   <rect y="-300" width="1600" height="1600" fill="#FBF6EC"/>
   <text x="80" y="110" font-family="Mukta" font-weight="800" font-size="64" fill="#2B1D14">हालचाल · HaalChaal</text>
-  <text x="80" y="160" font-family="Mukta" font-size="28" fill="#5A4636">App identity in the Aangan style: a diya whose flame speaks.</text>
+  <text x="80" y="160" font-family="Mukta" font-size="28" fill="#5A4636">App identity: an aangan arch at sunset, a rocking chair waiting under the tree.</text>
 
   <image x="80" y="230" width="360" height="360" href="${appIcon}"/>
   <text x="80" y="640" font-family="Mukta" font-weight="700" font-size="26" fill="#2B1D14">App icon</text>
-  <text x="80" y="674" font-family="Mukta" font-size="22" fill="#5A4636">Cream diya, marigold flame,</text>
-  <text x="80" y="702" font-family="Mukta" font-size="22" fill="#5A4636">two voice arcs, terracotta ground.</text>
+  <text x="80" y="674" font-family="Mukta" font-size="22" fill="#5A4636">The full illustration; flat arch</text>
+  <text x="80" y="702" font-family="Mukta" font-size="22" fill="#5A4636">and sun where one colour is needed.</text>
 
   <rect x="520" y="230" width="500" height="300" rx="28" fill="#2B1D14"/>
   <image x="560" y="275" width="150" height="150" href="${homeIcon}"/>
@@ -112,13 +114,13 @@ const sheet = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w
   <text x="1320" y="492" font-family="Mukta" font-size="22" fill="#5A4636">tinted by Android 13+</text>
 
   <rect x="520" y="660" width="560" height="120" rx="24" fill="#FFFFFF" stroke="#E4D5BC" stroke-width="2"/>
-  <circle cx="580" cy="720" r="34" fill="#A8431C"/>
+  <circle cx="580" cy="720" r="34" fill="#D95A22"/>
   <image x="556" y="696" width="48" height="48" href="${notif}"/>
   <text x="634" y="712" font-family="Mukta" font-weight="700" font-size="28" fill="#2B1D14">साथी का फ़ोन</text>
   <text x="634" y="748" font-family="Mukta" font-size="22" fill="#5A4636">Saathi is calling · आपका रोज़ का हालचाल</text>
   <text x="520" y="830" font-family="Mukta" font-weight="700" font-size="26" fill="#2B1D14">Call notification</text>
 
-  <rect x="1180" y="560" width="200" height="380" rx="32" fill="#A8431C"/>
+  <rect x="1180" y="560" width="200" height="380" rx="32" fill="#D95A22"/>
   <image x="1215" y="680" width="130" height="130" href="${splashMark}"/>
   <text x="1280" y="890" text-anchor="middle" font-family="Mukta" font-weight="800" font-size="30" fill="#FBF6EC">हालचाल</text>
   <text x="1400" y="760" font-family="Mukta" font-weight="700" font-size="26" fill="#2B1D14">Opening</text>

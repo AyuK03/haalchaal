@@ -26,7 +26,7 @@ const sources = manifest.sources ?? {};
 const outputs = manifest.outputs ?? {};
 
 const problems = [];
-const svgs = fs.readdirSync(brandDir).filter((f) => f.endsWith('.svg')).sort();
+const svgs = fs.readdirSync(brandDir).filter((f) => /\.(svg|png)$/.test(f)).sort();
 for (const f of svgs) {
   if (!(f in sources)) problems.push(`assets/brand/${f} is new and not in the manifest`);
   else if (sha256(path.join(brandDir, f)) !== sources[f]) problems.push(`assets/brand/${f} has changed`);

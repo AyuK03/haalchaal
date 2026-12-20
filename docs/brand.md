@@ -11,12 +11,16 @@ Short and practical. Colours come from `src/ui/tokens.ts` and icons from `assets
 
 ## The mark
 
-The mark is being redesigned. This page will show it once it is final.
+An aangan arch at sunset: a rocking chair waiting under a tree, the evening sun, a potted tulsi by the railing. It is the hour Saathi calls, the place the parent sits, and the feeling the app aims for: unhurried company at home.
+
+- **Full logo** (`assets/brand/logo.png`): the launcher icon, adaptive icon, splash and favicon.
+- **Silhouette** (`monochrome.svg`, `notification.svg`): the arch, sun and railing as one flat colour, for Android's themed icons and the status bar, where detail would blur.
+- **Logo orange** `#D95A22`: the icon and splash background, so the logo's edges blend in.
 
 Until then, and after:
 
 - Use only the files generated from `assets/brand/` by `npm run icons`: the app icon, the Android adaptive and themed icons, the splash image, the favicon and the notification icon.
-- Never redraw, trace or re-export the mark by hand, in any tool. To change it, edit the SVG in `assets/brand/`, run `npm run icons`, and commit the SVG, the PNGs and `assets/brand/manifest.json` together.
+- Never redraw, trace or re-export the mark by hand, in any tool. To change it, replace `logo.png` or edit the SVG in `assets/brand/`, run `npm run icons`, and commit the SVG, the PNGs and `assets/brand/manifest.json` together.
 
 ## Using the mark and the app icon
 

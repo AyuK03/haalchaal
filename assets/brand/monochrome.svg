@@ -1,9 +1,6 @@
-<!-- Android 13+ themed icon: one colour, the launcher tints it. Holes are cut with even-odd fills. -->
+<!-- Themed (Android 13+) icon: the logo's arch and sun as one flat shape, inside the safe zone. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <g transform="translate(0 22)" fill="#000000">
-    <path d="M372 300 C 330 340 330 420 372 460" fill="none" stroke="#000000" stroke-width="30" stroke-linecap="round"/>
-    <path d="M652 300 C 694 340 694 420 652 460" fill="none" stroke="#000000" stroke-width="30" stroke-linecap="round"/>
-    <path fill-rule="evenodd" d="M512 228 C 568 304 600 360 600 416 C 600 470 560 522 512 522 C 464 522 424 470 424 416 C 424 360 456 304 512 228 Z M512 330 C 541 374 557 404 557 434 C 557 466 536 494 512 494 C 488 494 467 466 467 434 C 467 404 483 374 512 330 Z"/>
-    <path fill-rule="evenodd" d="M292 556 H732 C 732 656 634 734 512 734 C 390 734 292 656 292 556 Z M451 626 a15 15 0 1 0 -30 0 a15 15 0 1 0 30 0 Z M527 640 a15 15 0 1 0 -30 0 a15 15 0 1 0 30 0 Z M603 626 a15 15 0 1 0 -30 0 a15 15 0 1 0 30 0 Z"/>
-  </g>
+  <path fill="none" stroke="#000000" stroke-width="48" stroke-linejoin="round" d="M352 700 V480 A160 160 0 0 1 672 480 V700 Z"/>
+  <circle cx="568" cy="500" r="52" fill="#000000"/>
+  <path fill="none" stroke="#000000" stroke-width="28" d="M376 610 H648"/>
 </svg>

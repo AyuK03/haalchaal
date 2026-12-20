@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#A8431C",
+        "backgroundColor": "#D95A22",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#A8431C",
+          "backgroundColor": "#D95A22",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
@@ -46,7 +46,7 @@
       "baseUrl": "/haalchaal"
     },
     "description": "A daily Hindi voice companion for elderly parents living alone, and a calm view for their family.",
-    "primaryColor": "#A8431C",
+    "primaryColor": "#D95A22",
     "backgroundColor": "#FBF6EC"
   }
 }

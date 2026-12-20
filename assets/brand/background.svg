@@ -1,5 +1,4 @@
-<!-- Adaptive-icon background: terracotta with a soft lamp-glow circle (flat, no gradient). -->
+<!-- Adaptive-icon background: the logo's own edge orange, so the foreground blends in. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" fill="#A8431C"/>
-  <circle cx="512" cy="500" r="318" fill="#B5502A"/>
+  <rect width="1024" height="1024" fill="#D95A22"/>
 </svg>

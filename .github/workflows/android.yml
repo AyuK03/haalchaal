@@ -51,7 +51,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
+        # Also attached as haalchaal.apk and marked latest, so one fixed link always gets the
+        # newest app: https://github.com/<owner>/haalchaal/releases/latest/download/haalchaal.apk
         run: |
-          gh release create "$GITHUB_REF_NAME" "$APK" --prerelease \
+          cp "$APK" haalchaal.apk
+          gh release create "$GITHUB_REF_NAME" "$APK" haalchaal.apk --latest \
             --title "$GITHUB_REF_NAME" \
-            --notes "Android build for testing on a phone. Install the APK, open HaalChaal, tap Daily ring test, and follow the steps."
+            --notes "Install on the parent's phone: open the APK, allow installing from this source if asked, then open HaalChaal and choose the parent option."
