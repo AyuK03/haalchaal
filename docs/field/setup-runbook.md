@@ -18,5 +18,5 @@ A checklist for the person setting up HaalChaal on a parent's Android phone. Mos
 The family sign-in email must show the 6-digit code. CI pushes this from `supabase/config.toml` when its token may change auth settings; otherwise set it by hand once:
 
 1. Supabase dashboard → Authentication → Emails → Templates.
-2. In **Magic link** and **Confirm signup**, replace the body with the contents of `supabase/templates/code.html` (it shows `{{ .Token }}`).
+2. In **Magic link or OTP** and **Confirm sign up**, set the subject to `{{ .Token }} is your HaalChaal code` and replace the body with the contents of `supabase/templates/code.html`. The code in the subject keeps each email separate (Gmail would otherwise group them into one thread, where an older code is easy to pick) and shows it in the phone's notification.
 3. Supabase's built-in email only sends a few emails an hour, and only to the project's team members. Before other families sign up, add your own SMTP under Authentication → Emails → SMTP settings (a Gmail account with an app password works).

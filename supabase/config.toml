@@ -25,11 +25,11 @@ otp_length = 6
 otp_expiry = 900
 
 [auth.email.template.magic_link]
-subject = "Your HaalChaal sign-in code"
+subject = "{{ .Token }} is your HaalChaal code"
 content_path = "./supabase/templates/code.html"
 
 [auth.email.template.confirmation]
-subject = "Your HaalChaal sign-in code"
+subject = "{{ .Token }} is your HaalChaal code"
 content_path = "./supabase/templates/code.html"
 
 # Both functions check the caller themselves (health is public; llm-proxy

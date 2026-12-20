@@ -21,6 +21,7 @@ export default function Pair() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  const [sentAt, setSentAt] = useState('');
 
   // Supabase allows a new code once a minute; count down so the button never fails.
   useEffect(() => {
@@ -63,6 +64,7 @@ export default function Pair() {
     await sendCode(checked.email);
     setOtp('');
     setResendIn(60);
+    setSentAt(new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }));
     setStep('otp');
   });
 
@@ -89,7 +91,7 @@ export default function Pair() {
       {step === 'otp' ? (
         <>
           <Body soft>
-            We sent a code to <Text style={styles.bold}>{email}</Text>. Not that address? Tap “Use a different email”. Nothing in a few minutes? Check
+            We sent a code to <Text style={styles.bold}>{email}</Text> at {sentAt}. Use the newest email: the code is in its subject. Not that address? Tap “Use a different email”. Nothing in a few minutes? Check
             Spam.
           </Body>
           <Field
