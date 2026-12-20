@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
+import { sceneSvg } from '../src/ui/introScene.ts';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const brandDir = path.join(root, 'assets/brand');
@@ -49,7 +50,10 @@ out('assets/images/icon.png', render(icon, 1024));
 out('assets/images/android-icon-foreground.png', render(brand('mark.svg'), 1024));
 out('assets/images/android-icon-background.png', render(brand('background.svg'), 1024));
 out('assets/images/android-icon-monochrome.png', render(brand('monochrome.svg'), 1024));
-out('assets/images/splash-icon.png', render(brand('mark.svg'), 1024));
+// Splash: the opening scene at rest, so the animation continues it exactly. Android 12+
+// shows only a centred circle 2/3 of the image wide, so the arch is padded to fit inside.
+const splashScene = sceneSvg().replace('viewBox="0 0 1024 1024"', 'viewBox="-298 -298 1620 1620"');
+out('assets/images/splash-icon.png', render(splashScene, 1024));
 out('assets/images/favicon.png', render(rounded(icon), 48));
 
 // Android status-bar icon at each density (24dp)
@@ -64,7 +68,8 @@ const sources = Object.fromEntries(
     .readdirSync(brandDir)
     .filter((f) => /\.(svg|png)$/.test(f))
     .sort()
-    .map((f) => [f, sha256(fs.readFileSync(path.join(brandDir, f)))]),
+    .map((f) => [f, sha256(fs.readFileSync(path.join(brandDir, f)))])
+    .concat([['introScene.ts', sha256(fs.readFileSync(path.join(root, 'src/ui/introScene.ts')))]]),
 );
 const sorted = Object.fromEntries(Object.entries(outputs).sort(([a], [b]) => a.localeCompare(b)));
 fs.writeFileSync(path.join(brandDir, 'manifest.json'), `${JSON.stringify({ sources, outputs: sorted }, null, 2)}\n`);

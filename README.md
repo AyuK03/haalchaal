@@ -79,10 +79,6 @@ Results on the development eval set (218 Hindi, Hinglish and English cases, incl
 
 A calm, warm, dignified look, like a sunlit Indian courtyard: not a hospital, and not a toy.
 
-![HaalChaal identity: an aangan arch at sunset with a rocking chair](docs/media/brand-sheet.png)
-
-The app icon is an aangan arch at sunset with a rocking chair waiting under a tree: the hour Saathi calls and the place the parent sits. It comes as an Android adaptive icon, a themed one-colour icon, a white status-bar symbol for Saathi's call, a splash screen and a favicon, all rendered from SVG sources in `assets/brand/` with `npm run icons`.
-
 - Warm cream background instead of glaring white; deep brown ink at **15:1 contrast**.
 - Parent screens: 24 pt text, 72 pt touch targets, one action per screen, everything also spoken aloud, live Hindi captions during calls.
 - One warm terracotta and one calm peacock teal; red only for emergencies.

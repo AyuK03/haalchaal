@@ -32,8 +32,10 @@ for (const f of svgs) {
   else if (sha256(path.join(brandDir, f)) !== sources[f]) problems.push(`assets/brand/${f} has changed`);
 }
 for (const f of Object.keys(sources)) {
-  if (!svgs.includes(f)) problems.push(`assets/brand/${f} is in the manifest but missing`);
+  if (f !== 'introScene.ts' && !svgs.includes(f)) problems.push(`assets/brand/${f} is in the manifest but missing`);
 }
+// The splash is drawn from the opening scene's layers.
+if (sha256(path.join(root, 'src/ui/introScene.ts')) !== sources['introScene.ts']) problems.push('src/ui/introScene.ts has changed');
 for (const [rel, hash] of Object.entries(outputs)) {
   const file = path.join(root, rel);
   if (!fs.existsSync(file)) problems.push(`${rel} is missing`);

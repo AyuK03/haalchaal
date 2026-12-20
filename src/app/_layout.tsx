@@ -6,12 +6,13 @@ import {
   Mukta_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/mukta';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { Ring } from '../../modules/haalchaal-ring';
+import { Intro } from '@/ui/Intro';
 import { palette } from '@/ui/tokens';
 import { hindiVoice } from '@/voice/hindi';
 
@@ -25,6 +26,11 @@ export default function RootLayout() {
     Mukta_700Bold,
     Mukta_800ExtraBold,
   });
+
+  // The opening scene, except when a daily call opened the app: a ringing call never waits.
+  const pathname = usePathname();
+  const [intro, setIntro] = useState(() => !pathname.startsWith('/call'));
+  const endIntro = useCallback(() => setIntro(false), []);
 
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();
@@ -43,6 +49,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
+      {intro ? <Intro onDone={endIntro} /> : null}
     </>
   );
 }

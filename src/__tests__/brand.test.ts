@@ -18,7 +18,8 @@ function files(dir: string): string[] {
 describe('brand: colours come only from the tokens', () => {
   it('has no hard-coded hex colours outside src/ui/tokens.ts', () => {
     const offenders = files(SRC)
-      .filter((f) => !f.endsWith(path.join('ui', 'tokens.ts')))
+      // introScene.ts is the logo artwork itself, drawn in the logo's own colours.
+      .filter((f) => !f.endsWith(path.join('ui', 'tokens.ts')) && !f.endsWith(path.join('ui', 'introScene.ts')))
       .flatMap((f) =>
         fs
           .readFileSync(f, 'utf8')
