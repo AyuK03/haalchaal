@@ -5,7 +5,9 @@ import { readRingLog } from '../../modules/haalchaal-ring';
 import { supabase } from '../backend/client';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { pairedElderId, pairedName } from '../backend/pairing';
+import { proxyLlm } from '../backend/llm';
 import { summaryRow, type CallRecord } from '../call/record';
+import { summariseCall } from '../call/summarise';
 import type { AlertSpec } from '../safety/router';
 import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './outbox';
 
@@ -48,13 +50,22 @@ export async function raiseAlerts(alerts: AlertSpec[]) {
   void syncNow();
 }
 
-/** Saves the day's summary of a finished conversation (only on a paired phone). */
-export async function saveCall(rec: CallRecord, slot?: string) {
+const SUMMARY_WAIT_MS = 15_000;
+
+/**
+ * Saves the day's summary of a finished conversation (only on a paired phone).
+ * The summariser writes the family's note; without it (offline, slow) the logged facts are saved.
+ */
+export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = []) {
   const [elderId, addressAs] = await Promise.all([pairedElderId(), pairedName()]);
   if (!elderId || rec.turns === 0) return;
+  const now = Date.now();
+  const name = addressAs ?? 'Your parent';
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), SUMMARY_WAIT_MS));
+  const ai = await Promise.race([summariseCall(proxyLlm, name, rec.transcript, privateNames), timeout]);
   // The ring's slot is local time without a zone ("2026-12-20T10:30"): store it as a real instant.
   const at = slot ? new Date(slot).toISOString() : undefined;
-  await outbox.enqueue('daily_summaries', summaryRow(rec, { elderId, addressAs: addressAs ?? 'Your parent', now: Date.now(), slot: at }), Crypto.randomUUID());
+  await outbox.enqueue('daily_summaries', summaryRow(rec, { elderId, addressAs: name, now, slot: at, ai }), Crypto.randomUUID());
   void syncNow();
 }
 

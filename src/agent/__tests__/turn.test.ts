@@ -1,7 +1,7 @@
 import { compileProfile } from '../../profile/compile';
 import { buildSystemPrompt, type CallContext } from '../prompt';
 import { parseModelOutput } from '../schema';
-import { newCall, runTurn, type ChatMessage, type Llm } from '../turn';
+import { masculineSelf, newCall, runTurn, type ChatMessage, type Llm } from '../turn';
 
 const elder = { name: 'Kamla Devi', addressAs: 'Amma' };
 const plain = compileProfile({ elder, people: [{ name: 'Rohit', relation: 'beta' }], interests: ['cricket'] });
@@ -126,6 +126,18 @@ describe('runTurn', () => {
     // A second Roman reply is still used: a slightly odd accent beats a canned line.
     const stubborn = scripted(json('Amma, kaisa laga?'), json('Amma, achha laga?'));
     expect(await runTurn(newCall(), 'beta ka phone aaya tha', plain, ctx(), stubborn.llm)).toMatchObject({ source: 'model', reply: 'Amma, achha laga?' });
+  });
+
+  it('asks once for feminine forms, since Saathi speaks with a woman\'s voice', async () => {
+    const m = scripted(json('समझ गया अम्मा, मैं बेटे को बता दूँगा।'), json('समझ गई अम्मा, मैं बेटे को बता दूँगी।'));
+    const r = await runTurn(newCall(), 'beta ko bolo phone kare', plain, ctx(), m.llm);
+    expect(r).toMatchObject({ source: 'model', reply: 'समझ गई अम्मा, मैं बेटे को बता दूँगी।' });
+    expect(r.violations).toContainEqual({ kind: 'masculine_self' });
+  });
+
+  it('tells masculine self-reference from feminine and from talk about others', () => {
+    for (const t of ['मैं नहीं कर सकता।', 'मैं सुन रहा हूँ', 'मैं बता दूँगा', 'मैं समझ गया, अम्मा']) expect(masculineSelf(t)).toBe(true);
+    for (const t of ['मैं नहीं कर सकती।', 'मैं सुन रही हूँ', 'मैं बता दूँगी', 'बेटा कल आ गया?', 'वह पार्क गया था']) expect(masculineSelf(t)).toBe(false);
   });
 
   it('plays the crisis script when the model flags a risk the rules missed', async () => {

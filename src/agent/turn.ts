@@ -33,7 +33,7 @@ export type TurnResult = {
   alerts: AlertSpec[];
   actions: Action[];
   tools: ToolCall[];
-  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string } | { kind: 'not_devanagari' })[];
+  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string } | { kind: 'not_devanagari' } | { kind: 'masculine_self' })[];
   modelCalls: number;
   endCall: boolean;
   promptVersion: string;
@@ -160,6 +160,13 @@ export async function runTurn(
       messages.push({ role: 'user', content: 'SYSTEM: Write the same reply in Devanagari script. Return only the JSON object.' });
       continue;
     }
+    // Saathi is a woman's voice; "मैं समझ गया" from her sounds wrong. One rewrite, then accept.
+    if (found.length === 0 && modelCalls < MAX_MODEL_CALLS && masculineSelf(reply)) {
+      violations.push({ kind: 'masculine_self' });
+      messages.push({ role: 'assistant', content: raw.slice(0, 600) });
+      messages.push({ role: 'user', content: 'SYSTEM: You are female. Write the same reply using feminine forms for yourself (गई, सकती, रही, दूँगी). Return only the JSON object.' });
+      continue;
+    }
     if (found.length === 0) {
       const tools = out.tools.filter((t) => {
         const ok = t.tool !== 'log_medicine' || medicineNames.has(t.name.toLowerCase());
@@ -189,5 +196,15 @@ export function mostlyRoman(text: string): boolean {
   const devanagari = text.match(/[\u0900-\u097F]/g)?.length ?? 0;
   return roman > devanagari;
 }
+
+const END = '(?=[\\s।?!,.]|$)';
+const MASCULINE = [
+  new RegExp(`(ता|रहा|गया)\\s+(हूँ|हूं)${END}`), // करता हूँ, कर रहा हूँ, आ गया हूँ
+  new RegExp(`(ूँगा|ूंगा|ऊँगा|ऊंगा)${END}`), // करूँगा, दूँगा, बताऊँगा: always "I will" (male)
+  new RegExp(`मैं\\s[^।?!,]*?(गया|सकता|चाहता|करता)${END}`), // मैं समझ गया, मैं नहीं कर सकता
+];
+
+/** True when the reply speaks of Saathi herself in masculine forms. */
+export const masculineSelf = (text: string) => MASCULINE.some((re) => re.test(text));
 
 const asModelOutput = (reply: string) => JSON.stringify({ risk: 'none', reply, cited_memory_ids: [], tools: [], end_call: false });

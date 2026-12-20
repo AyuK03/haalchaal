@@ -1,7 +1,7 @@
 import type { TurnResult } from '../../agent/turn';
 import { addTurn, newRecord, summaryRow } from '../record';
 
-const turn = (tools: TurnResult['tools'], alerts: TurnResult['alerts'] = []) => ({ tools, alerts }) as unknown as TurnResult;
+const turn = (tools: TurnResult['tools'], alerts: TurnResult['alerts'] = []) => ({ tools, alerts, reply: 'ठीक है' }) as unknown as TurnResult;
 
 describe('call record', () => {
   it('collects check-ins across turns into one summary for the family', () => {
@@ -11,8 +11,34 @@ describe('call record', () => {
     rec = addTurn(rec, turn([{ tool: 'note_concern', text: 'knee pain' }, { tool: 'request_callback' }])).record;
     const row = summaryRow(rec, { elderId: 'e1', addressAs: 'Amma', now: 4 * 60_000 });
     expect(row).toMatchObject({ status: 'answered', mood: 'good', outing: 'park walk', people_met: ['Sharma ji', 'Mrs Verma'], minutes: 4 });
-    expect(row.concerns).toEqual(['knee pain', 'Asked you to call']);
+    expect(row.concerns).toEqual(['knee pain', 'Asked you to call.']);
     expect(row.summary).toBe('Amma talked with Saathi for 4 min. Went out: park walk. Met Sharma ji, Mrs Verma. Mood: good. Mentioned: knee pain. Asked you to call.');
+  });
+
+  it('alerts the family at once when the parent asks for a call, once per call', () => {
+    const first = addTurn(newRecord(0), turn([{ tool: 'request_callback' }]));
+    expect(first.newAlerts).toEqual([{ rule: 'callback_request', audience: 'family', severity: 'info' }]);
+    expect(addTurn(first.record, turn([{ tool: 'request_callback' }])).newAlerts).toEqual([]);
+  });
+
+  it('keeps what was said, sleep and meals, and never reports "none" as an outing', () => {
+    const rec = addTurn(newRecord(0), turn([{ tool: 'log_checkin', outing: 'none', sleep: 'poor', meals: 'skipped dinner' }]), 'neend nahi aa rahi').record;
+    expect(rec.transcript).toEqual([{ who: 'parent', text: 'neend nahi aa rahi' }, { who: 'saathi', text: 'ठीक है' }]);
+    expect(summaryRow(rec, { elderId: 'e1', addressAs: 'Maa', now: 60_000 })).toMatchObject({
+      outing: null,
+      summary: 'Maa talked with Saathi for 1 min. Not sleeping well. Meals: skipped dinner.',
+    });
+  });
+
+  it("leads with the summariser's note and keeps the logged facts it missed", () => {
+    const rec = addTurn(newRecord(0), turn([{ tool: 'log_checkin', people_met: ['Sharma ji'] }, { tool: 'request_callback' }])).record;
+    const ai = { summary: 'They could not sleep and skipped dinner.', mood: 'low' as const, outing: null, people_met: [], concerns: ['Not sleeping well'] };
+    expect(summaryRow(rec, { elderId: 'e1', addressAs: 'Maa', now: 120_000, ai })).toMatchObject({
+      mood: 'low',
+      people_met: ['Sharma ji'],
+      concerns: ['Not sleeping well', 'Asked you to call.'],
+      summary: 'Maa talked with Saathi for 2 min. They could not sleep and skipped dinner.',
+    });
   });
 
   it('raises each alert once per call', () => {

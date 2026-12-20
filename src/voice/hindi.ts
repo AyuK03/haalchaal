@@ -4,17 +4,25 @@ export type VoiceInfo = Pick<Speech.Voice, 'identifier' | 'name' | 'quality' | '
 
 const isHindi = (v: VoiceInfo) => /^hi([-_]|$)/i.test(v.language) || /^hin$/i.test(v.language);
 
+// Saathi speaks as a woman ("मैं समझ गई"), so her voice must be a woman's. Google's Hindi
+// voices hi-in-x-hia and -hic are female, -hid and -hie male; Apple's Lekha and Kiyara are female.
+const FEMALE = /x-hi[ac]\b|female|lekha|kiyara/i;
+const MALE = /x-hi[de]\b|(?<!fe)male|rishi/i;
+
 /**
  * The best Hindi (India) voice on the phone, or null if there is none.
- * Prefers India, then higher quality, then a voice stored on the phone (works offline).
+ * Prefers a female voice, then India, then higher quality, then one stored on the phone
+ * (works offline). Ties go by identifier, so the same phone always gets the same voice.
  */
 export function pickHindiVoice(voices: VoiceInfo[]): VoiceInfo | null {
+  const name = (v: VoiceInfo) => `${v.identifier} ${v.name}`;
   const score = (v: VoiceInfo) =>
+    (FEMALE.test(name(v)) ? 8 : MALE.test(name(v)) ? -8 : 0) +
     (/in$/i.test(v.language.replace('_', '-')) ? 4 : 0) +
     (v.quality === Speech.VoiceQuality.Enhanced ? 2 : 0) +
     (/local/i.test(v.identifier) ? 1 : 0) -
     (/network/i.test(v.identifier) ? 1 : 0);
-  return voices.filter(isHindi).sort((a, b) => score(b) - score(a))[0] ?? null;
+  return voices.filter(isHindi).sort((a, b) => score(b) - score(a) || a.identifier.localeCompare(b.identifier))[0] ?? null;
 }
 
 let cached: Promise<VoiceInfo | null> | undefined;

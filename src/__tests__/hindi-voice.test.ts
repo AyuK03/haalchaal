@@ -19,6 +19,13 @@ describe('pickHindiVoice', () => {
     expect(pickHindiVoice(voices)?.identifier).toBe('hi-in-x-hia-local');
   });
 
+  it('always picks a female voice over a male one, whatever the quality', () => {
+    const voices = [v('hi-in-x-hid-local', 'hi-IN', VoiceQuality.Enhanced), v('hi-in-x-hie-local', 'hi-IN', VoiceQuality.Enhanced), v('hi-in-x-hic-network', 'hi-IN')];
+    expect(pickHindiVoice(voices)?.identifier).toBe('hi-in-x-hic-network');
+    // The same choice whatever order the phone lists its voices in.
+    expect(pickHindiVoice([...voices].reverse())?.identifier).toBe('hi-in-x-hic-network');
+  });
+
   it('accepts underscore and three-letter language codes', () => {
     expect(pickHindiVoice([v('a', 'en_IN'), v('b', 'hi_IN')])?.identifier).toBe('b');
     expect(pickHindiVoice([v('c', 'hin')])?.identifier).toBe('c');

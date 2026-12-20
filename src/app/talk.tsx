@@ -2,7 +2,7 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import * as Speech from 'expo-speech';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { newCall, runTurn, type TurnResult } from '@/agent/turn';
@@ -64,6 +64,7 @@ export default function Talk() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [recording, setRecording] = useState(false);
   const onScreen = useRef(true);
+  const list = useRef<ScrollViewInstance>(null);
 
   // Leaving the screen silences Saathi and turns the microphone off.
   useFocusEffect(
@@ -73,13 +74,13 @@ export default function Talk() {
         onScreen.current = false;
         Speech.stop();
         // The conversation is over: save the day's summary for the family.
-        if (record.current) void saveCall(record.current, slot);
+        if (record.current) void saveCall(record.current, slot, config.privateNames);
         if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
         record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});
         setRecording(false);
       };
-    }, [recorder, slot, from]),
+    }, [recorder, slot, from, config.privateNames]),
   );
 
   const reply = async (text: string) => {
@@ -89,7 +90,7 @@ export default function Talk() {
       const r = await runTurn(call, text, config, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       if (speak && onScreen.current) speakHindi(r.reply, { rate: config.speech.rate }); // a late reply stays silent
-      const turn = addTurn(record.current ?? newRecord(Date.now()), r);
+      const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
       record.current = turn.record;
       if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
     } catch (e) {
@@ -141,7 +142,8 @@ export default function Talk() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android draws under the keyboard (edge to edge), so padding is needed there too. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
             साथी से बात
@@ -151,7 +153,13 @@ export default function Talk() {
             <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Read Saathi's replies aloud" />
           </View>
         </View>
-        <ScrollView contentContainerStyle={styles.list}>
+        <ScrollView
+          ref={list}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+          onLayout={() => list.current?.scrollToEnd({ animated: false })} // the keyboard opening keeps the latest line in view
+        >
           {lines.map((l, i) => (
             <View key={i} style={[styles.bubble, l.who === 'parent' ? styles.parent : styles.saathi]}>
               <Text style={styles.text}>{l.text}</Text>
