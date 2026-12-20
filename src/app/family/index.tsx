@@ -65,6 +65,7 @@ export default function Today() {
         hint="Opens your call coach"
         onPress={() => router.push('/family/coach')}
       />
+      <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />
     </Screen>
   );
 }

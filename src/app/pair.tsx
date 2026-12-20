@@ -1,0 +1,70 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+
+import { redeemCode } from '@/backend/pairing';
+import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
+import { density, space } from '@/ui/tokens';
+
+type State = 'idle' | 'busy' | 'wrong' | 'offline' | 'done';
+
+const MESSAGE: Partial<Record<State, string>> = {
+  wrong: 'यह कोड सही नहीं है या पुराना हो गया है। परिवार से नया कोड माँगें।',
+  offline: 'इंटरनेट नहीं मिल रहा। थोड़ी देर बाद फिर कोशिश करें।',
+};
+
+/** Parent's phone: type the family's 6-digit code to link this phone. */
+export default function PairPhone() {
+  const [code, setCode] = useState('');
+  const [state, setState] = useState<State>('idle');
+
+  const link = async () => {
+    setState('busy');
+    try {
+      setState((await redeemCode(code)) ? 'done' : 'wrong');
+    } catch {
+      setState('offline');
+    }
+  };
+
+  if (state === 'done') {
+    return (
+      <Screen>
+        <Title mode="parent">जुड़ गया!</Title>
+        <Card tone="leaf">
+          <Body mode="parent">यह फ़ोन अब आपके परिवार से जुड़ गया है।</Body>
+        </Card>
+        <Button mode="parent" label="होम पर जाएँ" onPress={() => router.replace('/parent')} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Title mode="parent">परिवार से जोड़ें</Title>
+      <Body mode="parent" soft>
+        परिवार के ऐप में दिखा 6 अंकों का कोड यहाँ लिखें।
+      </Body>
+      <Field
+        mode="parent"
+        label="कोड"
+        value={code}
+        onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        maxLength={6}
+        style={{ fontSize: density.parent.display, letterSpacing: 8, textAlign: 'center' }}
+      />
+      {MESSAGE[state] ? (
+        <Card tone="sand">
+          <Body mode="parent">{MESSAGE[state]}</Body>
+        </Card>
+      ) : null}
+      <Button
+        mode="parent"
+        label={state === 'busy' ? 'जोड़ रहे हैं…' : 'जोड़ें'}
+        onPress={() => code.length === 6 && state !== 'busy' && link()}
+        style={{ marginTop: space.sm }}
+      />
+      <Button mode="parent" variant="quiet" label="वापस" onPress={() => router.back()} />
+    </Screen>
+  );
+}

@@ -14,9 +14,23 @@ major_version = 17
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:3000"
+site_url = "https://ayuk03.github.io/haalchaal/"
 # The parent's phone signs in anonymously, then pairs with a family code.
 enable_anonymous_sign_ins = true
+
+# Family members sign in with a 6-digit code from email: nothing to click, so
+# it works the same in the app and on the web. Pushed by backend.yml.
+[auth.email]
+otp_length = 6
+otp_expiry = 900
+
+[auth.email.template.magic_link]
+subject = "Your HaalChaal sign-in code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Your HaalChaal sign-in code"
+content_path = "./supabase/templates/code.html"
 
 # Both functions check the caller themselves (health is public; llm-proxy
 # validates the user's token through the database), so they work with either

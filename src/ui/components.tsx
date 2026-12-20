@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { density, fonts, palette, radius, shadow, space, type Mode } from './tokens';
@@ -103,6 +103,22 @@ export function Button({
   );
 }
 
+/** A labelled text box, sized for the mode. */
+export function Field({ label, mode = 'family', style, ...input }: TextInputProps & { label: string; mode?: Mode }) {
+  const d = density[mode];
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={[styles.fieldLabel, { fontSize: d.caption + 2 }]}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={palette.inkSoft}
+        style={[styles.field, { minHeight: d.touch, fontSize: d.body }, style]}
+        {...input}
+      />
+    </View>
+  );
+}
+
 /** One line of a checklist: a state the app needs, and a way to fix it. */
 export function CheckRow({ ok, title, detail, fixLabel, onFix }: { ok: boolean; title: string; detail: string; fixLabel?: string; onFix?: () => void }) {
   return (
@@ -141,4 +157,14 @@ const styles = StyleSheet.create({
   dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   dotText: { color: palette.white, fontFamily: fonts.bold, fontSize: 15, lineHeight: 18 },
   checkTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 18, color: palette.ink },
+  fieldLabel: { fontFamily: fonts.bold, color: palette.ink },
+  field: {
+    borderWidth: 2,
+    borderColor: palette.control,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    backgroundColor: palette.surface,
+    fontFamily: fonts.regular,
+    color: palette.ink,
+  },
 });

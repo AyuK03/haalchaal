@@ -25,6 +25,8 @@ export default function Home() {
       <Button label="Talk to Saathi (type)" variant="answer" onPress={() => router.push('/talk')} />
       <Button label="Parent home (preview)" variant="primary" onPress={() => router.push('/parent')} />
       <Button label="Family app (preview)" variant="secondary" onPress={() => router.push('/family')} />
+      <Button label="Pair a parent's phone (family)" variant="secondary" onPress={() => router.push('/family/pair')} />
+      <Button label="Link this phone to a family (parent)" variant="quiet" onPress={() => router.push('/pair')} />
       <Button label="Preview the call screen" variant="answer" onPress={() => router.push('/call')} />
       {Platform.OS === 'android' ? (
         <Button label="Daily ring test" variant="secondary" onPress={() => router.push('/ring-test')} hint="Check that the daily call rings on time" />

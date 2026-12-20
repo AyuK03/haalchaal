@@ -75,6 +75,10 @@ jobs:
           exit 1
       - name: Apply migrations
         run: supabase db push --remote="$DB_URL" --include-all --yes
+      - name: Auth settings (only what config.toml declares)
+        run: |
+          supabase config diff || true
+          supabase config push --yes
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$REF" --yes
       - name: Provider key for the proxy
