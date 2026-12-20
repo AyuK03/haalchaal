@@ -27,6 +27,11 @@ const BAND = 6;
 const AMBIENCE_VOLUME = 0.4;
 // Browsers block sound until the page is tapped, so on the web it starts from the Sound button.
 const SOUND_AT_START = Platform.OS !== 'web';
+// The Android launch screen draws the splash image 288 dp wide at the centre of the screen,
+// with the arch filling 804/1620 of it: the scene starts exactly there, then grows and rises.
+const SPLASH_ARCH_DP = 288 * (804 / 1620);
+const ARCH_SHARE = 804 / 1024; // the arch's width within the scene box
+const RISE = 100; // the name hangs below the scene; lifting by half its height centres the pair
 const HOLD_MS = 7000; // the scene plays this long, then the app appears (Skip ends it sooner)
 const ease = Easing.inOut(Easing.sin);
 const out = Easing.out(Easing.cubic);
@@ -51,7 +56,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const soundOn = useRef(SOUND_AT_START);
   const [askSound, setAskSound] = useState(!SOUND_AT_START);
 
-  const zoom = useSharedValue(0.62); // the splash draws the arch smaller: grow from there
+  const startZoom = Platform.OS === 'android' ? SPLASH_ARCH_DP / (box * ARCH_SHARE) : 0.9;
+  const zoom = useSharedValue(startZoom);
+  const rise = useSharedValue(0);
   const float = useSharedValue(0);
   const rock = useSharedValue(0);
   const sway = useSharedValue(0);
@@ -96,6 +103,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     };
     if (still) {
       zoom.set(1);
+      rise.set(1);
       sunRise.set(0);
       write.set(1);
       line.set(1);
@@ -106,7 +114,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
     }
     if (soundOn.current) playSound('ambience', AMBIENCE_VOLUME); // a quiet bed under the scene, not in front of it
     later(2300, () => soundOn.current && playSound('chime', 0.45)); // as the name finishes writing
-    zoom.set(withTiming(1, { duration: 900, easing: out }));
+    // hold the launch screen's pose for a beat, then grow and rise together
+    zoom.set(withDelay(150, withTiming(1, { duration: 1000, easing: out })));
+    rise.set(withDelay(150, withTiming(1, { duration: 1000, easing: out })));
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
     sway.set(swing(-2, 2, 1100));
@@ -130,8 +140,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     later(HOLD_MS, finish);
     return stopAll;
-  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
+  }, [still, onDone, fade, zoom, rise, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, preen, glint, drift, shimmer, write, line, breathe, tagline]);
 
+  const groupStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -RISE * rise.value }] }));
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
   const treeStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${sway.value}deg` }] }));
@@ -226,7 +237,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
   return (
     <Animated.View style={[styles.root, rootStyle]}>
       <View style={styles.center} accessible accessibilityRole="image" accessibilityLabel="HaalChaal: a rocking chair on a courtyard at sunset">
-        <Animated.View style={[{ width: box, height: box }, sceneStyle]}>
+        <Animated.View style={[{ width: box, height: box }, groupStyle]}>
+          <Animated.View style={[StyleSheet.absoluteFill, sceneStyle]}>
           {layer(layers.sky)}
           {/* the sun rises and glows about its own centre (612, 392) */}
           {layer(layers.sun, sunStyle, '59.8% 38.3%')}
@@ -251,7 +263,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(layers.sparrowWing2, wingStyle, WING2_ORIGIN)}
           {layer(layers.sparrowHead2, preenStyle, NECK[1].origin)}
           {layer(layers.frame)}
-        </Animated.View>
+          </Animated.View>
+
+          {/* below the scene, without moving it: the scene stays where the launch screen put it */}
+          <View style={[styles.below, { top: box + 18, left: -box, right: -box }]}>
 
         <Animated.View style={[styles.words, wordStyle]}>
           {/* the name is written in (a curtain the colour of the background slides off it),
@@ -274,6 +289,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
           </View>
         </Animated.View>
         <Animated.Text style={[styles.tagline, taglineStyle]}>रोज़ की बात, अपनों के साथ</Animated.Text>
+          </View>
+        </Animated.View>
       </View>
 
       {askSound ? (
@@ -292,7 +309,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
 const styles = StyleSheet.create({
   root: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: SCENE_BG, zIndex: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { alignItems: 'center', marginTop: 22 },
+  below: { position: 'absolute', alignItems: 'center' },
+  words: { alignItems: 'center' },
   wordClip: { overflow: 'hidden', paddingHorizontal: 8 },
   brand: { fontFamily: fonts.wordmark, fontSize: 62, lineHeight: 92, color: palette.white, textAlign: 'center' },
   band: { height: BAND, overflow: 'hidden' },
