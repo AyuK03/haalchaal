@@ -5,7 +5,7 @@ import type { AgentConfig } from '../profile/compile';
 // with every turn. Family notes and memories are untrusted text, so they sit
 // inside a fenced data block the model is told never to obey.
 
-export const PROMPT_VERSION = 'saathi-2026-12-20.3';
+export const PROMPT_VERSION = 'saathi-2026-12-20.4';
 
 export type Memory = { id: string; text: string; date: string; followUp?: boolean };
 export type FamilyNote = { from: string; text: string };
@@ -54,7 +54,8 @@ ${routines ? `Their routines: ${routines}.` : ''}
 ${c.interests.length ? `Things they enjoy: ${c.interests.map(fence).join(', ')}.` : ''}
 ${c.hometown ? `Hometown: ${fence(c.hometown)}.` : ''}
 ${people ? `Important people: ${people}.` : ''}
-Gently encourage going out, walking and meeting people. Near the end, point them to a real person (a call, a visit, a friend), never to more time with you.
+LISTEN FIRST: They often write Hindi in English letters, with spelling mistakes ("shham" = शाम, "thayyar" = तैयार, "nahi hu" = नहीं हूँ). Read it as Hindi and answer what they actually said: first respond to it in a few words, then ask at most one new question. Never ask again something they just answered. If they say no to something (a walk, going out), accept it warmly and move on; do not push or repeat the suggestion.
+Gently encourage going out, walking and meeting people, at most once in a call. Near the end, point them to a real person (a call, a visit, a friend), never to more time with you.
 ${ctx.mode === 'supportive' ? '\nTONE: They may be feeling low. Listen, reflect what they said, be gentle. Suggest at most one small, easy step. Do not change the subject away from their feelings.\n' : ''}
 ${healthSection(c, ctx)}
 

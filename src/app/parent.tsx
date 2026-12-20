@@ -10,6 +10,7 @@ import { Ring } from '../../modules/haalchaal-ring';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { speakHindi } from '@/voice/hindi';
+import { pairedElderId, pairedName } from '@/backend/pairing';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 const P = density.parent;
@@ -41,6 +42,13 @@ export default function ParentHome() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpLeft, setHelpLeft] = useState(HELP_SECONDS);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [name, setName] = useState('अम्मा');
+  const [paired, setPaired] = useState(false);
+
+  useEffect(() => {
+    pairedName().then((n) => n && setName(n));
+    pairedElderId().then((id) => setPaired(!!id));
+  }, []);
 
   // Android keeps the app alive for days, so a date read once at launch goes stale.
   useEffect(() => {
@@ -118,7 +126,7 @@ export default function ParentHome() {
     <>
       <Screen style={{ gap: P.gap }}>
         <View style={{ marginTop: space.md }}>
-          <Title mode="parent">नमस्ते, अम्मा</Title>
+          <Title mode="parent">नमस्ते, {name}</Title>
           <Body mode="parent" soft>
             {today.date}
           </Body>
@@ -131,7 +139,9 @@ export default function ParentHome() {
 
         <Button mode="parent" variant="primary" label="अभी बात करें" hint="Talk to Saathi now" onPress={talk} style={{ minHeight: 88 }} />
 
-        <Card style={styles.note}>
+        {/* shortcut: a sample message until family notes sync; hidden on a real, paired phone */}
+        {paired ? null : (
+          <Card style={styles.note}>
           <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
             <Text style={styles.avatarText}>र</Text>
           </View>
@@ -153,7 +163,8 @@ export default function ParentHome() {
               </View>
             )}
           </Pressable>
-        </Card>
+          </Card>
+        )}
 
         <View style={{ flex: 1 }} />
         <Button

@@ -3,6 +3,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ensureSignedIn, supabase } from './client';
 
 const ELDER_KEY = 'haalchaal.elderId';
+const NAME_KEY = 'haalchaal.addressAs';
+const ROLE_KEY = 'haalchaal.role';
+
+/** Who uses this phone, chosen once on first launch. */
+export type Role = 'parent' | 'family';
+export const getRole = async () => (await AsyncStorage.getItem(ROLE_KEY)) as Role | null;
+export const setRole = (role: Role) => AsyncStorage.setItem(ROLE_KEY, role);
+
+/** Back to the first-launch choice: forgets the role, the pairing and any sign-in on this phone. */
+export async function resetThisPhone() {
+  await AsyncStorage.multiRemove([ROLE_KEY, ELDER_KEY, NAME_KEY]);
+  await supabase.auth.signOut().catch(() => {});
+}
 
 // Family side: email code sign-in (no links to open, works the same on web and phones).
 
@@ -73,10 +86,15 @@ export async function redeemCode(code: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('redeem_pairing', { pairing_code: code.trim() });
   if (error) throw error;
   if (!data) return false;
-  await AsyncStorage.setItem(ELDER_KEY, data as string);
+  await AsyncStorage.multiSet([[ELDER_KEY, data as string], [ROLE_KEY, 'parent']]);
+  // The paired phone may read its parent's profile: greet them as the family wrote it.
+  const { data: elder } = await supabase.from('elders').select('profile').eq('id', data).maybeSingle();
+  const addressAs = elder?.profile?.elder?.addressAs;
+  if (typeof addressAs === 'string' && addressAs) await AsyncStorage.setItem(NAME_KEY, addressAs);
   return true;
 }
 
 export class FamilyAccountError extends Error {}
 
 export const pairedElderId = () => AsyncStorage.getItem(ELDER_KEY);
+export const pairedName = () => AsyncStorage.getItem(NAME_KEY);

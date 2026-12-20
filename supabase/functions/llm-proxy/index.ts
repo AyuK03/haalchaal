@@ -9,9 +9,27 @@ const PROVIDER_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
-// gpt-oss models reason before answering: keep that short so replies stay fast.
-const MODEL = Deno.env.get('LLM_MODEL') ?? 'openai/gpt-oss-120b';
-const REASONING = MODEL.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
+// A primary and a smaller backup model: each has its own free-tier rate limit, so
+// when the primary is busy (429), down or refuses the request, the backup answers.
+const MODELS = [Deno.env.get('LLM_MODEL') ?? 'openai/gpt-oss-120b', Deno.env.get('LLM_FALLBACK_MODEL') ?? 'openai/gpt-oss-20b'];
+
+/** One provider call; null when it times out. */
+function callModel(model: string, messages: unknown, providerKey: string) {
+  return fetch(PROVIDER_URL, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${providerKey}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: 0.4,
+      max_tokens: 1000,
+      response_format: { type: 'json_object' },
+      // gpt-oss models reason before answering: keep that short so replies stay fast.
+      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+    }),
+    signal: AbortSignal.timeout(12_000),
+  }).catch(() => null);
+}
 
 async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -41,19 +59,14 @@ async function handle(req: Request): Promise<Response> {
   if (!usage.ok) return json({ error: 'usage_check' }, 502);
   if ((await usage.json()) !== true) return json({ error: 'daily_limit' }, 429);
 
-  const res = await fetch(PROVIDER_URL, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${providerKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: checked.messages,
-      temperature: 0.4,
-      max_tokens: 1000,
-      response_format: { type: 'json_object' },
-      ...REASONING,
-    }),
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => null);
+  let res: Response | null = null;
+  for (const model of MODELS) {
+    res = await callModel(model, checked.messages, providerKey);
+    if (res?.ok) break;
+    // Status and the provider's error code only: the error body can echo conversation text.
+    const code = res ? ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code : 'timeout';
+    console.warn(`provider ${model} failed: ${res?.status ?? 'timeout'} ${code ?? ''}`);
+  }
   if (!res) return json({ error: 'provider_timeout' }, 504);
   if (!res.ok) return json({ error: 'provider', status: res.status }, res.status === 429 ? 429 : 502);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };

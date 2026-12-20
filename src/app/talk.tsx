@@ -1,7 +1,7 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import * as Speech from 'expo-speech';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -42,6 +42,20 @@ export default function Talk() {
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [recording, setRecording] = useState(false);
+  const onScreen = useRef(true);
+
+  // Leaving the screen silences Saathi and turns the microphone off.
+  useFocusEffect(
+    useCallback(() => {
+      onScreen.current = true;
+      return () => {
+        onScreen.current = false;
+        Speech.stop();
+        if (recorder.isRecording) recorder.stop().catch(() => {});
+        setRecording(false);
+      };
+    }, [recorder]),
+  );
 
   const reply = async (text: string) => {
     setBusy(true);
@@ -49,7 +63,7 @@ export default function Talk() {
     try {
       const r = await runTurn(call, text, DEMO_PROFILE, { partOfDay: 'evening', medicinesDue: [], memories: [], notes: [], minutesLeft: 5 }, proxyLlm);
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
-      if (speak) speakHindi(r.reply, { rate: DEMO_PROFILE.speech.rate });
+      if (speak && onScreen.current) speakHindi(r.reply, { rate: DEMO_PROFILE.speech.rate }); // a late reply stays silent
     } catch (e) {
       setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     } finally {

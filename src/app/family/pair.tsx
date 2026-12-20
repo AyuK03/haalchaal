@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { checkEmail, friendlyAuthError } from '@/backend/auth-text';
-import { addElder, familyEmail, myElder, newPairingCode, sendCode, verifyCode, type ElderRow } from '@/backend/pairing';
+import { addElder, familyEmail, myElder, newPairingCode, resetThisPhone, sendCode, setRole, verifyCode, type ElderRow } from '@/backend/pairing';
 import { Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
@@ -30,6 +30,7 @@ export default function Pair() {
   }, [resendIn]);
 
   const afterSignIn = async () => {
+    await setRole('family');
     const found = await myElder();
     setElder(found);
     setStep(found ? 'ready' : 'setup');
@@ -145,6 +146,7 @@ export default function Pair() {
             </Card>
           ) : null}
           <Button label={busy ? 'Making a code…' : code ? 'Make a new code' : 'Get a code for their phone'} onPress={run(async () => setCode(await newPairingCode(elder.id)))} />
+          <Button label="Open the family app" variant="secondary" onPress={() => router.replace('/family')} />
         </>
       ) : null}
 
@@ -154,7 +156,15 @@ export default function Pair() {
         </Card>
       ) : null}
 
-      <Button label="Back" variant="quiet" onPress={() => router.back()} />
+      <Button
+        label={step === 'ready' ? 'Sign out' : 'Back'}
+        variant="quiet"
+        onPress={async () => {
+          if (step !== 'ready' && router.canGoBack()) return router.back();
+          await resetThisPhone();
+          router.replace('/');
+        }}
+      />
     </Screen>
   );
 }

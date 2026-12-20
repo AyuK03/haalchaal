@@ -90,7 +90,9 @@ export async function runTurn(
   const system = buildSystemPrompt(config, { ...ctx, mode: decision.mode });
   const messages: ChatMessage[] = [
     { role: 'system', content: redactor.redact(system) },
-    ...call.history.map((m) => ({ ...m, content: redactor.redact(m.content) })),
+    // Past replies go back in the JSON shape the model must answer in; plain text here
+    // teaches it to answer in plain text, which JSON mode then rejects.
+    ...call.history.map((m) => ({ ...m, content: redactor.redact(m.role === 'assistant' ? asModelOutput(m.content) : m.content) })),
   ];
   const knownMemoryIds = new Set(ctx.memories.map((m) => m.id));
   const medicineNames = new Set(config.medicines.map((m) => m.name.toLowerCase()));
@@ -187,3 +189,5 @@ export function mostlyRoman(text: string): boolean {
   const devanagari = text.match(/[\u0900-\u097F]/g)?.length ?? 0;
   return roman > devanagari;
 }
+
+const asModelOutput = (reply: string) => JSON.stringify({ risk: 'none', reply, cited_memory_ids: [], tools: [], end_call: false });

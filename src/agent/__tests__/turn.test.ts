@@ -109,6 +109,15 @@ describe('runTurn', () => {
     expect(r.source).toBe('model');
   });
 
+  it('sends past replies back in the JSON shape the model must answer in', async () => {
+    const call = newCall();
+    const m = scripted(json('नमस्ते अम्मा, आज दिन कैसा रहा?'), json('अच्छा, तो आज आराम कीजिए।'));
+    await runTurn(call, 'namaste saathi', plain, ctx(), m.llm);
+    await runTurn(call, 'accha tha din, shaam ki walk ke liye taiyar nahi hu', plain, ctx(), m.llm);
+    const past = (m.sent[1] as { role: string; content: string }[]).find((x) => x.role === 'assistant');
+    expect(JSON.parse(past!.content)).toMatchObject({ reply: 'नमस्ते अम्मा, आज दिन कैसा रहा?' });
+  });
+
   it('asks once for Devanagari, so the Hindi voice never reads Roman letters', async () => {
     const fixed = scripted(json('Amma, kaisa laga?'), json('अम्मा, कैसा लगा?'));
     const r = await runTurn(newCall(), 'beta ka phone aaya tha', plain, ctx(), fixed.llm);

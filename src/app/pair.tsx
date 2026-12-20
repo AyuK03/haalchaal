@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
-import { FamilyAccountError, redeemCode } from '@/backend/pairing';
+import { FamilyAccountError, redeemCode, resetThisPhone } from '@/backend/pairing';
 import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
 import { density, space } from '@/ui/tokens';
 
@@ -34,7 +35,13 @@ export default function PairPhone() {
         <Card tone="leaf">
           <Body mode="parent">यह फ़ोन अब आपके परिवार से जुड़ गया है।</Body>
         </Card>
-        <Button mode="parent" label="होम पर जाएँ" onPress={() => router.replace('/parent')} />
+        {Platform.OS === 'android' ? (
+          <>
+            <Body soft>अब फ़ोन की सेटिंग जाँच लें, ताकि साथी का रोज़ का फ़ोन समय पर बजे। (Phone setup: needed once.)</Body>
+            <Button mode="parent" label="सेटिंग जाँचें" onPress={() => router.replace('/ring-test')} />
+          </>
+        ) : null}
+        <Button mode="parent" variant={Platform.OS === 'android' ? 'quiet' : 'primary'} label="होम पर जाएँ" onPress={() => router.replace('/parent')} />
       </Screen>
     );
   }
@@ -65,7 +72,16 @@ export default function PairPhone() {
         onPress={() => code.length === 6 && state !== 'busy' && link()}
         style={{ marginTop: space.sm }}
       />
-      <Button mode="parent" variant="quiet" label="वापस" onPress={() => router.back()} />
+      <Button
+        mode="parent"
+        variant="quiet"
+        label="वापस"
+        onPress={async () => {
+          if (router.canGoBack()) return router.back();
+          await resetThisPhone(); // opened at first launch: back means choosing again
+          router.replace('/');
+        }}
+      />
     </Screen>
   );
 }
