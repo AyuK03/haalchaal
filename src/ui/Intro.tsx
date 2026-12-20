@@ -99,7 +99,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
       later(1500, finish);
       return stopAll;
     }
-    playSound('ambience', 0.7);
+    playSound('ambience', 0.3); // a quiet bed under the scene, not in front of it
     later(2300, () => playSound('chime', 0.45)); // as the name finishes writing
     zoom.set(withTiming(1, { duration: 900, easing: out }));
     float.set(swing(0, -8, 1800));
