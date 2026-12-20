@@ -8,6 +8,13 @@
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- Help button: an SMS and a call from the parent's own phone, with where the phone is. -->
+  <uses-permission android:name="android.permission.SEND_SMS" />
+  <uses-permission android:name="android.permission.CALL_PHONE" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <!-- The SMS and call permissions must not hide the app from phones without a SIM. -->
+  <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
   <application>
     <receiver android:name="app.haalchaal.ring.RingReceiver" android:exported="false" />

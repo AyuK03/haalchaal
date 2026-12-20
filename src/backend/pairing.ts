@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { Ring } from '../../modules/haalchaal-ring';
 import { ensureSignedIn, supabase } from './client';
 
 const ELDER_KEY = 'haalchaal.elderId';
@@ -13,7 +14,8 @@ export const setRole = (role: Role) => AsyncStorage.setItem(ROLE_KEY, role);
 
 /** Back to the first-launch choice: forgets the role, the pairing and any sign-in on this phone. */
 export async function resetThisPhone() {
-  await AsyncStorage.multiRemove([ROLE_KEY, ELDER_KEY, NAME_KEY]);
+  await AsyncStorage.multiRemove([ROLE_KEY, ELDER_KEY, NAME_KEY, 'haalchaal.profile']);
+  Ring?.setMedicineReminders({}); // a phone no longer linked must not ring someone else's medicines
   await supabase.auth.signOut().catch(() => {});
 }
 
@@ -98,3 +100,4 @@ export class FamilyAccountError extends Error {}
 
 export const pairedElderId = () => AsyncStorage.getItem(ELDER_KEY);
 export const pairedName = () => AsyncStorage.getItem(NAME_KEY);
+export const setPairedName = (addressAs: string) => AsyncStorage.setItem(NAME_KEY, addressAs);

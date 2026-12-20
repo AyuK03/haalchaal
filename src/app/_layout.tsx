@@ -14,7 +14,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
-import { recordRingOutcomes } from '@/sync/device';
+import { refreshCare, watchCare } from '@/medicine/sync';
+import { recordMedicineOutcomes, recordRingOutcomes } from '@/sync/device';
 import { Intro } from '@/ui/Intro';
 import { palette } from '@/ui/tokens';
 import { hindiVoice } from '@/voice/hindi';
@@ -31,9 +32,9 @@ export default function RootLayout() {
     Kalam_700Bold,
   });
 
-  // The opening scene, except when a daily call opened the app: a ringing call never waits.
+  // The opening scene, except when a daily call or a medicine reminder opened the app: a ring never waits.
   const pathname = usePathname();
-  const [intro, setIntro] = useState(() => !pathname.startsWith('/call'));
+  const [intro, setIntro] = useState(() => !pathname.startsWith('/call') && !pathname.startsWith('/medicine'));
   const endIntro = useCallback(() => setIntro(false), []);
 
   // With the opening scene, the launch screen stays until the scene is drawn (onShown),
@@ -50,10 +51,20 @@ export default function RootLayout() {
   useEffect(() => {
     Ring?.rearm();
     void hindiVoice(); // look up the Hindi voice early so the first line has no delay
-    // Missed rings become summaries for the family; anything saved offline uploads now.
-    void recordRingOutcomes();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && void recordRingOutcomes());
-    return () => sub.remove();
+    // Missed rings and medicine outcomes go to the family; anything saved offline uploads now.
+    // The family's profile changes (medicine times) come down on every wake, and live while open.
+    const wake = () => {
+      void recordRingOutcomes();
+      void recordMedicineOutcomes();
+      void refreshCare();
+    };
+    wake();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && wake());
+    const unwatch = watchCare();
+    return () => {
+      sub.remove();
+      unwatch();
+    };
   }, []);
 
   // Font failure must not block the app: system fonts still render Devanagari.

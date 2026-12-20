@@ -42,6 +42,28 @@ type NativeRing = {
   requestBatteryUnrestricted(): void;
   openNotificationSettings(): void;
   openAppSettings(): void;
+  setMedicineReminders(reminders: Record<string, string>): Record<string, number>;
+  getMedicineReminders(): Record<string, string>;
+  getMedicineLog(): string;
+  medicineTaken(slot: string): void;
+  medicineLater(slot: string): 'later' | 'missed' | 'taken';
+  quietMedicine(): void;
+  sendSms(numbers: string[], text: string): number;
+  callNumber(number: string): boolean;
+  getLocation(timeoutMs: number): Promise<{ lat: number; lng: number; accuracy: number } | null>;
+};
+
+/** One medicine reminder that rang: `label` holds the medicines due then, one per line. */
+export type MedicineLogEntry = {
+  slot: string; // local "YYYY-MM-DDTHH:mm"
+  time: string;
+  label: string;
+  dueAt: number;
+  firedAt: number;
+  rings: number;
+  laters: number;
+  outcome?: 'taken' | 'missed';
+  outcomeAt?: number;
 };
 
 /** Null on web and iOS, where the daily ring is not available yet. */
@@ -51,6 +73,15 @@ export function readRingLog(): RingLogEntry[] {
   if (!Ring) return [];
   try {
     return JSON.parse(Ring.getLog()) as RingLogEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export function readMedicineLog(): MedicineLogEntry[] {
+  if (!Ring) return [];
+  try {
+    return JSON.parse(Ring.getMedicineLog()) as MedicineLogEntry[];
   } catch {
     return [];
   }

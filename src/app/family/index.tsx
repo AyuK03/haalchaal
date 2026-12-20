@@ -1,19 +1,56 @@
 import { router } from 'expo-router';
-import { MessageCircle, PhoneCall } from 'lucide-react-native';
+import { ClipboardList, MessageCircle, PhoneCall } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { dayLabel } from '@/family/fromRows';
+import type { CareNow } from '@/family/load';
 import { useFamily } from '@/family/useFamily';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
+import { display } from '@/ui/time';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
 const F = density.family;
 
 const todayLabel = () => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const clockEn = (t: string) => `${display(t).clock} ${display(t).en}`;
+
+/** A Help press: red, first thing on the screen. */
+function HelpBanner({ help, addressAs }: { help: CareNow['help']; addressAs: string }) {
+  if (!help) return null;
+  return (
+    <Card tone="danger" style={{ gap: space.sm }}>
+      <Text style={styles.helpTitle} accessibilityRole="header">
+        {`${addressAs} pressed Help · ${help.day === 'Today' ? '' : `${help.day} `}${help.at}`}
+      </Text>
+      <Body>Please call now. Their phone also texts every emergency contact and calls the first one.</Body>
+      {help.mapLink ? <Button label="Open the location" variant="quiet" hint="Opens the map" onPress={() => Linking.openURL(help.mapLink!)} /> : null}
+    </Card>
+  );
+}
+
+/** Today's medicine reminders on the parent's phone: taken, missed, put off. */
+function MedicineCard({ medicines, now }: { medicines: CareNow['medicines']; now: Date }) {
+  if (!medicines) return null;
+  const day = dayLabel(`${medicines.date}T12:00`, now);
+  return (
+    <Card style={{ gap: space.xs }}>
+      <Label style={{ color: palette.terracotta }}>{`Medicines · ${day}`}</Label>
+      <Text style={styles.medTotal}>{`${medicines.taken} of ${medicines.total} taken`}</Text>
+      {medicines.missed.map((m) => (
+        <Text key={m.time} style={styles.medMissed}>{`Missed · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Text>
+      ))}
+      {medicines.waiting.map((m) => (
+        <Body key={m.time} soft>{`Reminded, not taken yet · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Body>
+      ))}
+    </Card>
+  );
+}
 
 export default function Today() {
   const state = useFamily();
   const [date] = useState(todayLabel);
+  const [now] = useState(() => new Date());
 
   const header = (who: string) => (
     <View style={styles.header}>
@@ -25,6 +62,15 @@ export default function Today() {
     </View>
   );
   const pairButton = <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />;
+  const profileButton = (
+    <Button
+      label="Care profile: medicines, contacts"
+      variant="quiet"
+      icon={<ClipboardList color={palette.ink} size={20} />}
+      hint="What Saathi knows, medicine times and who the Help button reaches"
+      onPress={() => router.push('/family/profile')}
+    />
+  );
 
   if (state.kind === 'loading') {
     return <Screen>{header('')}</Screen>;
@@ -33,6 +79,7 @@ export default function Today() {
     return (
       <Screen>
         {header(state.kind === 'empty' ? state.addressAs : '')}
+        {state.kind === 'empty' ? <HelpBanner help={state.help} addressAs={state.addressAs} /> : null}
         <Card style={{ gap: space.sm }}>
           <Body>
             {state.kind === 'setup'
@@ -40,7 +87,9 @@ export default function Today() {
               : `No call yet. Once ${state.addressAs} talks with Saathi, the day's summary appears here.`}
           </Body>
         </Card>
-        {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : pairButton}
+        {state.kind === 'empty' ? <MedicineCard medicines={state.medicines} now={now} /> : null}
+        {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : profileButton}
+        {state.kind === 'empty' ? pairButton : null}
       </Screen>
     );
   }
@@ -53,6 +102,7 @@ export default function Today() {
   return (
     <Screen>
       {header(sample ? `${day.addressAs} · ${day.city}` : day.addressAs)}
+      {sample ? null : <HelpBanner help={state.help} addressAs={day.addressAs} />}
 
       {sample ? (
         <Card tone="peacock" style={{ gap: space.xs }}>
@@ -89,6 +139,8 @@ export default function Today() {
         </View>
       ) : null}
 
+      {sample ? null : <MedicineCard medicines={state.medicines} now={now} />}
+
       {day.worthKnowing.length ? (
         <Card tone="sand" style={{ gap: space.sm }}>
           <Label>Worth knowing</Label>
@@ -108,6 +160,7 @@ export default function Today() {
         hint="Opens your call coach"
         onPress={() => router.push('/family/coach')}
       />
+      {sample ? null : profileButton}
       {pairButton}
     </Screen>
   );
@@ -147,4 +200,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.terracotta, marginTop: (F.body * F.lineHeight - 8) / 2 },
   itemText: { flex: 1 },
+  helpTitle: { fontFamily: fonts.extrabold, fontSize: F.lead, color: palette.danger },
+  medTotal: { fontFamily: fonts.bold, fontSize: F.lead, color: palette.ink },
+  medMissed: { fontFamily: fonts.semibold, fontSize: F.body, lineHeight: F.body * F.lineHeight, color: palette.danger },
 });

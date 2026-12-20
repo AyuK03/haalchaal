@@ -1,13 +1,24 @@
 package app.haalchaal.ring
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.telephony.SmsManager
+import androidx.core.content.ContextCompat
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.concurrent.atomic.AtomicBoolean
 
 class RingModule : Module() {
   private val context
@@ -56,6 +67,41 @@ class RingModule : Module() {
       }
     }
 
+    /** Medicine reminders: time ("HH:mm") to the medicines due then; returns the next ring for each, in ms. */
+    Function("setMedicineReminders") { reminders: Map<String, String> ->
+      require(reminders.keys.all { Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it) }) { "Times must be HH:mm" }
+      MedicineReminder.setReminders(context, reminders)
+    }
+
+    Function("getMedicineReminders") { RingStore.getMedicineReminders(context) }
+
+    /** The medicine log as a JSON string (array of entries). */
+    Function("getMedicineLog") { RingStore.readMedicineLog(context).toString() }
+
+    Function("medicineTaken") { slot: String -> MedicineReminder.taken(context, slot) }
+
+    /** Rings again in 10 minutes; returns "missed" once the snoozes are used up. */
+    Function("medicineLater") { slot: String -> MedicineReminder.later(context, slot) }
+
+    /** Stops the ringing while the reminder screen is open. */
+    Function("quietMedicine") { MedicineReminder.dismiss(context) }
+
+    /** Help: an SMS from the parent's own phone to each number; returns how many were sent. */
+    Function("sendSms") { numbers: List<String>, text: String ->
+      require(granted(Manifest.permission.SEND_SMS)) { "SMS permission not granted" }
+      sendSms(numbers, text)
+    }
+
+    /** Help: rings the number straight away; false without the phone-call permission (use the dialer then). */
+    Function("callNumber") { number: String ->
+      if (!granted(Manifest.permission.CALL_PHONE)) return@Function false
+      open(Intent(Intent.ACTION_CALL, Uri.parse("tel:${Uri.encode(number)}")))
+      true
+    }
+
+    /** Help: where the phone is, within `timeoutMs`; null without permission or a fix. */
+    AsyncFunction("getLocation") { timeoutMs: Int, promise: Promise -> locate(timeoutMs.toLong(), promise) }
+
     Function("getStatus") {
       val power = context.getSystemService(PowerManager::class.java)
       mapOf(
@@ -98,6 +144,50 @@ class RingModule : Module() {
     }
 
     Function("openAppSettings") { openAppDetails() }
+  }
+
+  private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+  @Suppress("DEPRECATION")
+  @SuppressLint("MissingPermission") // checked by the caller
+  private fun sendSms(numbers: List<String>, text: String): Int {
+    val sms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+    val parts = sms.divideMessage(text)
+    return numbers.count { number ->
+      try {
+        sms.sendMultipartTextMessage(number, null, parts, null, null)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+  }
+
+  @SuppressLint("MissingPermission") // checked first
+  private fun locate(timeoutMs: Long, promise: Promise) {
+    if (!granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return promise.resolve(null as Any?)
+    val lm = context.getSystemService(LocationManager::class.java)
+    val done = AtomicBoolean(false)
+    fun finish(loc: Location?) {
+      if (done.compareAndSet(false, true)) {
+        promise.resolve(loc?.let { mapOf("lat" to it.latitude, "lng" to it.longitude, "accuracy" to it.accuracy.toDouble()) })
+      }
+    }
+    val last = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+      .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }
+      .maxByOrNull { it.time }
+    val age = last?.let { System.currentTimeMillis() - it.time } ?: Long.MAX_VALUE
+    if (age < 2 * 60_000L) return finish(last)
+    // A fix older than half an hour could send the family to the wrong place.
+    val fallback = last?.takeIf { age < 30 * 60_000L }
+    Handler(Looper.getMainLooper()).postDelayed({ finish(fallback) }, timeoutMs)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+    val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).firstOrNull { lm.isProviderEnabled(it) } ?: return
+    try {
+      lm.getCurrentLocation(provider, null, context.mainExecutor) { finish(it ?: fallback) }
+    } catch (e: Exception) {
+      finish(fallback)
+    }
   }
 
   private fun openAppDetails() {

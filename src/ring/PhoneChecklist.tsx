@@ -7,8 +7,9 @@ import { Body, Button, Card, CheckRow } from '@/ui/components';
 import { fonts, palette, space } from '@/ui/tokens';
 import { hindiVoice, refreshHindiVoice, speakHindi, type VoiceInfo } from '@/voice/hindi';
 
-// Everything the phone must allow before Saathi's daily call rings reliably.
-// Shared by the daily call setup and the 5-day ring test.
+// Everything the phone must allow before Saathi's daily call and medicine reminders
+// ring reliably, and the Help button can reach the family. Shared by the daily call
+// setup and the 5-day ring test.
 
 const AGGRESSIVE_OEMS = /oneplus|oppo|realme|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|samsung/i;
 const MANUAL_KEY = 'haalchaal.manualStepsDone';
@@ -16,22 +17,42 @@ const SAMPLE = 'नमस्ते! मैं साथी हूँ। आज �
 
 export type Readiness = { done: number; total: number };
 
+const HELP_PERMISSIONS = {
+  sms: PermissionsAndroid.PERMISSIONS.SEND_SMS,
+  call: PermissionsAndroid.PERMISSIONS.CALL_PHONE,
+  location: PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+} as const;
+type HelpPermission = keyof typeof HELP_PERMISSIONS;
+
+const checkHelp = async () => {
+  const entries = await Promise.all(
+    (Object.keys(HELP_PERMISSIONS) as HelpPermission[]).map(async (k) => [k, await PermissionsAndroid.check(HELP_PERMISSIONS[k]).catch(() => false)] as const),
+  );
+  return Object.fromEntries(entries) as Record<HelpPermission, boolean>;
+};
+
 /** The setting checks, the Hindi voice and, on phones that kill apps, the steps done by hand. */
 export function PhoneChecklist({ status, onChange }: { status: RingStatus; onChange: (r: Readiness) => void }) {
   const ring = Ring!;
   const [voice, setVoice] = useState<VoiceInfo | null | undefined>(undefined);
   const [manualDone, setManualDone] = useState(false);
+  const [help, setHelp] = useState<Record<HelpPermission, boolean>>({ sms: false, call: false, location: false });
   const needsManual = AGGRESSIVE_OEMS.test(status.manufacturer);
 
   useEffect(() => {
     hindiVoice().then(setVoice);
+    checkHelp().then(setHelp);
     AsyncStorage.getItem(MANUAL_KEY).then((v) => setManualDone(v === '1'));
-    // Coming back from the voice settings: look again, the user may have installed Hindi.
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshHindiVoice().then(setVoice));
+    // Coming back from the settings: look again, the user may have installed Hindi or allowed a permission.
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      refreshHindiVoice().then(setVoice);
+      checkHelp().then(setHelp);
+    });
     return () => sub.remove();
   }, []);
 
-  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, ...(needsManual ? [manualDone] : [])];
+  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, help.sms, help.call, help.location, ...(needsManual ? [manualDone] : [])];
   const done = checks.filter(Boolean).length;
   useEffect(() => onChange({ done, total: checks.length }), [done, checks.length, onChange]);
 
@@ -42,6 +63,12 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
     } else {
       ring.openNotificationSettings();
     }
+  };
+
+  const allowHelp = async (k: HelpPermission) => {
+    const r = await PermissionsAndroid.request(HELP_PERMISSIONS[k]);
+    if (r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) ring.openAppSettings();
+    setHelp(await checkHelp());
   };
 
   const voiceDetail =
@@ -89,6 +116,27 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
         onFix={() => Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings())}
       />
       <Button label="▶ Play Hindi sample" variant="quiet" onPress={() => speakHindi(SAMPLE)} />
+      <CheckRow
+        ok={help.sms}
+        title="संदेश · Help: send SMS"
+        detail="When the parent presses Help, this phone texts every emergency contact the family saved."
+        fixLabel="Allow SMS"
+        onFix={() => allowHelp('sms')}
+      />
+      <CheckRow
+        ok={help.call}
+        title="फ़ोन · Help: call the family"
+        detail="Help calls the first emergency contact straight away, without another tap."
+        fixLabel="Allow phone calls"
+        onFix={() => allowHelp('call')}
+      />
+      <CheckRow
+        ok={help.location}
+        title="जगह · Help: share location"
+        detail="Only when Help is pressed: a map link goes with the SMS and the family alert."
+        fixLabel="Allow location"
+        onFix={() => allowHelp('location')}
+      />
       {needsManual ? (
         <Card tone={manualDone ? 'surface' : 'sand'} style={{ gap: space.xs }}>
           <Text style={styles.title}>

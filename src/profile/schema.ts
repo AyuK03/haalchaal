@@ -18,6 +18,15 @@ export const personSchema = z.object({
   photoUri: z.string().optional(),
 });
 
+// International format with the country code, so the parent's phone in India can
+// reach a son in London: "+447700900123", "+919812345678".
+export const contactSchema = z.object({
+  name: shortText,
+  relation: z.string().trim().max(40), // "beta", "padosi"
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'Use the international format, e.g. +919812345678'),
+  email: z.email().max(120).optional(),
+});
+
 export const routineSchema = z.object({
   label: shortText, // "shaam ki walk", "mandir jaana"
   when: z.enum(['morning', 'afternoon', 'evening', 'any']).default('any'),
@@ -45,7 +54,10 @@ export const careProfileSchema = z.object({
   interests: z.array(z.string().trim().max(60)).max(10).default([]),
   hometown: z.string().trim().max(60).optional(),
   people: z.array(personSchema).max(15).default([]),
+  // Who the Help button reaches, in order: the first one is called straight away.
+  emergencyContacts: z.array(contactSchema).max(5).default([]),
 });
 
 export type CareProfile = z.infer<typeof careProfileSchema>;
 export type CareProfileInput = z.input<typeof careProfileSchema>;
+export type EmergencyContact = z.infer<typeof contactSchema>;

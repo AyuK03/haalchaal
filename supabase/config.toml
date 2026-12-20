@@ -48,3 +48,6 @@ verify_jwt = false
 # Checks the caller through the database, like llm-proxy.
 [functions.stt]
 verify_jwt = false
+
+[functions.alert-email]
+verify_jwt = false

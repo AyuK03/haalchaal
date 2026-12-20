@@ -4,15 +4,19 @@ import { supabase } from '../backend/client';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { familyEmail, myElder } from '../backend/pairing';
 import { demoDay, type CoachHook, type DaySummary } from './demo';
-import { toDaySummary, type AlertRow, type SummaryRow } from './fromRows';
+import { medicineDay, type MedicineDay, type MedicineLogRow } from '../medicine/plan';
+import { helpBanner, toDaySummary, type AlertRow, type SummaryRow } from './fromRows';
+
+/** Shown whether or not a call has happened yet: a Help press and today's medicines. */
+export type CareNow = { help: ReturnType<typeof helpBanner>; medicines: MedicineDay | null };
 
 /** What the family screens show: the sample day until a real one exists. */
 export type FamilyState =
   | { kind: 'loading' }
   | { kind: 'sample'; day: DaySummary } // not signed in (a visitor to the demo)
   | { kind: 'setup' } // signed in, no parent added yet
-  | { kind: 'empty'; addressAs: string } // no call yet
-  | { kind: 'real'; day: DaySummary; addressAs: string; rows: SummaryRow[]; latestSlot: string };
+  | ({ kind: 'empty'; addressAs: string } & CareNow) // no call yet
+  | ({ kind: 'real'; day: DaySummary; addressAs: string; rows: SummaryRow[]; latestSlot: string } & CareNow);
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -21,20 +25,30 @@ export async function loadFamilyDay(now = new Date()): Promise<FamilyState> {
   const elder = await myElder();
   if (!elder) return { kind: 'setup' };
   const since = new Date(now.getTime() - WEEK_MS).toISOString();
-  const [summaries, alerts] = await Promise.all([
+  const [summaries, alerts, medicines] = await Promise.all([
     supabase
       .from('daily_summaries')
       .select('slot, status, mood, outing, people_met, concerns, summary, minutes')
       .eq('elder_id', elder.id)
       .order('slot', { ascending: false })
       .limit(6),
-    supabase.from('alerts').select('rule, severity, created_at, acked_at').eq('elder_id', elder.id).gte('created_at', since).order('created_at', { ascending: false }).limit(10),
+    supabase.from('alerts').select('rule, severity, created_at, acked_at, detail').eq('elder_id', elder.id).gte('created_at', since).order('created_at', { ascending: false }).limit(10),
+    // Two days covers the parent's "today" from any time zone.
+    supabase
+      .from('medicine_logs')
+      .select('slot, medicines, outcome')
+      .eq('elder_id', elder.id)
+      .gte('created_at', new Date(now.getTime() - 2 * 86_400_000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(200),
   ]);
   if (summaries.error) throw summaries.error;
   const rows = (summaries.data ?? []) as SummaryRow[];
-  if (!rows.length) return { kind: 'empty', addressAs: elder.addressAs };
-  const day = toDaySummary(rows[0], (alerts.data ?? []) as AlertRow[], elder.addressAs, now);
-  return { kind: 'real', day, addressAs: elder.addressAs, rows, latestSlot: rows[0].slot };
+  const alertRows = (alerts.data ?? []) as AlertRow[];
+  const care: CareNow = { help: helpBanner(alertRows, now), medicines: medicineDay((medicines.data ?? []) as MedicineLogRow[]) };
+  if (!rows.length) return { kind: 'empty', addressAs: elder.addressAs, ...care };
+  const day = toDaySummary(rows[0], alertRows, elder.addressAs, now);
+  return { kind: 'real', day, addressAs: elder.addressAs, rows, latestSlot: rows[0].slot, ...care };
 }
 
 const HOOKS_KEY = 'haalchaal.coachHooks';

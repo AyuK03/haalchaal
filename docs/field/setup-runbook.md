@@ -4,14 +4,16 @@ A checklist for the person setting up HaalChaal on a parent's Android phone. Mos
 
 1. **Install** the APK from the GitHub release and open it once.
 2. **Pair**: on the family member's app, open "Pair a parent's phone", sign in with the emailed code, add the parent, and tap "Get a code". On the parent's phone, open "Link this phone to a family" and type the 6 digits (one use, 15 minutes).
-3. **Permissions**: allow notifications, microphone, "display over other apps" / full-screen alerts, and exact alarms.
+3. **Permissions**: allow notifications, microphone, "display over other apps" / full-screen alerts, and exact alarms. On the Daily call setup screen, also allow the three Help permissions: **SMS** (Help texts the emergency contacts from this phone), **phone calls** (Help calls the first contact without another tap) and **location** (a map link goes with the SMS and the family alert, only when Help is pressed). If Android says the SMS permission is a "restricted setting" (Android 15 and later, for apps installed outside the Play Store): Settings → Apps → HaalChaal → ⋮ → **Allow restricted settings**, then allow SMS again.
 4. **Battery**: set HaalChaal to "Unrestricted" / "No restrictions". On Xiaomi, Oppo, Vivo and Realme also turn on Autostart and lock the app in recent apps. See dontkillmyapp.com for the exact steps for the phone model.
 5. **Sound**: ring volume at maximum; check the phone is not on silent at call times.
 6. **Voice**: on the Daily ring test screen, check "Hindi voice" is green and play the sample with the parent. If it is not green, install the Hindi (India) voice in Android's text-to-speech settings. Set speech speed and volume with the parent.
 7. **Text size**: set the parent screen text size with the parent; it should be readable without glasses.
 8. **Consent**: play the consent message and confirm the parent agrees, in their own words.
-9. **Test call**: tap "Call now", complete a short call, and confirm it appears on the family Today screen.
-10. **Ring test**: leave the phone overnight and confirm the next morning's call rang on time (the ring log is in Settings → Diagnostics).
+9. **Care profile** (family app → Today → Care profile): add the **emergency contacts** (someone nearby first; numbers with the country code, e.g. +91…, +44…; email optional) and the **medicines** with their times. Open the app on the parent's phone once afterwards, so it picks up the profile and sets the medicine reminders. Later changes arrive the next time the phone is online and the app wakes (opened, or a call or reminder rings).
+10. **Try Help with the family on the phone**: press Help, let the countdown run, and check the first contact's phone rings, everyone got the SMS (and email, once set up below), and the family Today screen shows the red Help banner.
+11. **Test call**: tap "Call now", complete a short call, and confirm it appears on the family Today screen.
+12. **Ring test**: leave the phone overnight and confirm the next morning's call rang on time (the ring log is in Settings → Diagnostics).
 
 ## One-time backend setup (project owner)
 
@@ -20,3 +22,22 @@ The family sign-in email must show the 6-digit code. CI pushes this from `supaba
 1. Supabase dashboard → Authentication → Emails → Templates.
 2. In **Magic link or OTP** and **Confirm sign up**, set the subject to `{{ .Token }} is your HaalChaal code` and replace the body with the contents of `supabase/templates/code.html`. The code in the subject keeps each email separate (Gmail would otherwise group them into one thread, where an older code is easy to pick) and shows it in the phone's notification.
 3. Supabase's built-in email only sends a few emails an hour, and only to the project's team members. Before other families sign up, add your own SMTP under Authentication → Emails → SMTP settings (a Gmail account with an app password works).
+
+## Email for urgent alerts (project owner, once)
+
+When the parent presses Help (or Saathi raises a critical or high alert, or a "please call" request), the `alert-email` function emails the family circle and the emergency contacts that have an email. Until these secrets are set it sends nothing; the app alert and the SMS still go out.
+
+1. Use a Gmail account for sending: turn on 2-Step Verification, then create an **app password** (Google Account → Security → App passwords).
+2. Set the secrets (Supabase blocks ports 25 and 587, so use 465):
+
+   ```sh
+   supabase secrets set --project-ref tlrdnbkcwahemdsldnld \
+     SMTP_HOST=smtp.gmail.com SMTP_PORT=465 \
+     SMTP_USER=you@gmail.com SMTP_PASS='the 16-letter app password' \
+     ALERT_FROM='HaalChaal <you@gmail.com>'
+   ```
+3. The database calls the function through `pg_net` with the alert's id only; the function reads the alert itself and sends each one once.
+
+## Google Play note
+
+The Help button sends the SMS and places the call from the parent's own phone (`SEND_SMS`, `CALL_PHONE`). That is fine for the APK installed from the GitHub release. Google Play allows `SEND_SMS` only for default SMS apps or approved exceptions, so a Play Store build would need to drop it and use the SMS app fallback (the parent then taps Send) unless a Permissions Declaration is approved.

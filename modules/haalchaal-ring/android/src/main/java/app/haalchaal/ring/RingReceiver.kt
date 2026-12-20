@@ -18,6 +18,9 @@ class RingReceiver : BroadcastReceiver() {
     val slot = intent.getStringExtra(RingScheduler.EXTRA_SLOT) ?: return
     when (intent.action) {
       RingScheduler.ACTION_RING -> ring(context, intent, slot)
+      MedicineReminder.ACTION_DUE ->
+        MedicineReminder.onDue(context, slot, intent.getStringExtra(RingScheduler.EXTRA_TIME) ?: return, intent.getLongExtra(RingScheduler.EXTRA_DUE_AT, 0L))
+      MedicineReminder.ACTION_AGAIN -> MedicineReminder.onAgain(context, slot, intent.getStringExtra(RingScheduler.EXTRA_TIME) ?: return)
       CallNotifier.ACTION_DECLINE -> {
         CallNotifier.dismiss(context)
         RingStore.markOutcome(context, slot, "declined", System.currentTimeMillis())
