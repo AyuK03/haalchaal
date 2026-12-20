@@ -6,6 +6,7 @@ import {
   Mukta_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/mukta';
+import { Kalam_700Bold } from '@expo-google-fonts/kalam';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -25,6 +26,7 @@ export default function RootLayout() {
     Mukta_600SemiBold,
     Mukta_700Bold,
     Mukta_800ExtraBold,
+    Kalam_700Bold,
   });
 
   // The opening scene, except when a daily call opened the app: a ringing call never waits.

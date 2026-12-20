@@ -86,6 +86,7 @@ export const fonts = {
   semibold: 'Mukta_600SemiBold',
   bold: 'Mukta_700Bold',
   extrabold: 'Mukta_800ExtraBold',
+  wordmark: 'Kalam_700Bold', // the name हालचाल only: hand-written, like a note to family
 } as const;
 
 /** Two densities: parent (elder, voice-first) and family (standard app). */

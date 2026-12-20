@@ -51,7 +51,7 @@ export default function Demo() {
 }
 
 const styles = StyleSheet.create({
-  brand: { fontFamily: fonts.extrabold, fontSize: 56, lineHeight: 72, color: palette.terracotta, marginTop: space.xl },
+  brand: { fontFamily: fonts.wordmark, fontSize: 60, lineHeight: 92, color: palette.terracotta, marginTop: space.xl },
   title: { fontFamily: fonts.bold, fontSize: density.family.title, color: palette.ink },
   cardTitle: { fontFamily: fonts.bold, fontSize: density.parent.lead, color: palette.ink },
   note: { fontFamily: fonts.medium, fontSize: density.family.caption, color: palette.inkSoft },

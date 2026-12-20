@@ -24,7 +24,19 @@ const C = {
   chairDark: '#5E260C',
   chairLight: '#94431A',
   pot: '#B4461E',
+  brass: '#C8902E',
+  brassDark: '#A2711E',
+  brassLight: '#E6BC5E',
+  water: '#3E8A86',
+  waterLight: '#6FB5A9',
+  light: '#FFF4D6',
+  marigold: '#F39A1E',
 };
+
+// The urli is drawn around (640, 863) and placed here; its water details share the move.
+const URLI = (body: string) => `<g transform="translate(655 852) scale(1.15) translate(-640 -863)">${body}</g>`;
+/** Where the urli's water centre lands, for the ripple's animation origin (percent of the canvas). */
+export const URLI_ORIGIN = `${(655 / 1024) * 100}% ${(852 / 1024) * 100}%`;
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${body}</svg>`;
 
@@ -102,6 +114,17 @@ export const layers = {
       `<path d="M-200 -14 Q-10 46 210 -26" stroke="${C.chair}" stroke-width="16"/>` +
       `</g>`,
   ),
+  // The urli: a shallow brass bowl of water at the front of the courtyard.
+  urli: svg(
+    `<defs><linearGradient id="hcWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.waterLight}"/><stop offset="1" stop-color="${C.water}"/></linearGradient></defs>` +
+      URLI(
+        `<ellipse cx="640" cy="900" rx="70" ry="7" fill="${C.chairDark}" opacity="0.18"/>` +
+          `<path d="M564 862 Q570 900 640 902 Q710 900 716 862 Z" fill="${C.brass}"/>` +
+          `<path d="M590 884 Q640 900 690 884" stroke="${C.brassDark}" stroke-width="4" fill="none" opacity="0.6"/>` +
+          `<ellipse cx="640" cy="862" rx="76" ry="18" fill="${C.brassLight}"/>` +
+          `<ellipse cx="640" cy="863" rx="68" ry="13" fill="url(#hcWater)"/>`,
+      ),
+  ),
   // The arch frame, on top: covers anything that strays past the opening.
   frame: svg(`<path d="M-1024 -1024 H2048 V2048 H-1024 Z ${OUTER}" fill="${SCENE_BG}" fill-rule="evenodd"/><path d="${OUTER} ${INNER}" fill="${C.frame}" fill-rule="evenodd"/>`),
 };
@@ -122,11 +145,29 @@ export const extras = {
       `<path d="M220 790 C300 770 380 810 480 786"/>` +
       `</g>`,
   ),
+  // water in the urli: a ring that spreads, the sun's glint, a floating marigold
+  ripple: svg(URLI(`<ellipse cx="640" cy="863" rx="62" ry="11.5" stroke="${C.light}" stroke-width="2.5" fill="none"/>`)),
+  glint: svg(URLI(`<ellipse cx="662" cy="859" rx="16" ry="3" fill="${C.light}"/>`)),
+  marigold: svg(
+    URLI(
+    `<g transform="translate(618 862)">` +
+      [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-6" rx="4" ry="6.5" fill="${C.marigold}" transform="rotate(${a})"/>`).join('') +
+      `<circle r="4.5" fill="${C.trunk}"/></g>`,
+    ),
+  ),
+  // dappled sunlight through the leaves, drifting on the floor
+  dapples: svg(
+    [
+      [235, 790, 38, 9], [360, 868, 52, 11], [545, 772, 42, 8], [790, 885, 30, 7], [430, 760, 26, 6], [292, 884, 28, 6], [700, 790, 34, 7],
+    ]
+      .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${C.light}" opacity="0.32"/>`)
+      .join(''),
+  ),
   // one leaf that the wind takes off the tree
   leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
 };
 
-const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'frame'] as const;
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'frame'] as const;
 
 /** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>

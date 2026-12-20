@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { extras, layers, SCENE_BG } from './introScene';
+import { extras, layers, SCENE_BG, URLI_ORIGIN } from './introScene';
 import { fonts, palette } from './tokens';
 
 const HOLD_MS = 7000; // the scene plays this long, then the app appears (Skip ends it sooner)
@@ -49,6 +49,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const flap = useSharedValue(0);
   const wind = useSharedValue(0);
   const leaf = useSharedValue(0);
+  const dapple = useSharedValue(0);
+  const ripple = useSharedValue(0);
+  const ripple2 = useSharedValue(0);
+  const glint = useSharedValue(0.5);
+  const drift = useSharedValue(0);
+  const shimmer = useSharedValue(0); // the name's reflection moves like water
   const write = useSharedValue(0); // the name is revealed left to right
   const wordW = useSharedValue(0);
   const line = useSharedValue(0);
@@ -85,13 +91,19 @@ export function Intro({ onDone }: { onDone: () => void }) {
     flap.set(loop(380));
     wind.set(withDelay(1200, loop(2400, 900)));
     leaf.set(withDelay(2000, loop(3800, 400)));
+    dapple.set(swing(0, 1, 2600));
+    ripple.set(withDelay(500, loop(2600)));
+    ripple2.set(withDelay(1800, loop(2600)));
+    glint.set(swing(0.4, 1, 700));
+    drift.set(loop(9000));
+    shimmer.set(withDelay(2200, swing(0, 1, 1200)));
     write.set(withDelay(900, withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) })));
     line.set(withDelay(2200, withTiming(1, { duration: 900, easing: out })));
     breathe.set(withDelay(2400, swing(1, 1.035, 1400)));
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     const t = setTimeout(finish, HOLD_MS);
     return () => clearTimeout(t);
-  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, write, line, breathe, tagline]);
+  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, ripple2, glint, drift, shimmer, write, line, breathe, tagline]);
 
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
@@ -123,6 +135,23 @@ export function Intro({ onDone }: { onDone: () => void }) {
       { rotate: `${leaf.value * 320}deg` },
     ],
   }));
+  // Light through the leaves drifts and brightens on the floor.
+  const dappleStyle = useAnimatedStyle(() => ({ opacity: 0.6 + dapple.value * 0.4, transform: [{ translateX: (dapple.value - 0.5) * box * 0.025 }] }));
+  // Rings spread over the urli's water and fade; the sun's glint shimmers; the marigold floats round.
+  const rippleStyle = (v: number) => {
+    'worklet';
+    return { opacity: interpolate(v, [0, 0.15, 1], [0, 0.9, 0]), transform: [{ scale: 0.15 + v * 0.85 }] };
+  };
+  const rippleOne = useAnimatedStyle(() => rippleStyle(ripple.value));
+  const rippleTwo = useAnimatedStyle(() => rippleStyle(ripple2.value));
+  const glintStyle = useAnimatedStyle(() => ({ opacity: glint.value, transform: [{ scaleX: 0.8 + glint.value * 0.4 }] }));
+  const marigoldStyle = useAnimatedStyle(() => {
+    const a = drift.value * Math.PI * 2;
+    return { transform: [{ translateX: Math.sin(a) * box * 0.03 }, { translateY: Math.cos(a) * box * 0.006 }] };
+  });
+  const reflectionStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: -1 }, { translateX: (shimmer.value - 0.5) * 4 }, { scaleX: 1 + shimmer.value * 0.025 }, { skewX: `${(shimmer.value - 0.5) * 6}deg` }],
+  }));
   const curtainStyle = useAnimatedStyle(() => ({ transform: [{ translateX: write.value * (wordW.value + 24) }] }));
   const wordStyle = useAnimatedStyle(() => ({ opacity: write.value > 0 ? 1 : 0, transform: [{ scale: breathe.value }, { translateY: float.value * 0.4 }] }));
   const lineStyle = useAnimatedStyle(() => ({ width: line.value * wordW.value * 0.7, opacity: line.value }));
@@ -148,22 +177,32 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.birdsDown, birdsDownStyle)}
           {layer(layers.clouds, cloudStyle)}
           {layer(layers.middle)}
+          {layer(extras.dapples, dappleStyle)}
           {layer(extras.wind, windStyle)}
           {/* the tree sways from where its trunk enters (112, 540) */}
           {layer(layers.tree, treeStyle, '10.9% 52.7%')}
           {layer(extras.leaf, leafStyle, '33.5% 29.3%')}
           {/* the chair rocks on its rockers (480, 836) */}
           {layer(layers.chair, chairStyle, '46.9% 81.6%')}
+          {layer(layers.urli)}
+          {layer(extras.ripple, rippleOne, URLI_ORIGIN)}
+          {layer(extras.ripple, rippleTwo, URLI_ORIGIN)}
+          {layer(extras.glint, glintStyle, '66.4% 82.75%')}
+          {layer(extras.marigold, marigoldStyle)}
           {layer(layers.frame)}
         </Animated.View>
 
         <Animated.View style={[styles.words, wordStyle]}>
-          {/* the name is written in: a curtain the colour of the background slides off it */}
+          {/* the name is written in (a curtain the colour of the background slides off it),
+              then rests on a waterline above its own rippling reflection */}
           <View style={styles.wordClip} onLayout={(e: LayoutChangeEvent) => wordW.set(e.nativeEvent.layout.width)}>
             <Text style={styles.brand}>हालचाल</Text>
+            <Animated.View style={[styles.line, lineStyle]} />
+            <View style={styles.reflectionBox} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <Animated.Text style={[styles.brand, styles.reflection, reflectionStyle]}>हालचाल</Animated.Text>
+            </View>
             <Animated.View style={[styles.curtain, curtainStyle]} />
           </View>
-          <Animated.View style={[styles.line, lineStyle]} />
         </Animated.View>
         <Animated.Text style={[styles.tagline, taglineStyle]}>रोज़ की बात, अपनों के साथ</Animated.Text>
       </View>
@@ -179,10 +218,12 @@ const styles = StyleSheet.create({
   root: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: SCENE_BG, zIndex: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', marginTop: 22 },
-  wordClip: { overflow: 'hidden', paddingHorizontal: 4 },
-  brand: { fontFamily: fonts.extrabold, fontSize: 54, lineHeight: 72, color: palette.white },
+  wordClip: { overflow: 'hidden', paddingHorizontal: 8 },
+  brand: { fontFamily: fonts.wordmark, fontSize: 62, lineHeight: 92, color: palette.white, textAlign: 'center' },
+  reflectionBox: { height: 44, overflow: 'hidden' },
+  reflection: { opacity: 0.26, marginTop: -8 }, // flipped about its middle, the letters' feet land just under the waterline
   curtain: { position: 'absolute', top: 0, bottom: 0, left: 0, right: -24, backgroundColor: SCENE_BG },
-  line: { height: 4, borderRadius: 2, backgroundColor: palette.marigoldSoft, marginTop: 2 },
+  line: { height: 3, borderRadius: 2, backgroundColor: palette.marigoldSoft, alignSelf: 'center', marginTop: -10 },
   tagline: { fontFamily: fonts.bold, fontSize: 20, color: palette.white, marginTop: 14 },
   skip: {
     position: 'absolute',

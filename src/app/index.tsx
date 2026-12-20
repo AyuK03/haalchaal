@@ -62,7 +62,7 @@ export default function Start() {
 }
 
 const styles = StyleSheet.create({
-  brand: { fontFamily: fonts.extrabold, fontSize: 56, lineHeight: 72, color: palette.terracotta, marginTop: space.xl },
+  brand: { fontFamily: fonts.wordmark, fontSize: 60, lineHeight: 92, color: palette.terracotta, marginTop: space.xl },
   question: { fontFamily: fonts.bold, fontSize: density.parent.title, color: palette.ink, marginTop: space.lg },
   questionEn: { fontFamily: fonts.medium, fontSize: density.family.lead, color: palette.inkSoft },
 });
