@@ -13,12 +13,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { extras, layers, NECK_ORIGIN, SCENE_BG, SIP_ORIGIN, URLI_ORIGIN } from './introScene';
+import { extras, layers, SCENE_BG, SIP_ORIGIN, sparrowNeck, URLI_ORIGIN } from './introScene';
 import { playSound, stopSound } from './sounds';
 import { fonts, palette } from './tokens';
 
 const DRINK_MS = 2400; // one sip: the sparrow dips, drinks, looks up, waits
 const DRINK_START = 1000;
+const PECK_MS = 1700; // the second sparrow pecks the floor on its own rhythm
+const NECK = [sparrowNeck(0), sparrowNeck(1)];
 const SIP_AT = 0.27; // the moment in a sip when the beak touches the water
 const REFLECTION_BANDS = 8; // the name's reflection fades out over these thin bands
 const BAND = 6;
@@ -58,6 +60,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const dapple = useSharedValue(0);
   const ripple = useSharedValue(0);
   const drink = useSharedValue(0);
+  const peck = useSharedValue(0);
   const glint = useSharedValue(0.5);
   const drift = useSharedValue(0);
   const shimmer = useSharedValue(0); // the name's reflection moves like water
@@ -114,6 +117,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     dapple.set(swing(0, 1, 2600));
     ripple.set(withDelay(500, loop(2600)));
     drink.set(withDelay(DRINK_START, loop(DRINK_MS)));
+    peck.set(withDelay(DRINK_START + 600, loop(PECK_MS)));
     glint.set(swing(0.4, 1, 700));
     drift.set(loop(9000));
     shimmer.set(withDelay(2200, swing(0, 1, 1200)));
@@ -123,7 +127,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
     later(HOLD_MS, finish);
     return stopAll;
-  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, glint, drift, shimmer, write, line, breathe, tagline]);
+  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, peck, glint, drift, shimmer, write, line, breathe, tagline]);
 
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
@@ -164,9 +168,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
   };
   const rippleOne = useAnimatedStyle(() => ({ ...rippleStyle(ripple.value), opacity: rippleStyle(ripple.value).opacity * 0.5 }));
   // The sparrow dips to drink, holds, looks up; each sip sends a ring from its beak.
-  const headStyle = useAnimatedStyle(() => {
+  const drinkStyle = useAnimatedStyle(() => {
     const dip = interpolate(drink.value, [0, 0.12, 0.3, 0.42, 1], [0, 1, 1, 0, 0]);
-    return { transform: [{ translateY: dip * box * 0.012 }, { rotate: `${dip * 70}deg` }] };
+    return { transform: [{ translateY: dip * box * 0.006 }, { rotate: `${dip * 70 * NECK[0].dir}deg` }] };
+  });
+  const peckStyle = useAnimatedStyle(() => {
+    const dip = interpolate(peck.value, [0, 0.15, 0.25, 0.4, 1], [0, 1, 1, 0, 0]);
+    return { transform: [{ translateY: dip * box * 0.004 }, { rotate: `${dip * 55 * NECK[1].dir}deg` }] };
   });
   const sipStyle = useAnimatedStyle(() => rippleStyle(interpolate(drink.value, [SIP_AT, 0.95], [0, 1], 'clamp')));
   const glintStyle = useAnimatedStyle(() => ({ opacity: glint.value, transform: [{ scaleX: 0.8 + glint.value * 0.4 }] }));
@@ -214,8 +222,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(extras.sip, sipStyle, SIP_ORIGIN)}
           {layer(extras.glint, glintStyle, '66.4% 82.75%')}
           {layer(extras.marigold, marigoldStyle)}
-          {layer(layers.sparrow)}
-          {layer(layers.sparrowHead, headStyle, NECK_ORIGIN)}
+          {layer(layers.sparrows)}
+          {layer(layers.sparrowHead1, drinkStyle, NECK[0].origin)}
+          {layer(layers.sparrowHead2, peckStyle, NECK[1].origin)}
           {layer(layers.frame)}
         </Animated.View>
 
