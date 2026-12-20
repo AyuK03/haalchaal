@@ -1,7 +1,7 @@
 -- Who can see and do what. Each block signs in as one person and checks it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(35);
 
 -- People: admin, member, neighbour, safety contact (family 1), an outsider
 -- (admin of family 2), the paired phone, a new phone, a demo visitor.
@@ -125,6 +125,19 @@ set local role anon;
 set local request.jwt.claims to '{"role": "anon"}';
 select throws_ok('select count(*) from public.elders', '42501', null, 'signed-out visitors are refused outright');
 select ok((public.health() ->> 'ok')::boolean, 'the health check reads the database');
+
+-- The family app adds a parent with "insert ... returning id".
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+select lives_ok(
+  $$insert into public.elders (family_id, profile) values ('00000000-0000-0000-0000-0000000000f1', '{}') returning id$$,
+  'admin adds a parent and gets its id back'
+);
+select throws_ok(
+  $$insert into public.elders (family_id, profile) values ('00000000-0000-0000-0000-0000000000f2', '{}') returning id$$,
+  '42501', null, 'nobody adds a parent to another family'
+);
 
 -- Table privileges match the live project (which grants nothing by default).
 reset role;
