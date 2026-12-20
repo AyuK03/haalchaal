@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, Text } from 'react-native';
+import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, Text, type Permission } from 'react-native';
 
 import { Ring, type RingStatus } from '../../modules/haalchaal-ring';
 import { Body, Button, Card, CheckRow } from '@/ui/components';
@@ -18,9 +18,10 @@ const SAMPLE = 'नमस्ते! मैं साथी हूँ। आज �
 export type Readiness = { done: number; total: number };
 
 const HELP_PERMISSIONS = {
-  sms: PermissionsAndroid.PERMISSIONS.SEND_SMS,
-  call: PermissionsAndroid.PERMISSIONS.CALL_PHONE,
-  location: PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+  // Plain names: PermissionsAndroid.PERMISSIONS is undefined on web, where this file also loads.
+  sms: 'android.permission.SEND_SMS' as Permission,
+  call: 'android.permission.CALL_PHONE' as Permission,
+  location: 'android.permission.ACCESS_FINE_LOCATION' as Permission,
 } as const;
 type HelpPermission = keyof typeof HELP_PERMISSIONS;
 
