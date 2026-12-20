@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
+import { APK_URL } from '@/backend/config';
 import { FamilyAccountError, redeemCode, resetThisPhone } from '@/backend/pairing';
 import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
 import { density, space } from '@/ui/tokens';
@@ -42,6 +43,19 @@ export default function PairPhone() {
           </>
         ) : null}
         <Button mode="parent" variant={Platform.OS === 'android' ? 'quiet' : 'primary'} label="होम पर जाएँ" onPress={() => router.replace('/parent')} />
+      </Screen>
+    );
+  }
+
+  // In a browser Saathi can't ring every day: the parent's phone needs the app first.
+  if (Platform.OS === 'web') {
+    return (
+      <Screen>
+        <Title mode="parent">पहले ऐप डालें</Title>
+        <Body mode="parent">साथी का रोज़ का फ़ोन ऐप से ही आता है। इसी फ़ोन पर ऐप डालें, खोलें, और वहाँ परिवार का कोड लिखें।</Body>
+        <Body soft>Install the app on this Android phone, open it, choose the parent option there, and type the family&apos;s code.</Body>
+        <Button mode="parent" variant="answer" label="ऐप डाउनलोड करें" hint="Downloads the HaalChaal Android app" onPress={() => Linking.openURL(APK_URL)} />
+        <Button mode="parent" variant="quiet" label="वापस" onPress={async () => (await resetThisPhone(), router.replace('/'))} />
       </Screen>
     );
   }
