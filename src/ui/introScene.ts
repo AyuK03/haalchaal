@@ -108,15 +108,13 @@ export const layers = {
       `<rect x="162" y="700" width="700" height="28" fill="${C.rail}"/>` +
       `<path d="M162 728 H862 V825 A80 80 0 0 1 782 905 H242 A80 80 0 0 1 162 825 Z" fill="${C.floor}"/>` +
       `<path d="M300 905 L520 728 H600 L400 905 Z M600 905 L760 728 H820 L690 905 Z" fill="${C.floorLight}" opacity="0.7"/>` +
-      // potted plant at the back right, standing against the railing, clear of the sparrows
-      `<path d="M795 714 H853 L847 766 Q824 778 801 766 Z" fill="${C.pot}"/>` +
-      `<path d="M824 714 V650" stroke="${C.trunk}" stroke-width="4" stroke-linecap="round"/>` +
-      leaf(824, 716, -128, C.leaf, 1.05) +
-      leaf(824, 716, -52, C.leafDark, 1.0) +
-      leaf(824, 690, -118, C.leafDark, 0.95) +
-      leaf(824, 688, -64, C.leaf, 0.9) +
-      leaf(824, 664, -100, C.leafLight, 0.85) +
-      leaf(824, 662, -78, C.leaf, 0.75),
+      // potted plant at the back right, against the railing, with a little gap from the arch
+      `<path d="M772 714 H830 L824 766 Q801 778 778 766 Z" fill="${C.pot}"/>` +
+      `<path d="M801 714 V662" stroke="${C.trunk}" stroke-width="4" stroke-linecap="round"/>` +
+      leaf(801, 716, -126, C.leaf, 1.0) +
+      leaf(801, 716, -54, C.leafDark, 0.95) +
+      leaf(801, 684, -110, C.leafDark, 0.9) +
+      leaf(801, 672, -72, C.leafLight, 0.8),
   ),
   tree: svg(
     `<path d="M112 540 C160 450 230 350 330 262" stroke="${C.trunk}" stroke-width="26" stroke-linecap="round" fill="none"/>` +
