@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -20,7 +19,10 @@ import androidx.core.graphics.drawable.IconCompat
  * it still rings and appears as a heads-up notification.
  */
 object CallNotifier {
-  const val CHANNEL_ID = "saathi_call"
+  // v2: Saathi's own gentle ring (res/raw/saathi_ring). A channel's sound is fixed once
+  // created, so a new sound needs a new channel; the old one is removed.
+  const val CHANNEL_ID = "saathi_call_v2"
+  private const val OLD_CHANNEL_ID = "saathi_call"
   const val NOTIFICATION_ID = 4_242
   const val EXTRA_FROM_RING = "haalchaal_ring"
   const val ACTION_DECLINE = "app.haalchaal.ring.DECLINE"
@@ -29,13 +31,14 @@ object CallNotifier {
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return // no channels before Android 8
     val nm = context.getSystemService(NotificationManager::class.java)
+    nm.deleteNotificationChannel(OLD_CHANNEL_ID)
     if (nm.getNotificationChannel(CHANNEL_ID) != null) return
     val channel = NotificationChannel(CHANNEL_ID, "साथी का कॉल · Saathi's call", NotificationManager.IMPORTANCE_HIGH).apply {
       description = "The daily call from Saathi"
       enableVibration(true)
       vibrationPattern = longArrayOf(0, 800, 600, 800, 600, 800)
       setSound(
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+        Uri.parse("android.resource://${context.packageName}/raw/saathi_ring"),
         AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
           .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

@@ -8,6 +8,7 @@ import { PhoneChecklist, type Readiness } from '@/ring/PhoneChecklist';
 import { cleanTimes, inWords, MAX_CALLS, nextCall, tooClose } from '@/ring/schedule';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { display, label } from '@/ui/time';
+import { playSound } from '@/ui/sounds';
 import { TimePicker } from '@/ui/TimePicker';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
@@ -72,6 +73,7 @@ export default function DailyCall() {
     Ring?.setDailyTimes(cleanTimes(times));
     setTimes(cleanTimes(times));
     setSavedNote(true);
+    playSound('success', 0.7);
     refresh();
   };
 

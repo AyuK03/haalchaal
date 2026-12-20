@@ -5,6 +5,7 @@ import { Linking, Platform } from 'react-native';
 import { APK_URL } from '@/backend/config';
 import { FamilyAccountError, redeemCode, resetThisPhone } from '@/backend/pairing';
 import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
+import { playSound } from '@/ui/sounds';
 import { density, space } from '@/ui/tokens';
 
 type State = 'idle' | 'busy' | 'wrong' | 'offline' | 'family' | 'done';
@@ -23,7 +24,9 @@ export default function PairPhone() {
   const link = async () => {
     setState('busy');
     try {
-      setState((await redeemCode(code)) ? 'done' : 'wrong');
+      const linked = await redeemCode(code);
+      if (linked) playSound('success', 0.7);
+      setState(linked ? 'done' : 'wrong');
     } catch (e) {
       setState(e instanceof FamilyAccountError ? 'family' : 'offline');
     }

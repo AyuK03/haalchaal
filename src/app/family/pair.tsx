@@ -7,6 +7,7 @@ import { APK_URL } from '@/backend/config';
 import { addElder, familyEmail, myElder, newPairingCode, resetThisPhone, sendCode, setRole, verifyCode, type ElderRow } from '@/backend/pairing';
 import { Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
 import { QrCode } from '@/ui/QrCode';
+import { playSound } from '@/ui/sounds';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 type Step = 'loading' | 'email' | 'otp' | 'setup' | 'ready';
@@ -159,7 +160,7 @@ export default function Pair() {
               <Body soft>On their phone: open HaalChaal, tap “Link this phone to a family”, and type this code. It works once, for 15 minutes.</Body>
             </Card>
           ) : null}
-          <Button label={busy ? 'Making a code…' : code ? 'Make a new code' : 'Get a code for their phone'} onPress={run(async () => setCode(await newPairingCode(elder.id)))} />
+          <Button label={busy ? 'Making a code…' : code ? 'Make a new code' : 'Get a code for their phone'} onPress={run(async () => (setCode(await newPairingCode(elder.id)), playSound('success', 0.6)))} />
           <Button label="Send the link and steps to them" variant="secondary" onPress={run(async () => setNotice((await shareSetup(elder.addressAs, code)) === 'copied' ? 'Copied the link and steps. Paste them into WhatsApp or a message.' : null))} />
           <Button label="Open the family app" variant="quiet" onPress={() => router.replace('/family')} />
         </>

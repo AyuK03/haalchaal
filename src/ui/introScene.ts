@@ -31,11 +31,17 @@ const C = {
   waterLight: '#6FB5A9',
   light: '#FFF4D6',
   marigold: '#F39A1E',
+  sparrow: '#9A6A3A',
+  sparrowDark: '#5E3A1C',
+  sparrowBelly: '#ECDDBF',
 };
 
 // The urli is drawn around (640, 863) and placed here; its water details share the move.
 const URLI = (body: string) => `<g transform="translate(655 852) scale(1.15) translate(-640 -863)">${body}</g>`;
 /** Where the urli's water centre lands, for the ripple's animation origin (percent of the canvas). */
+/** The sparrow's neck, where its head turns to drink, and where its beak meets the water. */
+export const NECK_ORIGIN = `${((588 + 6 * 1.3) / 1024) * 100}% ${((841 - 20 * 1.3) / 1024) * 100}%`;
+export const SIP_ORIGIN = `${(606 / 1024) * 100}% ${(849 / 1024) * 100}%`;
 export const URLI_ORIGIN = `${(655 / 1024) * 100}% ${(852 / 1024) * 100}%`;
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${body}</svg>`;
@@ -125,6 +131,25 @@ export const layers = {
           `<ellipse cx="640" cy="863" rx="68" ry="13" fill="url(#hcWater)"/>`,
       ),
   ),
+  // A sparrow perched on the urli's rim, facing the water (its head is a separate layer).
+  sparrow: svg(
+    `<g transform="translate(588 841) scale(1.3)">` +
+      `<path d="M-24 -12 L-42 -20 L-40 -9 Z" fill="${C.sparrowDark}"/>` +
+      `<ellipse cx="-8" cy="-13" rx="19" ry="11.5" fill="${C.sparrow}"/>` +
+      `<ellipse cx="-4" cy="-9" rx="13" ry="6.5" fill="${C.sparrowBelly}"/>` +
+      `<path d="M-24 -17 Q-10 -28 6 -16 Q-6 -11 -24 -13 Z" fill="${C.sparrowDark}"/>` +
+      `<path d="M-6 -3 V1 M1 -3 V1" stroke="${C.sparrowDark}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `</g>`,
+  ),
+  sparrowHead: svg(
+    `<g transform="translate(588 841) scale(1.3)">` +
+      `<circle cx="9" cy="-22" r="8.5" fill="${C.sparrow}"/>` +
+      `<path d="M2 -27 Q9 -33 16 -27" stroke="${C.sparrowDark}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="11" cy="-20" r="3.6" fill="${C.sparrowBelly}"/>` +
+      `<circle cx="13" cy="-24" r="1.7" fill="#1E140C"/>` +
+      `<path d="M16.5 -23.5 L24 -21.5 L16.5 -19.5 Z" fill="${C.sparrowDark}"/>` +
+      `</g>`,
+  ),
   // The arch frame, on top: covers anything that strays past the opening.
   frame: svg(`<path d="M-1024 -1024 H2048 V2048 H-1024 Z ${OUTER}" fill="${SCENE_BG}" fill-rule="evenodd"/><path d="${OUTER} ${INNER}" fill="${C.frame}" fill-rule="evenodd"/>`),
 };
@@ -147,6 +172,7 @@ export const extras = {
   ),
   // water in the urli: a ring that spreads, the sun's glint, a floating marigold
   ripple: svg(URLI(`<ellipse cx="640" cy="863" rx="62" ry="11.5" stroke="${C.light}" stroke-width="2.5" fill="none"/>`)),
+  sip: svg(`<ellipse cx="606" cy="849" rx="30" ry="6.5" stroke="${C.light}" stroke-width="2.5" fill="none"/>`),
   glint: svg(URLI(`<ellipse cx="662" cy="859" rx="16" ry="3" fill="${C.light}"/>`)),
   marigold: svg(
     URLI(
@@ -167,7 +193,7 @@ export const extras = {
   leaf: svg(leaf(330, 300, -30, C.leafLight, 1.1)),
 };
 
-const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'frame'] as const;
+const STILL = ['sky', 'sun', 'clouds', 'middle', 'tree', 'chair', 'urli', 'sparrow', 'sparrowHead', 'frame'] as const;
 
 /** The still layers stacked: the scene at rest (used for the splash image). */
 export const sceneSvg = (background = 'none') =>

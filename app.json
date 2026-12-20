@@ -38,6 +38,7 @@
       ],
       "expo-font",
       "./plugins/with-notification-icon.js",
+      "./plugins/with-ring-sound.js",
       "expo-audio"
     ],
     "experiments": {

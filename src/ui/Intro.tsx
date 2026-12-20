@@ -13,9 +13,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
-import { extras, layers, SCENE_BG, URLI_ORIGIN } from './introScene';
+import { extras, layers, NECK_ORIGIN, SCENE_BG, SIP_ORIGIN, URLI_ORIGIN } from './introScene';
+import { playSound, stopSound } from './sounds';
 import { fonts, palette } from './tokens';
 
+const DRINK_MS = 2400; // one sip: the sparrow dips, drinks, looks up, waits
+const DRINK_START = 1000;
+const SIP_AT = 0.27; // the moment in a sip when the beak touches the water
+const REFLECTION_BANDS = 8; // the name's reflection fades out over these thin bands
+const BAND = 6;
 const HOLD_MS = 7000; // the scene plays this long, then the app appears (Skip ends it sooner)
 const ease = Easing.inOut(Easing.sin);
 const out = Easing.out(Easing.cubic);
@@ -51,7 +57,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const leaf = useSharedValue(0);
   const dapple = useSharedValue(0);
   const ripple = useSharedValue(0);
-  const ripple2 = useSharedValue(0);
+  const drink = useSharedValue(0);
   const glint = useSharedValue(0.5);
   const drift = useSharedValue(0);
   const shimmer = useSharedValue(0); // the name's reflection moves like water
@@ -70,16 +76,30 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (still === null) return;
-    const finish = () => fade.set(withTiming(0, { duration: 600 }, (done) => done && runOnJS(onDone)()));
+    const finish = () => {
+      stopSound('ambience');
+      fade.set(withTiming(0, { duration: 600 }, (done) => done && runOnJS(onDone)()));
+    };
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
+    const stopAll = () => {
+      timers.forEach(clearTimeout);
+      stopSound('ambience');
+    };
     if (still) {
       zoom.set(1);
       sunRise.set(0);
       write.set(1);
       line.set(1);
       tagline.set(1);
-      const t = setTimeout(finish, 1500);
-      return () => clearTimeout(t);
+      later(200, () => playSound('chime', 0.45));
+      later(1500, finish);
+      return stopAll;
     }
+    playSound('ambience', 0.7);
+    later(2300, () => playSound('chime', 0.45)); // as the name finishes writing
+    // a soft plink each time the sparrow's beak meets the water
+    for (let at = DRINK_START + SIP_AT * DRINK_MS; at < HOLD_MS; at += DRINK_MS) later(at, () => playSound('drop', 0.5));
     zoom.set(withTiming(1, { duration: 900, easing: out }));
     float.set(swing(0, -8, 1800));
     rock.set(withSequence(withTiming(-4, { duration: 600, easing: ease }), swing(-4, 3.5, 950)));
@@ -93,7 +113,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     leaf.set(withDelay(2000, loop(3800, 400)));
     dapple.set(swing(0, 1, 2600));
     ripple.set(withDelay(500, loop(2600)));
-    ripple2.set(withDelay(1800, loop(2600)));
+    drink.set(withDelay(DRINK_START, loop(DRINK_MS)));
     glint.set(swing(0.4, 1, 700));
     drift.set(loop(9000));
     shimmer.set(withDelay(2200, swing(0, 1, 1200)));
@@ -101,9 +121,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
     line.set(withDelay(2200, withTiming(1, { duration: 900, easing: out })));
     breathe.set(withDelay(2400, swing(1, 1.035, 1400)));
     tagline.set(withDelay(2700, withTiming(1, { duration: 900, easing: out })));
-    const t = setTimeout(finish, HOLD_MS);
-    return () => clearTimeout(t);
-  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, ripple2, glint, drift, shimmer, write, line, breathe, tagline]);
+    later(HOLD_MS, finish);
+    return stopAll;
+  }, [still, onDone, fade, zoom, float, rock, sway, sun, sunRise, clouds, birds, flap, wind, leaf, dapple, ripple, drink, glint, drift, shimmer, write, line, breathe, tagline]);
 
   const sceneStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }, { scale: zoom.value }] }));
   const chairStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value}deg` }] }));
@@ -142,8 +162,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
     'worklet';
     return { opacity: interpolate(v, [0, 0.15, 1], [0, 0.9, 0]), transform: [{ scale: 0.15 + v * 0.85 }] };
   };
-  const rippleOne = useAnimatedStyle(() => rippleStyle(ripple.value));
-  const rippleTwo = useAnimatedStyle(() => rippleStyle(ripple2.value));
+  const rippleOne = useAnimatedStyle(() => ({ ...rippleStyle(ripple.value), opacity: rippleStyle(ripple.value).opacity * 0.5 }));
+  // The sparrow dips to drink, holds, looks up; each sip sends a ring from its beak.
+  const headStyle = useAnimatedStyle(() => {
+    const dip = interpolate(drink.value, [0, 0.12, 0.3, 0.42, 1], [0, 1, 1, 0, 0]);
+    return { transform: [{ translateY: dip * box * 0.012 }, { rotate: `${dip * 70}deg` }] };
+  });
+  const sipStyle = useAnimatedStyle(() => rippleStyle(interpolate(drink.value, [SIP_AT, 0.95], [0, 1], 'clamp')));
   const glintStyle = useAnimatedStyle(() => ({ opacity: glint.value, transform: [{ scaleX: 0.8 + glint.value * 0.4 }] }));
   const marigoldStyle = useAnimatedStyle(() => {
     const a = drift.value * Math.PI * 2;
@@ -186,9 +211,11 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {layer(layers.chair, chairStyle, '46.9% 81.6%')}
           {layer(layers.urli)}
           {layer(extras.ripple, rippleOne, URLI_ORIGIN)}
-          {layer(extras.ripple, rippleTwo, URLI_ORIGIN)}
+          {layer(extras.sip, sipStyle, SIP_ORIGIN)}
           {layer(extras.glint, glintStyle, '66.4% 82.75%')}
           {layer(extras.marigold, marigoldStyle)}
+          {layer(layers.sparrow)}
+          {layer(layers.sparrowHead, headStyle, NECK_ORIGIN)}
           {layer(layers.frame)}
         </Animated.View>
 
@@ -198,8 +225,16 @@ export function Intro({ onDone }: { onDone: () => void }) {
           <View style={styles.wordClip} onLayout={(e: LayoutChangeEvent) => wordW.set(e.nativeEvent.layout.width)}>
             <Text style={styles.brand}>हालचाल</Text>
             <Animated.View style={[styles.line, lineStyle]} />
-            <View style={styles.reflectionBox} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <Animated.Text style={[styles.brand, styles.reflection, reflectionStyle]}>हालचाल</Animated.Text>
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {Array.from({ length: REFLECTION_BANDS }, (_, i) => (
+                <View key={i} style={styles.band}>
+                  <Animated.Text
+                    style={[styles.brand, styles.reflection, { opacity: 0.3 * (1 - i / REFLECTION_BANDS) ** 1.6, marginTop: -8 - i * BAND }, reflectionStyle]}
+                  >
+                    हालचाल
+                  </Animated.Text>
+                </View>
+              ))}
             </View>
             <Animated.View style={[styles.curtain, curtainStyle]} />
           </View>
@@ -220,11 +255,12 @@ const styles = StyleSheet.create({
   words: { alignItems: 'center', marginTop: 22 },
   wordClip: { overflow: 'hidden', paddingHorizontal: 8 },
   brand: { fontFamily: fonts.wordmark, fontSize: 62, lineHeight: 92, color: palette.white, textAlign: 'center' },
-  reflectionBox: { height: 44, overflow: 'hidden' },
-  reflection: { opacity: 0.26, marginTop: -8 }, // flipped about its middle, the letters' feet land just under the waterline
+  band: { height: BAND, overflow: 'hidden' },
+  // flipped about its middle, the letters' feet land just under the waterline; a soft glow blurs the edges
+  reflection: { textShadowColor: palette.white, textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 } },
   curtain: { position: 'absolute', top: 0, bottom: 0, left: 0, right: -24, backgroundColor: SCENE_BG },
   line: { height: 3, borderRadius: 2, backgroundColor: palette.marigoldSoft, alignSelf: 'center', marginTop: -10 },
-  tagline: { fontFamily: fonts.bold, fontSize: 20, color: palette.white, marginTop: 14 },
+  tagline: { fontFamily: fonts.bold, fontSize: 20, color: palette.white, marginTop: 18 },
   skip: {
     position: 'absolute',
     bottom: 40,
