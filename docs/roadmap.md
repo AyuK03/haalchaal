@@ -39,7 +39,7 @@ One-time setup: SMTP secrets for alert emails and phone permissions (see [field/
 - Server backup ring for phones that kill alarms
 - Per-family daily AI budget and a second free provider
 - Move the database to Mumbai
-- Signed release and an "update available" notice
+- An "update available" notice (release signing with our own key is done)
 
 **Trust and launch**
 - Spoken consent for the parent, privacy policy, delete-my-data

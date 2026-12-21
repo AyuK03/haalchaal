@@ -31,14 +31,45 @@ jobs:
       - run: npm ci
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Sign with the HaalChaal release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        # The key's only backup is on the maintainer's Mac: losing it means every phone must reinstall.
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "The ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          cat >> android/app/build.gradle <<'EOF'
+
+          // Added in CI: release builds use the HaalChaal key, not the public debug key.
+          android {
+              signingConfigs {
+                  haalchaal {
+                      storeFile file(System.getenv("KEYSTORE_PATH"))
+                      storeType "pkcs12"
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias "haalchaal"
+                      keyPassword System.getenv("KEYSTORE_PASSWORD")
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.haalchaal } }
+          }
+          EOF
       # Caches Gradle's downloads between runs, so a flaky plugin site rarely matters.
       - uses: gradle/actions/setup-gradle@v4
       - name: Build the release APK (arm64 phones)
         working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         # Retries: the Gradle plugin site sometimes fails for CI runners for a few minutes.
         run: |
           build() { ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a; }
           build || { echo "Retrying in 60 s"; sleep 60; build; } || { echo "Retrying in 180 s"; sleep 180; build; }
+      - name: Check the APK carries the HaalChaal key
+        run: |
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$SIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          grep -q 'SHA-256 digest: 74f5b5de370fbfbe71565b33365b707a1c666a0dad02377517f6bc352db5a350' certs.txt
       - name: Name the APK
         run: |
           NAME="haalchaal-${GITHUB_REF_NAME//\//-}.apk"
@@ -59,4 +90,4 @@ jobs:
           cp "$APK" haalchaal.apk
           gh release create "$GITHUB_REF_NAME" "$APK" haalchaal.apk --latest \
             --title "$GITHUB_REF_NAME" \
-            --notes "Install on the parent's phone: open the APK, allow installing from this source if asked, then open HaalChaal and choose the parent option."
+            --notes "Install on the parent's phone: open the APK (if a test build from before ring-test-30 is installed, uninstall it first), allow installing from this source if asked, then open HaalChaal and choose the parent option."
