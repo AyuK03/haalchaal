@@ -1,4 +1,5 @@
 import { medicinesTakeaway, minutesTakeaway, moodTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from './takeaways';
+import { palette } from '../ui/tokens';
 import { shortDate, type Insights } from './trends';
 
 // The one-page "doctor visit" summary for a period: plain sentences from the same
@@ -63,8 +64,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function reportHtml(r: Report): string {
   const body = r.sections.map((s) => `<h2>${esc(s.heading)}</h2><ul>${s.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(r.title)}</title><style>
-body{font:15px/1.5 system-ui,sans-serif;color:#2B1D14;max-width:720px;margin:24px auto;padding:0 16px}
-h1{font-size:22px;margin:0 0 4px}p.sub{margin:0 0 16px;color:#5A4636}h2{font-size:15px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
-ul{margin:0;padding-left:20px}footer{margin-top:20px;font-size:13px;color:#5A4636;border-top:1px solid #E4D5BC;padding-top:8px}
+body{font:15px/1.5 system-ui,sans-serif;color:${palette.ink};max-width:720px;margin:24px auto;padding:0 16px}
+h1{font-size:22px;margin:0 0 4px}p.sub{margin:0 0 16px;color:${palette.inkSoft}}h2{font-size:15px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+ul{margin:0;padding-left:20px}footer{margin-top:20px;font-size:13px;color:${palette.inkSoft};border-top:1px solid ${palette.sandDeep};padding-top:8px}
 @page{margin:16mm}</style></head><body><h1>${esc(r.title)}</h1><p class="sub">${esc(r.subtitle)}</p>${body}<footer>${esc(r.footer)}</footer></body></html>`;
 }
