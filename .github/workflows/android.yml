@@ -29,7 +29,20 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
+      - name: Firebase config for push (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        # plugins/with-google-services.js turns push on only when this file exists.
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            node -e "JSON.parse(require('fs').readFileSync('google-services.json','utf8'))" || { echo "GOOGLE_SERVICES_JSON is not valid JSON"; exit 1; }
+          else
+            echo "::notice::No GOOGLE_SERVICES_JSON secret: this build has no push (alerts and backup ring stay off)."
+          fi
       - name: Generate the Android project
+        env:
+          EXPO_PUBLIC_BUILD_TAG: ${{ github.ref_name }}
         run: npx expo prebuild --platform android --no-install
       - name: Sign with the HaalChaal release key
         env:
@@ -61,6 +74,8 @@ jobs:
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.p12
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # The app compares this with the latest release to offer an update.
+          EXPO_PUBLIC_BUILD_TAG: ${{ github.ref_name }}
         # Retries: the Gradle plugin site sometimes fails for CI runners for a few minutes.
         run: |
           build() { ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a; }

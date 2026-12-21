@@ -51,6 +51,8 @@ type NativeRing = {
   sendSms(numbers: string[], text: string): number;
   callNumber(number: string): boolean;
   getLocation(timeoutMs: number): Promise<{ lat: number; lng: number; accuracy: number } | null>;
+  pushAvailable(): boolean;
+  getPushToken(): Promise<string | null>;
 };
 
 /** One medicine reminder that rang: `label` holds the medicines due then, one per line. */

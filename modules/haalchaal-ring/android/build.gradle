@@ -19,4 +19,6 @@ android {
 
 dependencies {
   implementation 'androidx.core:core:1.13.1'
+  // Push (alerts, backup ring). Active only in builds with a google-services.json.
+  implementation 'com.google.firebase:firebase-messaging:24.1.2'
 }
