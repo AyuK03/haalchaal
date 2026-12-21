@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { supabase } from '@/backend/client';
 import { loadCareProfile, saveCareProfile, type ProfileDoc } from '@/family/profile';
 import { conditionIds, conditionLabels, type ConditionId } from '@/profile/health-terms';
 import type { CareProfile } from '@/profile/schema';
@@ -229,6 +230,44 @@ function Conditions({ p, set }: Edit) {
   );
 }
 
+function Home({ p, set }: Edit) {
+  const h = p.home ?? {};
+  const home = (x: Partial<NonNullable<CareProfile['home']>>) => set({ ...p, home: { ...h, ...x } });
+  const [pinAt, setPinAt] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    supabase
+      .from('elders')
+      .select('home_set_at')
+      .limit(1)
+      .maybeSingle()
+      .then(
+        ({ data }) => setPinAt(data?.home_set_at ?? null),
+        () => setPinAt(null),
+      );
+  }, []);
+  return (
+    <>
+      <Card tone="peacock" style={{ gap: space.xs }}>
+        <Body>When your parent taps “मैं कहाँ हूँ?” (Where am I?), their phone says where they are, how far and which way home is, and the landmark below. It offers walking directions home and a call to the first emergency contact.</Body>
+        <Body>You get an alert with the location. It is urgent when they are more than 1 km from home.</Body>
+      </Card>
+      <Card tone={pinAt ? 'leaf' : 'sand'} style={{ gap: space.xs }}>
+        <Label>Home pin</Label>
+        <Body>
+          {pinAt === undefined
+            ? 'Checking…'
+            : pinAt
+              ? `Saved from the parent’s phone on ${new Date(pinAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`
+              : 'Not set yet. At the parent’s home, open the app on their phone, tap the next-call card, and tap “यही मेरा घर है · This is home”.'}
+        </Body>
+      </Card>
+      <Field label="Landmark, finishing “आपका घर …”" value={h.landmark ?? ''} onChangeText={(landmark) => home({ landmark })} placeholder="हनुमान मंदिर के पास" />
+      <Body soft>Saathi says “आपका घर हनुमान मंदिर के पास है”. Hindi words sound best.</Body>
+      <Field label="Address (optional)" value={h.address ?? ''} onChangeText={(address) => home({ address })} placeholder="12, Gandhi Road, Hazratganj" />
+    </>
+  );
+}
+
 const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
   about: About,
   medicines: Medicines,
@@ -237,6 +276,7 @@ const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
   interests: Interests,
   people: People,
   conditions: Conditions,
+  home: Home,
 };
 
 /** One section of the care profile, checked as a whole before it is saved. */

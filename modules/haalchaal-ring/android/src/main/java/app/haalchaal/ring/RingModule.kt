@@ -102,6 +102,9 @@ class RingModule : Module() {
     /** Help: where the phone is, within `timeoutMs`; null without permission or a fix. */
     AsyncFunction("getLocation") { timeoutMs: Int, promise: Promise -> locate(timeoutMs.toLong(), promise) }
 
+    /** Where am I?: the street, area and city for a location; null offline. */
+    AsyncFunction("describePlace") { lat: Double, lng: Double, promise: Promise -> PlaceNamer.describe(context, lat, lng, promise) }
+
     Function("getStatus") {
       val power = context.getSystemService(PowerManager::class.java)
       mapOf(

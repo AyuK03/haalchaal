@@ -58,6 +58,13 @@ export const careProfileSchema = z.object({
   emergencyContacts: z.array(contactSchema).max(5).default([]),
   // The gentle three-word recall game in each call (src/call/plan.ts).
   memoryGame: z.boolean().default(true),
+  // "Where am I?": how the family describes home. The precise pin is saved from the parent's phone.
+  home: z
+    .object({
+      landmark: z.string().trim().max(80).optional(), // finishes "आपका घर …": "हनुमान मंदिर के पास"
+      address: z.string().trim().max(160).optional(),
+    })
+    .optional(),
 });
 
 export type CareProfile = z.infer<typeof careProfileSchema>;

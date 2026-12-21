@@ -51,7 +51,11 @@ type NativeRing = {
   sendSms(numbers: string[], text: string): number;
   callNumber(number: string): boolean;
   getLocation(timeoutMs: number): Promise<{ lat: number; lng: number; accuracy: number } | null>;
+  describePlace(lat: number, lng: number): Promise<PlaceName | null>;
 };
+
+/** A place name from the phone's geocoder; any part may be missing. */
+export type PlaceName = { street?: string | null; area?: string | null; city?: string | null; line?: string | null };
 
 /** One medicine reminder that rang: `label` holds the medicines due then, one per line. */
 export type MedicineLogEntry = {
