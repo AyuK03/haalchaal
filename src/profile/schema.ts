@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { tooClose } from '../ring/schedule';
 import { conditionIds } from './health-terms';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour HH:MM');
@@ -45,7 +46,12 @@ export const careProfileSchema = z.object({
     gender: z.enum(['female', 'male', 'unspecified']).default('unspecified'),
     hearing: z.enum(['normal', 'reduced', 'low']).default('normal'),
   }),
-  callTimes: z.array(time).min(1).max(3).default(['10:30']),
+  callTimes: z
+    .array(time)
+    .min(1)
+    .max(3)
+    .refine((t) => !tooClose(t), 'Keep the calls at least an hour apart')
+    .default(['10:30']),
   callMinutes: z.number().int().min(3).max(15).default(5),
   conditions: z.array(z.enum(conditionIds)).default([]),
   medicines: z.array(medicineSchema).max(15).default([]),
@@ -56,6 +62,15 @@ export const careProfileSchema = z.object({
   people: z.array(personSchema).max(15).default([]),
   // Who the Help button reaches, in order: the first one is called straight away.
   emergencyContacts: z.array(contactSchema).max(5).default([]),
+  // The gentle three-word recall game in each call (src/call/plan.ts).
+  memoryGame: z.boolean().default(true),
+  // "Where am I?": how the family describes home. The precise pin is saved from the parent's phone.
+  home: z
+    .object({
+      landmark: z.string().trim().max(80).optional(), // finishes "आपका घर …": "हनुमान मंदिर के पास"
+      address: z.string().trim().max(160).optional(),
+    })
+    .optional(),
 });
 
 export type CareProfile = z.infer<typeof careProfileSchema>;

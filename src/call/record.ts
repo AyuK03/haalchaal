@@ -20,11 +20,15 @@ export type CallRecord = {
   concerns: string[];
   callback: boolean;
   alerts: AlertSpec[];
+  /** Medicines the parent answered about in the call (log_medicine). */
+  medicines: { name: string; taken: boolean }[];
+  /** Words recalled in the memory game (0-3); null or absent when it was not played to the end. */
+  recall?: number | null;
   /** What was said, for the end-of-call summary. Kept on the phone; capped. */
   transcript: Line[];
 };
 
-export const newRecord = (startedAt: number): CallRecord => ({ startedAt, turns: 0, people: [], concerns: [], callback: false, alerts: [], transcript: [] });
+export const newRecord = (startedAt: number): CallRecord => ({ startedAt, turns: 0, people: [], concerns: [], callback: false, alerts: [], medicines: [], transcript: [] });
 
 // The model sometimes logs "none" for a day at home; that is not a place.
 const NO_OUTING = /^(none|no|nothing|nowhere|n\/a|-|nahi|nahin|nahin gayi|home|stayed home|ghar|ghar par)$/i;
@@ -47,6 +51,9 @@ export function addTurn(rec: CallRecord, turn: TurnResult, said = ''): { record:
       if (tool.sleep) next.sleep = tool.sleep;
       if (tool.meals) next.meals = tool.meals;
       if (tool.people_met) next.people = add(next.people, tool.people_met);
+    } else if (tool.tool === 'log_medicine') {
+      next.medicines = [...next.medicines, { name: tool.name, taken: tool.taken }];
+      if (!tool.taken) next.concerns = add(next.concerns, [`Had not taken ${tool.name} yet`]);
     } else if (tool.tool === 'note_concern') {
       next.concerns = add(next.concerns, [tool.text]);
     } else if (tool.tool === 'request_callback') {
@@ -95,6 +102,7 @@ export function summaryRow(rec: CallRecord, opts: { elderId: string; addressAs: 
     status: 'answered' as const,
     mood: ai?.mood ?? rec.mood ?? null,
     sleep: rec.sleep ?? null,
+    recall: rec.recall ?? null,
     outing: outing?.slice(0, 120) ?? null,
     people_met: add(rec.people, ai?.people_met ?? []),
     concerns: add(add(rec.concerns, ai?.concerns ?? []), rec.callback ? [ASKED] : []),

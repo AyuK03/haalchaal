@@ -6,12 +6,22 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, T
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { newCall, runTurn, type TurnResult } from '@/agent/turn';
-import { ProxyError, proxyLlm } from '@/backend/llm';
+import { makeRedactor } from '@/agent/pii';
+import { BUDGET_GOODBYE, newCall, type TurnResult } from '@/agent/turn';
+import { isLimit, ProxyError, proxyLlm, streamProxyLlm } from '@/backend/llm';
 import { Ring } from '../../modules/haalchaal-ring';
 import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
+import { newConversation, converse, type Conversation } from '@/call/conversation';
+import { callMedicineRows } from '@/call/medicines';
+import { localDate, recallScore, wordsUsed } from '@/call/plan';
+import { prepareCall } from '@/call/prepare';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
+import { emptyBook } from '@/memory/memories';
+import { rememberCall, rememberTurn } from '@/memory/store';
+import { playNote, stopNote } from '@/notes/audio';
+import type { OpeningStep } from '@/notes/check';
+import { markDelivered } from '@/notes/notes';
 import { raiseAlerts, saveCall } from '@/sync/device';
 import { compileProfile, type AgentConfig } from '@/profile/compile';
 import { CallOrb } from '@/ui/CallOrb';
@@ -19,6 +29,7 @@ import { Button } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
 import { callStates, density, fonts, palette, radius, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
+import { continuation, earlyStart } from '@/voice/stream';
 import { turnDetector } from '@/voice/turnTaking';
 
 // A conversation with Saathi like a phone call: she speaks, then listens on her own,
@@ -50,7 +61,7 @@ const AFTER_SPEECH_MS = 300; // the last of Saathi's voice leaves the speaker be
 type Line = { who: 'parent' | 'saathi'; text: string; tag?: string };
 /** waiting: the parent's move (nothing heard twice, an error, or no microphone). */
 type Phase = 'speaking' | 'listening' | 'thinking' | 'waiting';
-type Lap = { stt: number; reply: number; voice: number };
+type Lap = { stt: number; reply: number; voice: number; first: number };
 
 const greeting = (addressAs: string) => `नमस्ते ${addressAs}! आज दिन कैसा रहा?`;
 const checkIn = (c: AgentConfig) =>
@@ -78,6 +89,8 @@ export default function Talk() {
   const cfg = useRef<AgentConfig>(DEMO_PROFILE); // a ref: the conversation's callbacks outlive the render that made them
   const [lines, setLines] = useState<Line[]>([{ who: 'saathi', text: greeting(DEMO_PROFILE.addressAs) }]);
   const record = useRef<CallRecord | null>(null);
+  const conv = useRef<Conversation | null>(null); // memories, doses, notes and the word game for this call
+  const opening = useRef<OpeningStep[]>([]);
   const [draft, setDraft] = useState('');
   const [speak, setSpeak] = useState(Platform.OS !== 'web');
   // The web demo opens on the written chat: no microphone prompt on page load.
@@ -96,7 +109,8 @@ export default function Talk() {
   const noMeter = useRef(false);
   const misses = useRef(0); // listens in a row that heard nothing
   const startedAt = useRef(0);
-  const lap = useRef<{ end: number; text: number; reply?: number } | null>(null);
+  const lap = useRef<{ end: number; text: number; reply?: number; first?: number } | null>(null);
+  const earlyEnd = useRef<Promise<void> | null>(null); // the streamed first sentence, still being spoken
   const list = useRef<ScrollViewInstance>(null);
 
   const stopMic = async () => {
@@ -116,8 +130,13 @@ export default function Talk() {
         gen.current += 1;
         clearInterval(poll.current);
         Speech.stop();
-        // The conversation is over: save the day's summary for the family.
-        if (record.current) void saveCall(record.current, slot, cfg.current.privateNames);
+        stopNote();
+        // The conversation is over: save the day's summary for the family, and what Saathi remembers on this phone.
+        const c = conv.current;
+        if (record.current) {
+          void rememberCall(record.current, c ? wordsUsed(c.plan) : [], localDate(new Date()));
+          void saveCall(record.current, slot, cfg.current.privateNames, c ? callMedicineRows(cfg.current.medicines, c.doses, record.current.medicines) : []);
+        }
         if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
         record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});
@@ -126,11 +145,11 @@ export default function Talk() {
     }, [recorder, slot, from]),
   );
 
-  /** Saathi says a line, then `next` runs (by default: wait for the parent's tap). */
-  const say = (text: string, next: () => void = () => setPhase('waiting')) => {
+  /** Saathi says a line, then `next` runs (by default: wait for the parent's tap). Empty text: wait for the early sentence. */
+  const say = (text: string, next: () => void = () => setPhase('waiting'), caption = text) => {
     const my = ++gen.current;
     setPhase('speaking');
-    setCaption((c) => ({ ...c, saathi: text }));
+    setCaption((c) => ({ ...c, saathi: caption }));
     let finished = false;
     let watch: ReturnType<typeof setTimeout> | undefined;
     const done = () => {
@@ -144,10 +163,16 @@ export default function Talk() {
       lap.current = null;
       if (l?.reply) {
         const { end, text: heard, reply } = l;
-        setLaps((all) => [...all.slice(-4), { stt: heard - end, reply: reply - heard, voice: Date.now() - reply }]);
+        const now = Date.now();
+        setLaps((all) => [...all.slice(-4), { stt: heard - end, reply: reply - heard, voice: now - reply, first: (l.first ?? now) - end }]);
       }
     };
-    speakHindi(text, { rate: cfg.current.speech.rate, onStart: started, onDone: done, onError: done });
+    if (text) {
+      speakHindi(text, { rate: cfg.current.speech.rate, onStart: started, onDone: done, onError: done });
+    } else {
+      started();
+      void (earlyEnd.current ?? Promise.resolve()).then(done);
+    }
     // shortcut: some speech engines never report the end; past a generous guess, go on once the phone is quiet.
     const check = () => void Speech.isSpeakingAsync().then((busy) => (busy ? (watch = setTimeout(check, 1000)) : done()));
     watch = setTimeout(check, 3000 + text.length * 120);
@@ -157,6 +182,7 @@ export default function Talk() {
   const listen = async () => {
     const my = ++gen.current;
     Speech.stop(); // never record Saathi's own voice
+    stopNote();
     const perm = await requestRecordingPermissionsAsync().catch(() => null);
     if (my !== gen.current) return;
     if (!perm?.granted) {
@@ -229,6 +255,7 @@ export default function Talk() {
   };
 
   const trouble = (e: unknown) => {
+    if (e instanceof ProxyError && e.code === 'ai_budget') return say(BUDGET_GOODBYE, leave); // a warm goodbye, not an error
     setLines((l) => [...l, { who: 'saathi', text: friendly(e), tag: 'error' }]);
     say(SORRY);
   };
@@ -240,16 +267,42 @@ export default function Talk() {
     setCaption((c) => ({ ...c, heard: text }));
     // Saathi starts to wrap up as the family's chosen call length runs out.
     const minutesLeft = Math.max(0, Math.round(cfg.current.callMinutes - (Date.now() - startedAt.current) / 60_000));
+    // Spoken turns stream: a plainly safe first sentence is said while the rest arrives.
+    const c = cfg.current;
+    const cv = (conv.current ??= newConversation({ config: c, book: emptyBook(), log: [], notes: [], now: new Date() }));
+    earlyEnd.current = null;
+    const early = voice
+      ? earlyStart({
+          stream: streamProxyLlm,
+          fallback: proxyLlm,
+          final: isLimit,
+          restore: makeRedactor(c.privateNames).restore,
+          output: { allowedHealthTerms: c.allowedHealthTerms, parentTerms: call.parentTerms, profileDoses: c.medicines.map((m) => m.dose ?? '').filter(Boolean), knownMemoryIds: new Set(cv.memories.map((m) => m.id)) },
+          onEarly: (sentence) => {
+            if (my !== gen.current || !onScreen.current) return;
+            setPhase('speaking');
+            setCaption((x) => ({ ...x, saathi: sentence }));
+            earlyEnd.current = new Promise<void>((resolve) => {
+              const first = () => {
+                if (lap.current) lap.current.first ??= Date.now();
+              };
+              const done = () => resolve();
+              speakHindi(sentence, { rate: c.speech.rate, onStart: first, onDone: done, onError: done, onStopped: done });
+            });
+          },
+        })
+      : null;
     try {
-      const r = await runTurn(call, text, cfg.current, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft }, proxyLlm);
+      const r = await converse(cv, call, text, c, { partOfDay: partOfDay(new Date().getHours()), minutesLeft, llm: early?.llm ?? proxyLlm });
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
-      record.current = turn.record;
+      record.current = { ...turn.record, recall: recallScore(cv.plan) };
+      void rememberTurn(r, localDate(new Date()));
       if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
       if (!onScreen.current || my !== gen.current) return; // a late reply stays silent
       if (voice) {
         if (lap.current) lap.current.reply = Date.now();
-        say(r.reply, r.endCall ? leave : listen); // after the goodbye, the call ends
+        say(continuation(early?.early() ?? null, r.reply), r.endCall ? leave : listen, r.reply); // after the goodbye, the call ends
       } else {
         setPhase('waiting');
         setCaption((c) => ({ ...c, saathi: r.reply }));
@@ -263,19 +316,44 @@ export default function Talk() {
     }
   };
 
+  /** The call's opening, one step at a time: the greeting, the family's notes, then Saathi listens. */
+  const open = () => {
+    const step = opening.current.shift();
+    if (!step) return void listen();
+    if (step.kind === 'say') {
+      return say(step.text, () => {
+        if (step.deliver) void markDelivered(step.deliver);
+        open();
+      });
+    }
+    const my = ++gen.current;
+    setPhase('speaking');
+    void playNote(step.path).then((ok) => {
+      if (my !== gen.current || !onScreen.current) return; // interrupted: the note waits for the next call
+      if (ok) void markDelivered(step.deliver);
+      open();
+    });
+  };
+
   // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise), and opens the call.
-  const begin = useEffectEvent((c: AgentConfig) => {
+  const begin = useEffectEvent((c: AgentConfig, prep: Awaited<ReturnType<typeof prepareCall>>) => {
     startedAt.current = Date.now();
-    setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: greeting(c.addressAs) }] : l));
-    if (!typing) return say(greeting(c.addressAs), listen);
+    conv.current = prep.conv;
+    if (typing) prep.conv.notes = []; // shortcut: notes play only in the voice call; written chat leaves them for the next one
+    const hello = typing || prep.opening[0]?.kind !== 'say' ? greeting(c.addressAs) : prep.opening[0].text;
+    setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: hello }] : l));
+    if (!typing) {
+      opening.current = prep.opening;
+      return open();
+    }
     setPhase('waiting');
-    setCaption((x) => ({ ...x, saathi: greeting(c.addressAs) }));
-    if (from === 'call') speakHindi(greeting(c.addressAs), { rate: c.speech.rate });
+    setCaption((x) => ({ ...x, saathi: hello }));
+    if (from === 'call') speakHindi(hello, { rate: c.speech.rate });
   });
   useEffect(() => {
-    pairedProfile().then((real) => {
+    pairedProfile().then(async (real) => {
       cfg.current = real ?? DEMO_PROFILE;
-      begin(cfg.current);
+      begin(cfg.current, await prepareCall(cfg.current, new Date()));
     });
   }, []);
 
@@ -315,7 +393,7 @@ export default function Talk() {
     thinking: 'साथी सोच रही है · Saathi is thinking',
     waiting: 'बोलिए · Speak',
   }[phase];
-  const debugLine = laps.map((l) => `${secs(l.stt + l.reply + l.voice)}s = stt ${secs(l.stt)} + reply ${secs(l.reply)} + voice ${secs(l.voice)}`).join('\n');
+  const debugLine = laps.map((l) => `first audio ${secs(l.first)}s · ${secs(l.stt + l.reply + l.voice)}s = stt ${secs(l.stt)} + reply ${secs(l.reply)} + voice ${secs(l.voice)}`).join('\n');
 
   return (
     <SafeAreaView style={styles.safe}>

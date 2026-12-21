@@ -6,9 +6,11 @@ import { supabase } from '../backend/client';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { pairedElderId, pairedName } from '../backend/pairing';
 import { proxyLlm } from '../backend/llm';
+import type { CallMedicineRow } from '../call/medicines';
 import { summaryRow, type CallRecord } from '../call/record';
 import { summariseCall } from '../call/summarise';
 import type { AlertSpec } from '../safety/router';
+import { shouldTell } from '../whereami/place';
 import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './outbox';
 
 // The parent's phone saves what the family should see (call summaries, alerts)
@@ -17,6 +19,7 @@ import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './
 const QUEUE_KEY = 'haalchaal.outbox';
 const RECORDED_KEY = 'haalchaal.ringOutcomesRecorded';
 const MEDICINES_KEY = 'haalchaal.medicineOutcomesRecorded';
+const WHERE_KEY = 'haalchaal.whereAmITold';
 
 const phoneStore: OutboxStore = {
   load: async () => JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) ?? '[]') as OutboxItem[],
@@ -61,6 +64,23 @@ export async function raiseHelp(detail: string | null): Promise<boolean> {
 }
 
 /**
+ * "Where am I?" tells the family, with the map link: far from home it is urgent and
+ * goes to the whole circle (a neighbour may be nearest). Once per 10 minutes, unless
+ * it became urgent. False on a phone that is not linked.
+ */
+export async function raiseWhereAmI(alert: { severity: 'high' | 'info'; detail: string }): Promise<boolean> {
+  const elderId = await pairedElderId();
+  if (!elderId) return false;
+  const last = JSON.parse((await AsyncStorage.getItem(WHERE_KEY)) ?? 'null') as Parameters<typeof shouldTell>[0];
+  if (!shouldTell(last, Date.now(), alert.severity)) return true;
+  const audience = alert.severity === 'high' ? 'circle' : 'family';
+  await outbox.enqueue('alerts', { elder_id: elderId, rule: 'where_am_i', severity: alert.severity, audience, detail: alert.detail }, Crypto.randomUUID());
+  await AsyncStorage.setItem(WHERE_KEY, JSON.stringify({ at: Date.now(), severity: alert.severity }));
+  void syncNow();
+  return true;
+}
+
+/**
  * What the parent did with each medicine reminder (taken, later, missed) goes to the
  * family, once each; a missed one also raises an alert. Called when the app wakes and
  * after each tap on the reminder screen.
@@ -95,10 +115,14 @@ const SUMMARY_WAIT_MS = 15_000;
 /**
  * Saves the day's summary of a finished conversation (only on a paired phone).
  * The summariser writes the family's note; without it (offline, slow) the logged facts are saved.
+ * Doses the parent said they took go up first, once per reminder slot.
  */
-export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = []) {
+export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = [], medicines: CallMedicineRow[] = []) {
   const [elderId, addressAs] = await Promise.all([pairedElderId(), pairedName()]);
   if (!elderId || rec.turns === 0) return;
+  for (const m of medicines) {
+    await outbox.enqueue('medicine_logs', { elder_id: elderId, ...m }, await stableId(`${elderId}:medicine:${m.slot}:${m.outcome}`));
+  }
   const now = Date.now();
   const name = addressAs ?? 'Your parent';
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), SUMMARY_WAIT_MS));

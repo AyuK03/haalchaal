@@ -102,6 +102,13 @@ class RingModule : Module() {
     /** Help: where the phone is, within `timeoutMs`; null without permission or a fix. */
     AsyncFunction("getLocation") { timeoutMs: Int, promise: Promise -> locate(timeoutMs.toLong(), promise) }
 
+    /** Push: whether this build has Firebase, and this phone's FCM token (null without it). */
+    Function("pushAvailable") { Push.available(context) }
+    AsyncFunction("getPushToken") { promise: Promise -> Push.token(context, promise) }
+
+    /** Where am I?: the street, area and city for a location; null offline. */
+    AsyncFunction("describePlace") { lat: Double, lng: Double, promise: Promise -> PlaceNamer.describe(context, lat, lng, promise) }
+
     Function("getStatus") {
       val power = context.getSystemService(PowerManager::class.java)
       mapOf(

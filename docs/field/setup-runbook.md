@@ -41,3 +41,31 @@ When the parent presses Help (or Saathi raises a critical or high alert, or a "p
 ## Google Play note
 
 The Help button sends the SMS and places the call from the parent's own phone (`SEND_SMS`, `CALL_PHONE`). That is fine for the APK installed from the GitHub release. Google Play allows `SEND_SMS` only for default SMS apps or approved exceptions, so a Play Store build would need to drop it and use the SMS app fallback (the parent then taps Send) unless a Permissions Declaration is approved.
+
+## Push alerts and the backup ring (project owner, once, free)
+
+Without these, everything still works: the family sees alerts when they open the app, alerts are emailed, and the parent's phone rings from its own alarm. Push adds instant alerts on family phones and in the web app, and a second ring sent by the server for phones whose maker kills alarms.
+
+**Android push (Firebase Cloud Messaging, free):**
+1. Go to console.firebase.google.com → **Add project** → name it `haalchaal` (Google Analytics not needed).
+2. In the project, **Add app → Android**, package name `app.haalchaal` (check `android.package` in `app.json`). Download **google-services.json**.
+3. GitHub → the repo → Settings → Secrets and variables → Actions → **New repository secret**: name `GOOGLE_SERVICES_JSON`, value = the whole content of that file. The next Android build turns push on.
+4. Firebase → Project settings → **Service accounts** → **Generate new private key**. Keep the file private, then:
+
+   ```sh
+   supabase secrets set --project-ref tlrdnbkcwahemdsldnld FCM_SERVICE_ACCOUNT="$(cat path/to/the-key.json)"
+   ```
+
+**Web push for the family web app (free, no account):**
+1. Make a key pair once: `npx web-push generate-vapid-keys`
+2. Set them (the subject is a contact address for push services):
+
+   ```sh
+   supabase secrets set --project-ref tlrdnbkcwahemdsldnld \
+     VAPID_PUBLIC_KEY='the public key' VAPID_PRIVATE_KEY='the private key' \
+     VAPID_SUBJECT='mailto:you@gmail.com'
+   ```
+
+**Check:** on a family phone or browser, Today shows "Turn on alerts". Tap it, then press Help on the parent's phone: the alert arrives within seconds. iPhone users must first add the web app to the Home Screen (Share → Add to Home Screen); Apple allows web push only for installed web apps.
+
+**Backup ring:** nothing to set beyond the Firebase steps. Every minute the database looks for parent phones whose call time has come and sends one ring message per call; the phone rings only if its own alarm did not.

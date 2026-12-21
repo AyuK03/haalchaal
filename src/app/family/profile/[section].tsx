@@ -2,17 +2,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { supabase } from '@/backend/client';
 import { loadCareProfile, saveCareProfile, type ProfileDoc } from '@/family/profile';
 import { conditionIds, conditionLabels, type ConditionId } from '@/profile/health-terms';
 import type { CareProfile } from '@/profile/schema';
 import { isSection, SECTIONS, type Section } from '@/profile/sections';
 import { BackLink, Body, Button, Card, Chips, Field, Label, Screen, Title } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
+import { MAX_CALLS, tooClose } from '@/ring/schedule';
 import { TimePicker } from '@/ui/TimePicker';
+import { display } from '@/ui/time';
 import { fonts, palette, space } from '@/ui/tokens';
 
 type Edit = { p: CareProfile; set: (p: CareProfile) => void };
 
+const CALL_PRESETS = ['09:00', '10:30', '12:00', '16:00', '18:00', '19:30'];
+const LENGTHS = [3, 5, 8, 10, 15];
 const MEDICINE_PRESETS = ['08:00', '09:00', '13:00', '14:00', '20:00', '21:00'];
 const MAX = { medicines: 15, contacts: 5, routines: 8, interests: 10, people: 15, times: 6 };
 
@@ -79,6 +84,16 @@ function About({ p, set }: Edit) {
         onChange={(hearing) => elder({ hearing })}
       />
       <Body soft>Saathi speaks slower for reduced hearing.</Body>
+      <Label>Word memory game</Label>
+      <Chips
+        options={[
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ]}
+        value={[p.memoryGame ? 'on' : 'off']}
+        onChange={(v) => set({ ...p, memoryGame: v === 'on' })}
+      />
+      <Body soft>Early in each call Saathi gives three everyday words to remember and asks for them near the end: gentle practice, never a test. You see how many were recalled.</Body>
     </>
   );
 }
@@ -219,7 +234,72 @@ function Conditions({ p, set }: Edit) {
   );
 }
 
+function Home({ p, set }: Edit) {
+  const h = p.home ?? {};
+  const home = (x: Partial<NonNullable<CareProfile['home']>>) => set({ ...p, home: { ...h, ...x } });
+  const [pinAt, setPinAt] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    supabase
+      .from('elders')
+      .select('home_set_at')
+      .limit(1)
+      .maybeSingle()
+      .then(
+        ({ data }) => setPinAt(data?.home_set_at ?? null),
+        () => setPinAt(null),
+      );
+  }, []);
+  return (
+    <>
+      <Card tone="peacock" style={{ gap: space.xs }}>
+        <Body>When your parent taps “मैं कहाँ हूँ?” (Where am I?), their phone says where they are, how far and which way home is, and the landmark below. It offers walking directions home and a call to the first emergency contact.</Body>
+        <Body>You get an alert with the location. It is urgent when they are more than 1 km from home.</Body>
+      </Card>
+      <Card tone={pinAt ? 'leaf' : 'sand'} style={{ gap: space.xs }}>
+        <Label>Home pin</Label>
+        <Body>
+          {pinAt === undefined
+            ? 'Checking…'
+            : pinAt
+              ? `Saved from the parent’s phone on ${new Date(pinAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`
+              : 'Not set yet. At the parent’s home, open the app on their phone, tap the next-call card, and tap “यही मेरा घर है · This is home”.'}
+        </Body>
+      </Card>
+      <Field label="Landmark, finishing “आपका घर …”" value={h.landmark ?? ''} onChangeText={(landmark) => home({ landmark })} placeholder="हनुमान मंदिर के पास" />
+      <Body soft>Saathi says “आपका घर हनुमान मंदिर के पास है”. Hindi words sound best.</Body>
+      <Field label="Address (optional)" value={h.address ?? ''} onChangeText={(address) => home({ address })} placeholder="12, Gandhi Road, Hazratganj" />
+    </>
+  );
+}
+
+/** The daily call times and length. The parent's phone takes the new times the next time it wakes. */
+function Calls({ p, set }: Edit) {
+  const times = p.callTimes;
+  const close = tooClose(times);
+  const clock = (t: string) => `${display(t).clock} ${display(t).en}`;
+  return (
+    <>
+      <Body soft>Saathi rings the parent&apos;s phone at these times, like a phone call. Pick times they are usually free and awake.</Body>
+      {times.map((t, k) => (
+        <Card key={k} style={{ gap: space.xs }}>
+          <TimePicker title={`Call ${k + 1}`} value={t} presets={CALL_PRESETS} onChange={(v) => set({ ...p, callTimes: put(times, k, v) })} />
+          {times.length > 1 ? <ItemActions i={k} count={times.length} onRemove={() => set({ ...p, callTimes: drop(times, k) })} /> : null}
+        </Card>
+      ))}
+      {times.length < MAX_CALLS ? <Button label="+ Add a call" variant="quiet" onPress={() => set({ ...p, callTimes: [...times, times.includes('19:00') ? '16:00' : '19:00'] })} /> : null}
+      {close ? (
+        <Card tone="sand">
+          <Body>{`${clock(close[0])} and ${clock(close[1])} are less than an hour apart. Space the calls out.`}</Body>
+        </Card>
+      ) : null}
+      <Label>Call length</Label>
+      <Chips options={LENGTHS.map((m) => ({ value: String(m), label: `${m} min` }))} value={[String(p.callMinutes)]} onChange={(v) => set({ ...p, callMinutes: Number(v) })} />
+    </>
+  );
+}
+
 const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
+  calls: Calls,
   about: About,
   medicines: Medicines,
   contacts: Contacts,
@@ -227,6 +307,7 @@ const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
   interests: Interests,
   people: People,
   conditions: Conditions,
+  home: Home,
 };
 
 /** One section of the care profile, checked as a whole before it is saved. */

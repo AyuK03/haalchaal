@@ -15,7 +15,15 @@ export type SummaryRow = {
   sleep?: 'good' | 'okay' | 'poor' | null;
   recall?: number | null; // words of 3 recalled in the call's memory game
 };
-export type AlertRow = { rule: string; severity: string; created_at: string; acked_at: string | null; detail?: string | null };
+export type AlertRow = {
+  id?: string;
+  rule: string;
+  severity: string;
+  created_at: string;
+  acked_at: string | null;
+  detail?: string | null;
+  feedback?: 'useful' | 'wrong' | null;
+};
 
 const MOOD: Record<string, string> = { good: 'Good', okay: 'Okay', low: 'Low' };
 
@@ -31,7 +39,30 @@ export const ALERT_TEXT: Record<string, string> = {
   callback_request: 'Asked you to call.',
   help_button: 'Pressed the Help button. Please call now.',
   medicine_missed: 'Missed a medicine reminder.',
+  missed_twice: "Missed two of Saathi's calls in a row. A call from you would help.",
+  low_mood_3: 'Sounded low on three calls in a row. A call or a visit may lift the mood.',
+  no_outing_week: "Hasn't gone out for a week. Perhaps plan a walk or a visit together.",
+  memory_trend: 'Recalled fewer words in the memory game lately. A pattern worth mentioning to the doctor; not a diagnosis.',
+  where_am_i: 'Pressed "Where am I?" and was told the way home. A call would reassure them.',
 };
+
+export type AlertItem = { id: string; text: string; when: string; seen: boolean; feedback: 'useful' | 'wrong' | null; urgent: boolean };
+
+/** The week's alerts for Today, newest first, with how many are not seen yet. */
+export function alertList(alerts: AlertRow[], now: Date): { unseen: number; items: AlertItem[] } {
+  const items = alerts
+    .filter((a) => a.id && now.getTime() - new Date(a.created_at).getTime() < 7 * 86_400_000)
+    .sort((x, y) => y.created_at.localeCompare(x.created_at))
+    .map((a) => ({
+      id: a.id!,
+      text: ALERT_TEXT[a.rule] ?? 'Saathi raised an alert. Please call to check.',
+      when: `${dayLabel(a.created_at, now)} · ${clock(a.created_at)}`,
+      seen: !!a.acked_at,
+      feedback: a.feedback ?? null,
+      urgent: a.severity !== 'info',
+    }));
+  return { unseen: items.filter((i) => !i.seen).length, items };
+}
 
 const HELP_SHOWN_MS = 24 * 3_600_000;
 

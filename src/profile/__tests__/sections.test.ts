@@ -22,6 +22,8 @@ describe('care profile sections', () => {
     expect(sectionSummary('contacts', p)).toBe('Help reaches Mrs Verma → Rohit');
     expect(sectionSummary('conditions', p)).toBe('Diabetes (sugar)');
     expect(sectionSummary('contacts', base)).toContain('only offer 112');
+    expect(sectionSummary('home', base)).toContain('No landmark yet');
+    expect(sectionSummary('home', { ...base, home: { landmark: 'हनुमान मंदिर के पास', address: '12 MG Road' } })).toBe('हनुमान मंदिर के पास, 12 MG Road');
   });
 
   it('keeps the old profile and its compiled form working with the new contacts', () => {
@@ -34,7 +36,10 @@ describe('care profile sections', () => {
       medicines: [{ name: 'Dolo 650', dose: ' ', times: [] }],
       emergencyContacts: [{ name: 'Rohit', relation: 'beta', phone: '+44 (7700) 900-123', email: '' }],
       hometown: ' ',
+      home: { landmark: ' हनुमान मंदिर के पास ', address: ' ' },
     });
+    expect(p.home).toEqual({ landmark: 'हनुमान मंदिर के पास', address: undefined });
+    expect(tidy({ ...base, home: { landmark: '', address: '' } }).home).toBeUndefined();
     expect(p.medicines[0]).toEqual({ name: 'Dolo 650', times: [] });
     expect(p.emergencyContacts[0]).toEqual({ name: 'Rohit', relation: 'beta', phone: '+447700900123' });
     expect(careProfileSchema.safeParse(p).success).toBe(true);

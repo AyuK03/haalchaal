@@ -23,6 +23,8 @@ export type AgentConfig = {
   interests: string[];
   hometown?: string;
   people: CareProfile['people'];
+  /** Play the gentle word-recall game in calls. */
+  memoryGame: boolean;
   /** Names to replace with placeholders before text leaves the phone. */
   privateNames: string[];
 };
@@ -66,6 +68,7 @@ export function compileProfile(input: CareProfileInput): AgentConfig {
     interests: profile.interests,
     hometown: profile.hometown,
     people: profile.people,
+    memoryGame: profile.memoryGame,
     privateNames: [profile.elder.name, ...profile.people.map((p) => p.name)].filter((n) => n.length >= 2),
   };
 }
