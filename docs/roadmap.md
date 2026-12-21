@@ -1,49 +1,52 @@
 # Roadmap: what to test, what is left
 
-Updated 2026-12-21. Build: ring-test-29 (install with the QR in the README).
+Updated 2026-12-22. Build: ring-test-31 (install with the QR in the README). After installing a build from ring-test-30 or later over one from before it, uninstall the old app first (the signing key changed); later builds update normally.
 
-## 1. Test on a real phone before building further
+## 1. Test on a real phone
 
-Parent phone (Android), family app on a second phone or the web:
+Parent phone (Android), family app on a second phone or the web.
 
-1. **Hands-free voice call** – Saathi greets, listens by herself, answers when you stop speaking; a TV or fan does not start a turn; she never hears her own voice; tap the orb to interrupt; "बात ख़त्म करें" ends the call and the family sees a summary. Long-press the title to see seconds per turn.
-2. **Saathi's voice** – always a female voice, and she speaks of herself as a woman.
-3. **Keyboard** – in "Type instead", the message box stays above the keyboard.
-4. **Care profile** – family adds a medicine and an emergency contact; open the app on the parent phone once; the change arrives.
-5. **Medicine reminder** – rings at the set time over the lock screen; "ले ली" logs taken; "बाद में" rings again after 10 minutes; ignored three times = missed, and the family's Today shows it.
-6. **Reminders after a restart** – restart the parent phone; the reminder still rings.
-7. **Help button** – countdown with Cancel; SMS with a map link reaches every contact; the first contact is called; Today shows the red banner; email arrives (after the SMTP secrets are set).
-8. **Missed daily call** – let the call ring out; the family sees "didn't take Saathi's call".
-9. **Daily call setup** – set times, "Ring in 1 minute" works, the checklist shows every permission.
-10. **5-day ring test** – the daily call rings on time on at least 95% of days.
+**First time on the parent's phone**
+1. **Consent** – after pairing, Saathi explains herself aloud; "हाँ, ठीक है" starts the daily calls; "नहीं" keeps them off (medicine reminders still ring). Family settings shows the answer.
 
-One-time setup: SMTP secrets for alert emails and phone permissions (see [field/setup-runbook.md](field/setup-runbook.md)).
+**The call**
+2. **Hands-free voice call** – Saathi greets with the day ("आज सोमवार की सुबह है"), listens by herself, answers when you stop; a TV or fan does not start a turn; tap the orb to interrupt; "बात ख़त्म करें" ends it.
+3. **Faster replies** – long-press the title: "first audio" should be well under the full reply time.
+4. **Memory** – mention a worry (e.g. knee pain), end the call, call again the next day: Saathi asks how it is now.
+5. **Memory game** – a few turns in, Saathi gives 3 words, asks for them later, gives one hint if needed, never says "wrong". The family's Trends shows the score.
+6. **Medicines in the call** – leave a reminder unanswered; in the next call Saathi asks once about that medicine only.
+7. **Family note** – send a voice note and a written one from the family app; the next call opens with them; the home screen can replay the latest. A note that mentions OTP or stopping a medicine is followed by the "check with the family" line.
+8. **Voice and keyboard** – always a female voice speaking as a woman; in "Type instead" the box stays above the keyboard.
 
-## 2. Left to build
-
-**Conversation**
-- Memory between calls ("कल घुटने में दर्द था, अब कैसा है?")
-- Saathi asks only about doses not confirmed on the reminder
-- Family voice notes played at the start of the next call
-- Faster replies: speak the first sentence while the rest is written
+**Parent home**
+9. **"मैं कहाँ हूँ?"** – at home: "आप अपने घर पर ही हैं". Away from home: place name, distance and direction home, the landmark; "घर का रास्ता" opens walking directions; the family gets an alert with the map link (urgent beyond 1 km). Save "This is home" first on the daily-call setup screen.
+10. **Help button** – countdown with Cancel; SMS with a map link to every contact; the first contact is called; red banner on Today; email (after SMTP secrets).
+11. **Medicine reminder** – rings over the lock screen; "ले ली", "बाद में" (10 minutes), ignored three times = missed; still rings after a restart.
 
 **Family app**
-- Push notifications for alerts (no need to open the app)
-- Invite more family members, with roles and a safety contact
-- "Seen" and "useful / wrong" on alerts
-- Family sets the daily call times remotely
-- Trend alerts: 2 missed calls in a row, 3 low-mood days, no outings in a week
-- Installable, polished web app for iPhone users
+12. **Trends** – Week / Month / 3 months; the report shares (phone) or prints (web). Visitors who are not signed in see a 3-month sample family.
+13. **Alerts** – "Seen", "Useful", "Wrong" on Today; push alerts after "Turn on alerts" (needs the Firebase setup).
+14. **Call times from the family** – change them in Care profile → Daily calls; the parent's phone takes them the next time it opens.
+15. **Invites** – Family settings → make a code → a second person joins with it; roles show; a safety contact does not see daily summaries.
+16. **Download and delete** – download the data file; delete-my-account on a test account.
+17. **Update notice** – an older build shows "a new version is available" once a newer release exists.
 
 **Reliability**
-- Server backup ring for phones that kill alarms
-- Per-family daily AI budget and a second free provider
-- Move the database to Mumbai
-- An "update available" notice (release signing with our own key is done)
+18. **Missed daily call** – the family sees "didn't take Saathi's call"; two in a row raise an alert.
+19. **5-day ring test** – the daily call rings on time on at least 95% of days.
 
-**Trust and launch**
-- Spoken consent for the parent, privacy policy, delete-my-data
-- Crisis and medical scripts reviewed by a mental-health professional
-- Elder usability test (3–5 elders), then a 3-family, 2-week pilot
+One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secrets for alert emails; the free Firebase project and VAPID keys for push and the backup ring; phone permissions.
+
+## 2. Left to do
+
+**Needs the owner**
+- Free Firebase project and VAPID keys (push alerts, backup ring).
+- Move the database to Mumbai before the pilot (a new project in the Mumbai region, then point the app and CI at it).
+- Fill in the grievance contact in the privacy policy (src/trust/privacy.ts).
+
+**Needs other people** (packs are ready)
+- Crisis and medical scripts reviewed by a mental-health professional: [field/script-review.md](field/script-review.md).
+- Elder usability test with 3–5 elders: [field/usability-test.md](field/usability-test.md).
+- 3-family, 2-week pilot: [field/pilot-plan.md](field/pilot-plan.md).
 
 **Then:** UI polish, animations on the parent and family screens, responsive layouts.

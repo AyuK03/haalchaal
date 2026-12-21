@@ -132,18 +132,23 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Safety core: lexicons, risk router, fixed scripts, output checks, eval gate | ✅ done |
 | Conversation engine: versioned prompt, strict output schema, model risk tag, repair-then-fallback loop, feminine-voice and Devanagari checks | ✅ done |
 | Model safety eval (60 real-model cases): every crisis caught, no false alarms | ✅ done |
-| Supabase backend: schema, Row Level Security (52 pgTAP tests), pairing, usage caps, CI deploy | ✅ live |
-| Family sign-in (email code), phone pairing by code, sync outbox, real data on Today and Call coach | ✅ live |
-| End-of-call summary for the family, written from the whole conversation | ✅ built |
-| Daily ring: native Android module (exact alarm, full-screen call, reboot-safe) | ✅ built, 5-day test pending |
-| Hands-free voice call: automatic turn-taking, orb, captions, End, Type instead | ✅ built, phone test pending |
-| Family care profile editor | ✅ built, phone test pending |
-| Medicine reminders set by the family, ringing on the parent's phone (taken / later / missed) | ✅ built, phone test pending |
-| Help button: SMS with location, call to the first contact, alert and email to the family, 112 | ✅ built, phone test pending |
-| Memory between calls, family voice notes, push alerts to the family, family invites | ⏳ next |
-| Field pilot with 3 families for 2 weeks | planned |
+| Supabase backend: schema, Row Level Security (pgTAP-tested), pairing, usage caps, CI deploy | ✅ live |
+| Family sign-in, phone pairing, sync outbox, Today, Call coach, end-of-call summary | ✅ live |
+| **Trends** for a week, month or 3 months: mood, sleep, minutes, outings, people, medicines, memory game; a report for the doctor | ✅ built |
+| Trend alerts (2 missed calls, 3 low moods, a week indoors, a memory-game drop) and "seen / useful / wrong" on alerts | ✅ live |
+| **Memory between calls**, follow-ups on yesterday's worries, medicines asked about only when not confirmed | ✅ built |
+| **Gentle 3-word memory game** in the call (never "wrong"; the score becomes a trend) | ✅ built |
+| **Family voice notes** played at the start of the call (written out and checked for money or medicine instructions) | ✅ built |
+| **"मैं कहाँ हूँ?"**: where they are, how far and which way home, the way home, a call to family; the family is told | ✅ built, phone test pending |
+| Minimal parent home: talk to Saathi, Where am I, Help | ✅ built |
+| Faster replies: the first safe sentence is spoken while the rest arrives | ✅ built, phone test pending |
+| Daily AI allowance per parent, and an optional second free AI provider | ✅ live |
+| Daily ring, hands-free voice call, medicine reminders, Help button (SMS, call, email) | ✅ built, phone test pending |
+| Push alerts (Android and web), backup ring from the server, family-set call times, update notice, installable web app | ✅ built; push needs a free Firebase project |
+| Spoken consent, privacy policy, download and delete, family invites with roles and a safety contact | ✅ built |
+| Script review, elder usability test, 3-family pilot | 📋 packs ready ([docs/field](docs/field)) |
 
-What still needs testing and building, step by step: [docs/roadmap.md](docs/roadmap.md).
+What still needs testing and doing, step by step: [docs/roadmap.md](docs/roadmap.md). Privacy: [docs/privacy.md](docs/privacy.md).
 
 ## Getting started
 
