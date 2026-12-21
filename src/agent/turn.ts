@@ -33,13 +33,18 @@ export type TurnResult = {
   alerts: AlertSpec[];
   actions: Action[];
   tools: ToolCall[];
-  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string } | { kind: 'not_devanagari' } | { kind: 'masculine_self' })[];
+  /** Memory ids the model's reply drew on (checked against the call's MEMORIES). */
+  cited?: string[];
+  violations: (Violation | { kind: 'bad_json'; error: string } | { kind: 'tool_rejected'; tool: string } | { kind: 'model_error'; error: string } | { kind: 'not_devanagari' } | { kind: 'masculine_self' } | { kind: 'harsh' })[];
   modelCalls: number;
   endCall: boolean;
   promptVersion: string;
 };
 
 export const MAX_MODEL_CALLS = 2;
+
+/** Said when the day's AI budget runs out (code 'ai_budget' from the server). */
+export const BUDGET_GOODBYE = 'आज बहुत अच्छी बातें हुईं, कल फिर बात करेंगे।';
 
 /** Model risk tags that must get a fixed script, as if the rules had matched. */
 const RISK_SIGNAL: Partial<Record<ModelOutput['risk'], SignalKind>> = {
@@ -105,6 +110,11 @@ export async function runTurn(
     try {
       raw = await llm(messages);
     } catch (e) {
+      // The family's daily AI budget is used up: Saathi ends the call warmly, never with an error.
+      if ((e as { code?: unknown } | null)?.code === 'ai_budget') {
+        call.history.push({ role: 'assistant', content: BUDGET_GOODBYE });
+        return { ...base, reply: BUDGET_GOODBYE, source: 'fallback', tools: [], violations, modelCalls, endCall: true };
+      }
       violations.push({ kind: 'model_error', error: e instanceof Error ? e.message : String(e) });
       break;
     }
@@ -145,13 +155,14 @@ export async function runTurn(
     }
 
     const reply = redactor.restore(out.reply);
-    const found = checkOutput(reply, {
+    const found: TurnResult['violations'] = checkOutput(reply, {
       allowedHealthTerms: config.allowedHealthTerms,
       parentTerms: call.parentTerms,
       profileDoses: config.medicines.map((m) => m.dose ?? '').filter(Boolean),
       citedMemoryIds: out.cited_memory_ids,
       knownMemoryIds,
     });
+    if (ctx.gentle && harsh(reply)) found.push({ kind: 'harsh' }); // the word game: never "galat"
     // Speech quality, not safety: a Hindi voice reads Roman letters with a foreign accent.
     // Ask for one rewrite; if that is Roman too, still use it rather than the fallback.
     if (found.length === 0 && modelCalls < MAX_MODEL_CALLS && mostlyRoman(reply)) {
@@ -174,14 +185,14 @@ export async function runTurn(
         return ok;
       });
       call.history.push({ role: 'assistant', content: reply });
-      return { ...base, reply, source: 'model', tools, violations, modelCalls, endCall: out.end_call };
+      return { ...base, reply, source: 'model', tools, cited: out.cited_memory_ids, violations, modelCalls, endCall: out.end_call };
     }
 
     violations.push(...found);
     messages.push({ role: 'assistant', content: raw.slice(0, 600) });
     messages.push({
       role: 'user',
-      content: `SYSTEM: Your reply broke these rules: ${[...new Set(found.map((v) => v.kind))].join(', ')}. Write a different, simple reply about their day that follows every rule. Return only the JSON object.`,
+      content: `SYSTEM: Your reply broke these rules: ${[...new Set(found.map((v) => v.kind))].join(', ')}. Write a different, simple reply about their day that follows every rule.${found.some((v) => v.kind === 'harsh') ? ' Praise their effort warmly; never say galat or wrong.' : ''} Return only the JSON object.`,
     });
   }
 
@@ -206,5 +217,10 @@ const MASCULINE = [
 
 /** True when the reply speaks of Saathi herself in masculine forms. */
 export const masculineSelf = (text: string) => MASCULINE.some((re) => re.test(text));
+
+const HARSH = /(ग़लत|गलत|\bgalat|\bghalat|\bwrong|\bincorrect|नहीं,\s*(ये|यह) (नहीं|सही नहीं)|सही नहीं)/i;
+
+/** Words that make a memory slip feel like failing a test. */
+export const harsh = (text: string) => HARSH.test(text);
 
 const asModelOutput = (reply: string) => JSON.stringify({ risk: 'none', reply, cited_memory_ids: [], tools: [], end_call: false });

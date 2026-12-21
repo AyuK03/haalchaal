@@ -76,6 +76,7 @@ export function Button({
   icon,
   hint,
   style,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
@@ -84,14 +85,18 @@ export function Button({
   icon?: ReactNode;
   hint?: string;
   style?: ViewStyle;
+  disabled?: boolean;
 }) {
   const d = density[mode];
-  const v = variantStyle[variant];
+  // Disabled: sand and soft ink (a pair the contrast test covers), never faded.
+  const v = disabled ? { bg: palette.sand, fg: palette.inkSoft, border: palette.sandDeep } : variantStyle[variant];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={() => {
         if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
         onPress();

@@ -106,6 +106,9 @@ class RingModule : Module() {
     Function("pushAvailable") { Push.available(context) }
     AsyncFunction("getPushToken") { promise: Promise -> Push.token(context, promise) }
 
+    /** Where am I?: the street, area and city for a location; null offline. */
+    AsyncFunction("describePlace") { lat: Double, lng: Double, promise: Promise -> PlaceNamer.describe(context, lat, lng, promise) }
+
     Function("getStatus") {
       val power = context.getSystemService(PowerManager::class.java)
       mapOf(

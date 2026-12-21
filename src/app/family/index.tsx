@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { ClipboardList, MessageCircle, PhoneCall } from 'lucide-react-native';
+import { Bell, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { dayLabel } from '@/family/fromRows';
-import type { CareNow } from '@/family/load';
+import { alertList, dayLabel, type AlertRow } from '@/family/fromRows';
+import { markAlert, type CareNow } from '@/family/load';
 import { useFamily } from '@/family/useFamily';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
@@ -43,6 +43,50 @@ function MedicineCard({ medicines, now }: { medicines: CareNow['medicines']; now
       {medicines.waiting.map((m) => (
         <Body key={m.time} soft>{`Reminded, not taken yet · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Body>
       ))}
+    </Card>
+  );
+}
+
+/**
+ * The week's alerts: "Seen", and "Useful" / "Wrong" so false alarms teach the system.
+ * Marks are shown at once; on the sample family they stay on this screen.
+ */
+function AlertsCard({ alerts, now, sample }: { alerts: AlertRow[]; now: Date; sample: boolean }) {
+  const [marks, setMarks] = useState<Record<string, { seen: boolean; feedback: 'useful' | 'wrong' | null }>>({});
+  const [failed, setFailed] = useState(false);
+  const list = alertList(alerts, now);
+  if (!list.items.length) return null;
+  const items = list.items.map((i) => ({ ...i, ...marks[i.id] }));
+  const unseen = items.filter((i) => !i.seen).length;
+  const mark = (id: string, feedback?: 'useful' | 'wrong') => {
+    const before = marks[id];
+    const current = items.find((i) => i.id === id);
+    setMarks((m) => ({ ...m, [id]: { seen: true, feedback: feedback ?? current?.feedback ?? null } }));
+    setFailed(false);
+    if (sample) return;
+    markAlert(id, feedback).catch(() => {
+      setMarks((m) => ({ ...m, [id]: before ?? { seen: current?.seen ?? false, feedback: current?.feedback ?? null } }));
+      setFailed(true);
+    });
+  };
+  return (
+    <Card style={{ gap: space.sm }}>
+      <View style={styles.alertHead}>
+        <Bell color={palette.terracotta} size={18} />
+        <Label style={{ color: palette.terracotta }}>{unseen ? `Alerts this week · ${unseen} new` : 'Alerts this week'}</Label>
+      </View>
+      {items.map((a) => (
+        <View key={a.id} style={styles.alert}>
+          <Text style={[styles.alertText, a.seen ? { color: palette.inkSoft } : a.urgent && { color: palette.danger }]}>{a.text}</Text>
+          <Text style={styles.alertWhen}>{a.when}{a.seen ? ' · seen' : ''}{a.feedback ? ` · marked ${a.feedback}` : ''}</Text>
+          <View style={styles.alertActions}>
+            {a.seen ? null : <Button label="Seen" variant="quiet" onPress={() => mark(a.id)} />}
+            <Button label={a.feedback === 'useful' ? 'Useful ✓' : 'Useful'} variant="quiet" hint="This alert was right to raise" onPress={() => mark(a.id, 'useful')} />
+            <Button label={a.feedback === 'wrong' ? 'Wrong ✓' : 'Wrong'} variant="quiet" hint="A false alarm; helps Saathi raise fewer of these" onPress={() => mark(a.id, 'wrong')} />
+          </View>
+        </View>
+      ))}
+      {failed ? <Body soft>Could not save that. Check the connection and try again.</Body> : null}
     </Card>
   );
 }
@@ -88,6 +132,7 @@ export default function Today() {
           </Body>
         </Card>
         {state.kind === 'empty' ? <MedicineCard medicines={state.medicines} now={now} /> : null}
+        {state.kind === 'empty' ? <AlertsCard alerts={state.alerts} now={now} sample={false} /> : null}
         {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : profileButton}
         {state.kind === 'empty' ? pairButton : null}
       </Screen>
@@ -141,6 +186,8 @@ export default function Today() {
 
       {sample ? null : <MedicineCard medicines={state.medicines} now={now} />}
 
+      <AlertsCard alerts={state.alerts} now={now} sample={sample} />
+
       {day.worthKnowing.length ? (
         <Card tone="sand" style={{ gap: space.sm }}>
           <Label>Worth knowing</Label>
@@ -160,6 +207,22 @@ export default function Today() {
         hint="Opens your call coach"
         onPress={() => router.push('/family/coach')}
       />
+      {sample ? null : (
+        <Button
+          label={`Send ${day.addressAs} a note`}
+          variant="quiet"
+          icon={<Mic color={palette.ink} size={20} />}
+          hint="A voice or written note Saathi plays at the start of the next call"
+          onPress={() => router.push('/family/notes')}
+        />
+      )}
+      <Button
+        label="Trends: weeks and months"
+        variant="quiet"
+        icon={<LineChart color={palette.ink} size={20} />}
+        hint="Mood, sleep, outings, medicines and the memory game over time, and a report for the doctor"
+        onPress={() => router.push('/family/trends')}
+      />
       {sample ? null : profileButton}
       {pairButton}
     </Screen>
@@ -167,6 +230,11 @@ export default function Today() {
 }
 
 const styles = StyleSheet.create({
+  alertHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  alert: { gap: 2, paddingTop: space.xs, borderTopWidth: 1, borderTopColor: palette.sandDeep },
+  alertText: { fontFamily: fonts.semibold, fontSize: F.body, color: palette.ink },
+  alertWhen: { fontFamily: fonts.medium, fontSize: F.caption, color: palette.inkSoft },
+  alertActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
   headerText: { flex: 1 },
   who: { fontFamily: fonts.medium, fontSize: F.body, color: palette.inkSoft },

@@ -11,6 +11,7 @@ import { display, label } from '@/ui/time';
 import { playSound } from '@/ui/sounds';
 import { TimePicker } from '@/ui/TimePicker';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
+import { HomePinStep } from '@/whereami/HomePin';
 
 const DEFAULT_TIMES = ['10:30', '19:00'];
 const TEST_SECONDS = 60;
@@ -167,6 +168,9 @@ export default function DailyCall() {
           {testAt ? <Body soft>Did it ring? If not, check the settings above that are not green.</Body> : null}
         </>
       )}
+
+      <Label>4 · घर · Home</Label>
+      <HomePinStep />
 
       <Button label="5-day reliability test (for testing)" variant="quiet" onPress={() => router.push('/ring-test')} />
       <Button label="वापस · Back" variant="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace('/parent'))} />

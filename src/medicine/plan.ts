@@ -28,7 +28,8 @@ export const spokenReminder = (lines: string[]) =>
 
 // Family side: one row per thing the parent did with a reminder.
 
-export type MedicineOutcome = 'taken' | 'later' | 'missed';
+/** taken_in_call: the parent said so in a call with Saathi (no tap on the reminder). */
+export type MedicineOutcome = 'taken' | 'later' | 'missed' | 'taken_in_call';
 export type MedicineLogRow = { slot: string; medicines: string[]; outcome: MedicineOutcome };
 
 export type MedicineDay = {
@@ -57,7 +58,7 @@ export function medicineDay(rows: MedicineLogRow[]): MedicineDay | null {
     const n = Math.max(1, s.medicines.length);
     const item = { time: slot.slice(11, 16), medicines: s.medicines };
     day.total += n;
-    if (s.outcomes.has('taken')) day.taken += n;
+    if (s.outcomes.has('taken') || s.outcomes.has('taken_in_call')) day.taken += n;
     else if (s.outcomes.has('missed')) day.missed.push(item);
     else day.waiting.push(item);
   }

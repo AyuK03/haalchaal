@@ -4,9 +4,11 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { MapPin, MessageCircle } from 'lucide-react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
 import { HelpButton } from '@/help/HelpButton';
+import { NoteCard } from '@/notes/NoteCard';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { speakHindi } from '@/voice/hindi';
@@ -94,22 +96,40 @@ export default function ParentHome() {
           </Body>
         </View>
 
+        <Button
+          mode="parent"
+          variant="primary"
+          label="साथी से बात करें"
+          hint="Talk to Saathi now"
+          icon={<MessageCircle color={palette.white} size={30} />}
+          onPress={talk}
+          style={{ minHeight: 96 }}
+        />
+        <Button
+          mode="parent"
+          variant="secondary"
+          label="मैं कहाँ हूँ?"
+          hint="Where am I? Says where you are and the way home"
+          icon={<MapPin color={palette.white} size={30} />}
+          onPress={() => {
+            if (playing) stopNote();
+            router.push('/where');
+          }}
+          style={{ minHeight: 96 }}
+        />
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`अगला कॉल ${nextText}`}
           accessibilityHint="Opens the daily call times"
           onPress={() => router.push('/daily-call')}
+          style={styles.nextRow}
         >
-          <Card tone="sand" style={{ gap: space.xs }}>
-            <Text style={styles.nextLabel}>अगला कॉल · समय बदलें ›</Text>
-            <Text style={styles.nextTime}>{nextText}</Text>
-          </Card>
+          <Text style={styles.nextLine}>{`अगला कॉल: ${nextText} ›`}</Text>
         </Pressable>
 
-        <Button mode="parent" variant="primary" label="अभी बात करें" hint="Talk to Saathi now" onPress={talk} style={{ minHeight: 88 }} />
-
-        {/* shortcut: a sample message until family notes sync; hidden on a real, paired phone */}
-        {paired ? null : (
+        {/* A paired phone shows the family's latest note; an unpaired one, a sample */}
+        {paired ? <NoteCard onPlay={stopNote} /> : (
           <Card style={styles.note}>
           <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
             <Text style={styles.avatarText}>र</Text>
@@ -143,8 +163,8 @@ export default function ParentHome() {
 }
 
 const styles = StyleSheet.create({
-  nextLabel: { fontFamily: fonts.semibold, fontSize: P.body, lineHeight: P.body * 1.3, color: palette.ink },
-  nextTime: { fontFamily: fonts.extrabold, fontSize: P.display, lineHeight: P.display * 1.25, color: palette.ink },
+  nextRow: { minHeight: P.touch, justifyContent: 'center' },
+  nextLine: { fontFamily: fonts.semibold, fontSize: P.body, lineHeight: P.body * 1.3, color: palette.inkSoft },
   note: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: palette.terracottaSoft, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 40, color: palette.ink },
