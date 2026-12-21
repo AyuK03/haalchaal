@@ -1,20 +1,31 @@
 // POST /functions/v1/stt: one spoken turn (audio file) -> Hindi text.
-// Whisper on the provider, key kept here; sign-in and a daily cap checked by
-// the database; the audio is passed through and never stored or logged.
-import { corsHeaders, projectKey, restHeaders } from '../_shared/validate.ts';
+// Whisper on the provider (then the optional second endpoint), keys kept here;
+// sign-in, a daily cap and the parent's budget checked by the database; the
+// audio is passed through and never stored or logged.
+import { checkUsage, sttProviders, type Provider } from '../_shared/ai.ts';
+import { corsHeaders, projectKey } from '../_shared/validate.ts';
 
-const PROVIDER_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
-const MODEL = Deno.env.get('STT_MODEL') ?? 'whisper-large-v3-turbo';
 const MAX_BYTES = 4 * 1024 * 1024; // about two minutes of speech: one turn is far shorter
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
+/** One transcription request; null when it times out. */
+function transcribe(p: Provider, file: File) {
+  const out = new FormData();
+  out.append('file', file, file.name || 'speech.m4a');
+  out.append('model', p.model);
+  out.append('language', 'hi'); // Hindi and Hinglish; the safety lexicon reads both scripts
+  out.append('response_format', 'json');
+  out.append('temperature', '0');
+  return fetch(p.url, { method: 'POST', headers: { authorization: `Bearer ${p.key}` }, body: out, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+}
+
 async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
-  const providerKey = Deno.env.get('GROQ_API_KEY');
+  const providers = sttProviders((n) => Deno.env.get(n));
   const url = Deno.env.get('SUPABASE_URL');
   const key = projectKey((n) => Deno.env.get(n));
-  if (!providerKey || !url || !key) return json({ error: 'not_configured' }, 503);
+  if (!providers.length || !url || !key) return json({ error: 'not_configured' }, 503);
 
   const userToken = req.headers.get('authorization');
   if (!userToken?.startsWith('Bearer ')) return json({ error: 'sign_in' }, 401);
@@ -30,27 +41,15 @@ async function handle(req: Request): Promise<Response> {
   }
   if (file.size === 0 || file.size > MAX_BYTES) return json({ error: 'audio_size' }, 413);
 
-  const usage = await fetch(`${url}/rest/v1/rpc/bump_usage`, {
-    method: 'POST',
-    headers: restHeaders(key, userToken),
-    body: JSON.stringify({ kind: 'stt' }),
-  });
-  if (usage.status === 401 || usage.status === 403) return json({ error: 'sign_in' }, 401);
-  if (!usage.ok) return json({ error: 'usage_check' }, 502);
-  if ((await usage.json()) !== true) return json({ error: 'daily_limit' }, 429);
+  const refused = await checkUsage(url, key, userToken, 'stt').catch(() => ({ error: 'usage_check', status: 502 }));
+  if (refused) return json({ error: refused.error }, refused.status);
 
-  const out = new FormData();
-  out.append('file', file, file.name || 'speech.m4a');
-  out.append('model', MODEL);
-  out.append('language', 'hi'); // Hindi and Hinglish; the safety lexicon reads both scripts
-  out.append('response_format', 'json');
-  out.append('temperature', '0');
-  const res = await fetch(PROVIDER_URL, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${providerKey}` },
-    body: out,
-    signal: AbortSignal.timeout(20_000),
-  }).catch(() => null);
+  let res: Response | null = null;
+  for (const p of providers) {
+    res = await transcribe(p, file);
+    if (res?.ok) break;
+    console.warn(`provider ${p.name} ${p.model} failed: ${res?.status ?? 'timeout'}`);
+  }
   if (!res) return json({ error: 'provider_timeout' }, 504);
   if (!res.ok) return json({ error: 'provider', status: res.status }, res.status === 429 ? 429 : 502);
   const data = (await res.json()) as { text?: string };

@@ -43,6 +43,7 @@ export const ALERT_TEXT: Record<string, string> = {
   low_mood_3: 'Sounded low on three calls in a row. A call or a visit may lift the mood.',
   no_outing_week: "Hasn't gone out for a week. Perhaps plan a walk or a visit together.",
   memory_trend: 'Recalled fewer words in the memory game lately. A pattern worth mentioning to the doctor; not a diagnosis.',
+  where_am_i: 'Pressed "Where am I?" and was told the way home. A call would reassure them.',
 };
 
 export type AlertItem = { id: string; text: string; when: string; seen: boolean; feedback: 'useful' | 'wrong' | null; urgent: boolean };

@@ -56,6 +56,13 @@ export const careProfileSchema = z.object({
   people: z.array(personSchema).max(15).default([]),
   // Who the Help button reaches, in order: the first one is called straight away.
   emergencyContacts: z.array(contactSchema).max(5).default([]),
+  // "Where am I?": how the family describes home. The precise pin is saved from the parent's phone.
+  home: z
+    .object({
+      landmark: z.string().trim().max(80).optional(), // finishes "आपका घर …": "हनुमान मंदिर के पास"
+      address: z.string().trim().max(160).optional(),
+    })
+    .optional(),
 });
 
 export type CareProfile = z.infer<typeof careProfileSchema>;
