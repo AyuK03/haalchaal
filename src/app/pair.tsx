@@ -39,13 +39,9 @@ export default function PairPhone() {
         <Card tone="leaf">
           <Body mode="parent">यह फ़ोन अब आपके परिवार से जुड़ गया है।</Body>
         </Card>
-        {Platform.OS === 'android' ? (
-          <>
-            <Body soft>अब फ़ोन की सेटिंग जाँच लें, ताकि साथी का रोज़ का फ़ोन समय पर बजे। (Phone setup: needed once.)</Body>
-            <Button mode="parent" label="सेटिंग जाँचें" onPress={() => router.replace('/daily-call')} />
-          </>
-        ) : null}
-        <Button mode="parent" variant={Platform.OS === 'android' ? 'quiet' : 'primary'} label="होम पर जाएँ" onPress={() => router.replace('/parent')} />
+        {/* Consent first; after a yes it leads on to the phone setup (Android) or home. */}
+        <Body mode="parent" soft>पहले साथी अपने बारे में बताएगी, फिर आप हाँ या ना कहें।</Body>
+        <Button mode="parent" label="आगे" hint="Saathi explains herself and asks for your consent" onPress={() => router.replace('/consent')} />
       </Screen>
     );
   }

@@ -53,6 +53,7 @@ export const textPairs: {
   { fg: 'white', bg: 'peacock', size: 'large', mode: 'parent' },
   { fg: 'white', bg: 'leaf', size: 'large', mode: 'parent' },
   { fg: 'white', bg: 'danger', size: 'large', mode: 'parent' },
+  { fg: 'white', bg: 'ink', size: 'large', mode: 'parent' }, // dark buttons: End call, turn Saathi off
   { fg: 'terracotta', bg: 'paper', size: 'large', mode: 'parent' },
   { fg: 'peacock', bg: 'paper', size: 'large', mode: 'parent' },
   { fg: 'danger', bg: 'dangerSoft', size: 'large', mode: 'parent' },
