@@ -234,7 +234,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000d", "role": "authenticated"}';
 with u as (update public.family_members set role = 'admin' where user_id = '00000000-0000-0000-0000-00000000000d' returning 1)
-select is(count(*)::int, 0, 'a safety contact cannot make themselves admin');
+select is(count(*)::int, 0, 'a safety contact cannot make themselves admin') from u;
 
 -- Delete my account (the database half)
 reset role;
