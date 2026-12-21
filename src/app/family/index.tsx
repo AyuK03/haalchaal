@@ -5,6 +5,8 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { alertList, dayLabel, type AlertRow } from '@/family/fromRows';
 import { markAlert, type CareNow } from '@/family/load';
+import { TurnOnAlertsCard } from '@/push/AlertsCard';
+import { UpdateBanner } from '@/update/UpdateBanner';
 import { useFamily } from '@/family/useFamily';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
@@ -148,6 +150,8 @@ export default function Today() {
     <Screen>
       {header(sample ? `${day.addressAs} · ${day.city}` : day.addressAs)}
       {sample ? null : <HelpBanner help={state.help} addressAs={day.addressAs} />}
+      <UpdateBanner />
+      {sample ? null : <TurnOnAlertsCard addressAs={day.addressAs} />}
 
       {sample ? (
         <Card tone="peacock" style={{ gap: space.xs }}>

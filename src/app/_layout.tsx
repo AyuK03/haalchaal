@@ -15,6 +15,8 @@ import { AppState } from 'react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
 import { refreshCare, watchCare } from '@/medicine/sync';
+import { reportDevice } from '@/push/device';
+import { registerPush } from '@/push/family';
 import { recordMedicineOutcomes, recordRingOutcomes } from '@/sync/device';
 import { Intro } from '@/ui/Intro';
 import { palette } from '@/ui/tokens';
@@ -56,7 +58,9 @@ export default function RootLayout() {
     const wake = () => {
       void recordRingOutcomes();
       void recordMedicineOutcomes();
-      void refreshCare();
+      // Family-set call times first, then the server learns what is armed (for the backup ring).
+      void refreshCare().then(() => reportDevice());
+      void registerPush();
     };
     wake();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && wake());

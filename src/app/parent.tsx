@@ -9,6 +9,7 @@ import { MapPin, MessageCircle } from 'lucide-react-native';
 import { Ring } from '../../modules/haalchaal-ring';
 import { HelpButton } from '@/help/HelpButton';
 import { NoteCard } from '@/notes/NoteCard';
+import { UpdateBanner } from '@/update/UpdateBanner';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { speakHindi } from '@/voice/hindi';
@@ -155,6 +156,7 @@ export default function ParentHome() {
           </Card>
         )}
 
+        <UpdateBanner mode="parent" />
         <View style={{ flex: 1 }} />
         <HelpButton onStart={stopNote} />
       </Screen>

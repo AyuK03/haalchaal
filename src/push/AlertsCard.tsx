@@ -17,7 +17,7 @@ const LATER_MS = 7 * 86_400_000;
  * browser with one tap (the permission is asked only then). On an iPhone, first the
  * steps to add HaalChaal to the Home Screen, since iOS sends web alerts only there.
  */
-export function AlertsCard({ addressAs }: { addressAs: string }) {
+export function TurnOnAlertsCard({ addressAs }: { addressAs: string }) {
   const [state, setState] = useState<AlertsState | null>(null);
   const [justOn, setJustOn] = useState(false);
 

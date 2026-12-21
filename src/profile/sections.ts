@@ -7,6 +7,7 @@ import type { CareProfile } from './schema';
 
 export const SECTIONS = {
   about: 'About',
+  calls: 'Daily calls',
   medicines: 'Medicines',
   contacts: 'Emergency contacts',
   routines: 'Routines',
@@ -27,6 +28,10 @@ export function sectionSummary(section: Section, p: CareProfile): string {
   switch (section) {
     case 'about':
       return `${p.elder.name}, called “${p.elder.addressAs}” · ${LANGUAGE[p.elder.language]} · ${HEARING[p.elder.hearing]}`;
+    case 'calls': {
+      const times = [...p.callTimes].sort().map((t) => `${display(t).clock} ${display(t).en}`);
+      return `Saathi calls at ${times.join(', ')} · about ${p.callMinutes} min${p.memoryGame ? ' · with the word game' : ''}`;
+    }
     case 'medicines': {
       if (!p.medicines.length) return 'None. Add medicines and their times to have reminders ring on the parent’s phone.';
       const times = [...new Set(p.medicines.flatMap((m) => m.times))].sort().map((t) => `${display(t).clock} ${display(t).en}`);

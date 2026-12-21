@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { tooClose } from '../ring/schedule';
 import { conditionIds } from './health-terms';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour HH:MM');
@@ -45,7 +46,12 @@ export const careProfileSchema = z.object({
     gender: z.enum(['female', 'male', 'unspecified']).default('unspecified'),
     hearing: z.enum(['normal', 'reduced', 'low']).default('normal'),
   }),
-  callTimes: z.array(time).min(1).max(3).default(['10:30']),
+  callTimes: z
+    .array(time)
+    .min(1)
+    .max(3)
+    .refine((t) => !tooClose(t), 'Keep the calls at least an hour apart')
+    .default(['10:30']),
   callMinutes: z.number().int().min(3).max(15).default(5),
   conditions: z.array(z.enum(conditionIds)).default([]),
   medicines: z.array(medicineSchema).max(15).default([]),

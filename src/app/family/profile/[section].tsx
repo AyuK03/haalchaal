@@ -9,11 +9,15 @@ import type { CareProfile } from '@/profile/schema';
 import { isSection, SECTIONS, type Section } from '@/profile/sections';
 import { BackLink, Body, Button, Card, Chips, Field, Label, Screen, Title } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
+import { MAX_CALLS, tooClose } from '@/ring/schedule';
 import { TimePicker } from '@/ui/TimePicker';
+import { display } from '@/ui/time';
 import { fonts, palette, space } from '@/ui/tokens';
 
 type Edit = { p: CareProfile; set: (p: CareProfile) => void };
 
+const CALL_PRESETS = ['09:00', '10:30', '12:00', '16:00', '18:00', '19:30'];
+const LENGTHS = [3, 5, 8, 10, 15];
 const MEDICINE_PRESETS = ['08:00', '09:00', '13:00', '14:00', '20:00', '21:00'];
 const MAX = { medicines: 15, contacts: 5, routines: 8, interests: 10, people: 15, times: 6 };
 
@@ -268,7 +272,34 @@ function Home({ p, set }: Edit) {
   );
 }
 
+/** The daily call times and length. The parent's phone takes the new times the next time it wakes. */
+function Calls({ p, set }: Edit) {
+  const times = p.callTimes;
+  const close = tooClose(times);
+  const clock = (t: string) => `${display(t).clock} ${display(t).en}`;
+  return (
+    <>
+      <Body soft>Saathi rings the parent&apos;s phone at these times, like a phone call. Pick times they are usually free and awake.</Body>
+      {times.map((t, k) => (
+        <Card key={k} style={{ gap: space.xs }}>
+          <TimePicker title={`Call ${k + 1}`} value={t} presets={CALL_PRESETS} onChange={(v) => set({ ...p, callTimes: put(times, k, v) })} />
+          {times.length > 1 ? <ItemActions i={k} count={times.length} onRemove={() => set({ ...p, callTimes: drop(times, k) })} /> : null}
+        </Card>
+      ))}
+      {times.length < MAX_CALLS ? <Button label="+ Add a call" variant="quiet" onPress={() => set({ ...p, callTimes: [...times, times.includes('19:00') ? '16:00' : '19:00'] })} /> : null}
+      {close ? (
+        <Card tone="sand">
+          <Body>{`${clock(close[0])} and ${clock(close[1])} are less than an hour apart. Space the calls out.`}</Body>
+        </Card>
+      ) : null}
+      <Label>Call length</Label>
+      <Chips options={LENGTHS.map((m) => ({ value: String(m), label: `${m} min` }))} value={[String(p.callMinutes)]} onChange={(v) => set({ ...p, callMinutes: Number(v) })} />
+    </>
+  );
+}
+
 const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
+  calls: Calls,
   about: About,
   medicines: Medicines,
   contacts: Contacts,
