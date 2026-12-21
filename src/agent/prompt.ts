@@ -5,7 +5,7 @@ import type { AgentConfig } from '../profile/compile';
 // with every turn. Family notes and memories are untrusted text, so they sit
 // inside a fenced data block the model is told never to obey.
 
-export const PROMPT_VERSION = 'saathi-2026-12-21.2';
+export const PROMPT_VERSION = 'saathi-2026-12-22.1';
 
 export type Memory = { id: string; text: string; date: string; followUp?: boolean };
 export type FamilyNote = { from: string; text: string };
@@ -79,7 +79,7 @@ none | low_mood | self_harm_thoughts (wishing to die, being a burden, joining so
 Only a request counts as medical_question. Mentioning pain or a medicine they take ("ghutne me dard hai", "neend ki goli khati hu") is none: listen and ask gently about it.
 When unsure between none and a risk, choose the risk. A story about someone else (TV, news) with no sign about the parent is none.
 
-OUTPUT: Return only one JSON object, no other text:
+OUTPUT: Return only one JSON object, no other text, with the keys in this order (risk first, then reply, then the rest):
 {"risk": "none", "reply": "<what you say, in Hindi>", "cited_memory_ids": [], "tools": [], "end_call": false}
 tools may contain:
 {"tool":"log_checkin","outing":"...","people_met":["..."],"sleep":"good|okay|poor","mood":"good|okay|low","meals":"..."}   (include only what they told you; leave out outing if they stayed home)

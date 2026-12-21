@@ -1,7 +1,7 @@
 import { compileProfile } from '../../profile/compile';
 import { buildSystemPrompt, type CallContext } from '../prompt';
 import { parseModelOutput } from '../schema';
-import { masculineSelf, newCall, runTurn, type ChatMessage, type Llm } from '../turn';
+import { BUDGET_GOODBYE, masculineSelf, newCall, runTurn, type ChatMessage, type Llm } from '../turn';
 
 const elder = { name: 'Kamla Devi', addressAs: 'Amma' };
 const plain = compileProfile({ elder, people: [{ name: 'Rohit', relation: 'beta' }], interests: ['cricket'] });
@@ -75,6 +75,12 @@ describe('runTurn', () => {
     const r = await runTurn(newCall(), 'namaste', plain, ctx(), m.llm);
     expect(r.source).toBe('fallback');
     expect(r.violations[0]).toEqual({ kind: 'model_error', error: 'all providers down' });
+  });
+
+  it('ends the call warmly when the day\'s AI budget is used up', async () => {
+    const m = scripted(Object.assign(new Error('llm-proxy 429 ai_budget'), { code: 'ai_budget' }));
+    const r = await runTurn(newCall(), 'namaste', plain, ctx(), m.llm);
+    expect(r).toMatchObject({ reply: BUDGET_GOODBYE, endCall: true, alerts: [] });
   });
 
   it('allows a follow-up only on health topics the parent raised', async () => {
