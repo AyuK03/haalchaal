@@ -127,26 +127,23 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 
 ## Status
 
-| Milestone | Status |
+| Area | Status |
 |---|---|
 | Safety core: lexicons, risk router, fixed scripts, output checks, eval gate | ✅ done |
-| Conversation engine: versioned prompt, strict output schema, model risk tag, repair-then-fallback loop | ✅ done |
-| Care profile and the compiler that limits health topics | ✅ done |
-| Provider chain, PII redaction, ring de-duplication, day rules | ✅ done |
-| Aangan design tokens with contrast tests | ✅ done |
-| Daily ring: native Android module (exact alarm clock, full-screen call, reboot-safe) and a ring test screen | ✅ built |
-| Daily ring proven on a real phone (≥ 95% on time over 5 days, OnePlus Nord 3, Android 16) | ⏳ running |
-| Screens: Aangan mockups approved; call screen built, parent and family screens next | ⏳ in progress |
-| Voice loop and the elder voice listening test | planned |
-| Supabase backend: schema, Row Level Security (29 pgTAP tests), pairing and usage-cap RPCs, `health` and `llm-proxy` functions, CI deploy | ✅ live |
-| Sync outbox: retries with backoff, never loses a row, idempotent uploads (30 tests) | ✅ done |
-| Call-coach function: hooks grounded only in the day's notes, no medical advice (38 tests) | ✅ done |
-| Parent home and family Today and Call coach screens (from the approved mockups, demo data) | ✅ built |
-| Brand rules enforced in CI: icons must match their sources, colours only from tokens | ✅ done |
-| Wiring: family sign-in, phone pairing, sync and push alerts in the app | ⏳ next |
-| New logo mark (concepts in review) | ⏳ in review |
-| Family voice library: the child records real phrases once; Saathi plays them in calls (never a cloned voice, see ADR 6) | 📋 planned (v2) |
+| Conversation engine: versioned prompt, strict output schema, model risk tag, repair-then-fallback loop, feminine-voice and Devanagari checks | ✅ done |
+| Model safety eval (60 real-model cases): every crisis caught, no false alarms | ✅ done |
+| Supabase backend: schema, Row Level Security (52 pgTAP tests), pairing, usage caps, CI deploy | ✅ live |
+| Family sign-in (email code), phone pairing by code, sync outbox, real data on Today and Call coach | ✅ live |
+| End-of-call summary for the family, written from the whole conversation | ✅ built |
+| Daily ring: native Android module (exact alarm, full-screen call, reboot-safe) | ✅ built, 5-day test pending |
+| Hands-free voice call: automatic turn-taking, orb, captions, End, Type instead | ✅ built, phone test pending |
+| Family care profile editor | ✅ built, phone test pending |
+| Medicine reminders set by the family, ringing on the parent's phone (taken / later / missed) | ✅ built, phone test pending |
+| Help button: SMS with location, call to the first contact, alert and email to the family, 112 | ✅ built, phone test pending |
+| Memory between calls, family voice notes, push alerts to the family, family invites | ⏳ next |
 | Field pilot with 3 families for 2 weeks | planned |
+
+What still needs testing and building, step by step: [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
