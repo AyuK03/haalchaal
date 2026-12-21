@@ -1,4 +1,4 @@
-import { dayLabel, helpBanner, toDaySummary, type SummaryRow } from '../fromRows';
+import { ALERT_TEXT, alertList, dayLabel, helpBanner, toDaySummary, type SummaryRow } from '../fromRows';
 
 const now = new Date(2026, 11, 20, 19, 0);
 const row = (r: Partial<SummaryRow>): SummaryRow => ({
@@ -64,5 +64,33 @@ describe('Help banner', () => {
     expect(helpBanner([help({ acked_at: '2026-12-21T09:40:00Z' })], now)).toBeNull();
     expect(helpBanner([help({ created_at: '2026-12-20T09:00:00Z' })], now)).toBeNull();
     expect(helpBanner([{ rule: 'fall', severity: 'high', created_at: '2026-12-21T09:30:00Z', acked_at: null }], now)).toBeNull();
+  });
+});
+
+describe('alerts on Today', () => {
+  const now = new Date('2026-12-21T10:00:00Z');
+  it('lists the week, newest first, counting the unseen', () => {
+    const list = alertList(
+      [
+        { id: 'a', rule: 'missed_twice', severity: 'high', created_at: '2026-12-20T05:00:00Z', acked_at: null },
+        { id: 'b', rule: 'no_outing_week', severity: 'info', created_at: '2026-12-21T05:00:00Z', acked_at: '2026-12-21T06:00:00Z', feedback: 'useful' },
+        { id: 'c', rule: 'new_rule', severity: 'info', created_at: '2026-12-21T04:00:00Z', acked_at: null },
+        { id: 'd', rule: 'fall', severity: 'high', created_at: '2026-12-10T05:00:00Z', acked_at: null },
+      ],
+      now,
+    );
+    expect(list.unseen).toBe(2);
+    expect(list.items.map((i) => [i.id, i.seen, i.feedback, i.urgent])).toEqual([
+      ['b', true, 'useful', false],
+      ['c', false, null, false],
+      ['a', false, null, true],
+    ]);
+    expect(list.items[1].text).toBe('Saathi raised an alert. Please call to check.');
+    expect(list.items[2].when).toMatch(/^Yesterday · /);
+  });
+
+  it('has family words for every trend rule, the memory one framed for the doctor', () => {
+    for (const r of ['missed_twice', 'low_mood_3', 'no_outing_week', 'memory_trend']) expect(ALERT_TEXT[r]).toBeTruthy();
+    expect(ALERT_TEXT.memory_trend).toMatch(/doctor; not a diagnosis/);
   });
 });
