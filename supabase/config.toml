@@ -51,3 +51,8 @@ verify_jwt = false
 
 [functions.alert-email]
 verify_jwt = false
+
+# Called by database triggers and pg_cron with no sign-in; it trusts only an alert id
+# or "ring" and reads everything else itself, like alert-email.
+[functions.notify]
+verify_jwt = false
