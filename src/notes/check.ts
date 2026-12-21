@@ -63,7 +63,8 @@ export function openingSteps(addressAs: string, now: Date, notes: NoteRow[]): Op
     } else {
       steps.push({ kind: 'say', text: `${from} ने लिखा है: ${spoken(n.text!)}`, deliver: n.id });
     }
-    const caution = noteCaution(n.text);
+    // A voice note whose words could not be written out was never checked: always the money line.
+    const caution = n.audio_path && !n.text?.trim() ? 'money' : noteCaution(n.text);
     if (caution) steps.push({ kind: 'say', text: CAUTION_LINE[caution] });
   });
   steps.push({ kind: 'say', text: `अब बताइए, ${dayQuestion(now)}` });
@@ -75,7 +76,7 @@ export const notesForModel = (notes: NoteRow[]): FamilyNote[] =>
   notes.filter((n) => !n.delivered_at).slice(0, MAX_NOTES_PER_CALL).map((n) => ({
     from: n.from_name?.trim() || 'family',
     text: n.text ?? '(a voice note)',
-    caution: noteCaution(n.text) !== null,
+    caution: !n.text?.trim() || noteCaution(n.text) !== null,
   }));
 
 /** The family's list: "Waiting for the next call" or "Played in the call on 22 Dec". */

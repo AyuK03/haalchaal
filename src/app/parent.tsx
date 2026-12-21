@@ -8,6 +8,7 @@ import { MapPin, MessageCircle } from 'lucide-react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
 import { HelpButton } from '@/help/HelpButton';
+import { NoteCard } from '@/notes/NoteCard';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { speakHindi } from '@/voice/hindi';
@@ -127,8 +128,8 @@ export default function ParentHome() {
           <Text style={styles.nextLine}>{`अगला कॉल: ${nextText} ›`}</Text>
         </Pressable>
 
-        {/* shortcut: a sample message until family notes sync; hidden on a real, paired phone */}
-        {paired ? null : (
+        {/* A paired phone shows the family's latest note; an unpaired one, a sample */}
+        {paired ? <NoteCard onPlay={stopNote} /> : (
           <Card style={styles.note}>
           <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
             <Text style={styles.avatarText}>र</Text>

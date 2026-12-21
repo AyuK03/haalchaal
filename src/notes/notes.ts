@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 import { supabase } from '../backend/client';
+import { transcribe } from '../backend/stt';
 import type { NoteRow } from './check';
 
 // Family notes in the database and the private "notes" bucket (voice notes live in
@@ -64,13 +65,20 @@ export async function sendTextNote(elderId: string, fromName: string, text: stri
   if (error) throw error;
 }
 
-/** Uploads the recording, then the note that points at it. */
+const TRANSCRIBE_MS = 20_000;
+
+/**
+ * Uploads the recording, then the note that points at it, with its words written out:
+ * the written words get the same money and medicine check as a typed note, and Saathi
+ * knows what the note said. Without them the note still goes (see openingSteps).
+ */
 export async function sendVoiceNote(elderId: string, fromName: string, uri: string, web: boolean): Promise<void> {
   const author = await authorId();
+  const words = await Promise.race([transcribe(uri).catch(() => ''), new Promise<string>((r) => setTimeout(() => r(''), TRANSCRIBE_MS))]);
   const path = `${elderId}/${Crypto.randomUUID()}.${web ? 'webm' : 'm4a'}`;
   const audio = await (await fetch(uri)).arrayBuffer();
   const upload = await supabase.storage.from('notes').upload(path, audio, { contentType: web ? 'audio/webm' : 'audio/mp4', upsert: false });
   if (upload.error) throw upload.error;
-  const { error } = await supabase.from('notes').insert({ elder_id: elderId, author_id: author, audio_path: path, from_name: fromName.trim().slice(0, 40) || null });
+  const { error } = await supabase.from('notes').insert({ elder_id: elderId, author_id: author, audio_path: path, text: words.trim().slice(0, MAX_TEXT) || null, from_name: fromName.trim().slice(0, 40) || null });
   if (error) throw error;
 }

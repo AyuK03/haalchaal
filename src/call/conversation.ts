@@ -2,6 +2,7 @@ import type { FamilyNote, Memory } from '../agent/prompt';
 import { runTurn, type CallState, type Llm, type TurnResult } from '../agent/turn';
 import type { AgentConfig } from '../profile/compile';
 import { classify } from '../safety/classify';
+import { healthTermsIn } from '../safety/output';
 import { followUpId, pickMemories, type MemoryBook } from '../memory/memories';
 import { dosesToAsk, medicinesToAsk, type DueDose, type ReminderOutcome } from './medicines';
 import { localDate, newPlan, pickWords, planTurn, reminiscenceTopic, settle, type CallPlan } from './plan';
@@ -54,6 +55,9 @@ export async function converse(
   config: AgentConfig,
   o: { partOfDay: 'morning' | 'afternoon' | 'evening'; minutesLeft: number; llm: Llm },
 ): Promise<TurnResult> {
+  // Health words in this call's memories were raised by the parent in an earlier call, so
+  // a follow-up ("कल घुटने में दर्द था, अब कैसा है?") passes the off-profile health check.
+  for (const m of conv.memories) healthTermsIn(m.text).forEach((t) => call.parentTerms.add(t));
   const calm = call.session.state === 'normal' && !classify(text).has('low_mood');
   const t = planTurn(conv.plan, { text, minutesLeft: o.minutesLeft, calm });
   const r = await runTurn(

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, ClipboardList, LineChart, MessageCircle, PhoneCall } from 'lucide-react-native';
+import { Bell, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -207,6 +207,15 @@ export default function Today() {
         hint="Opens your call coach"
         onPress={() => router.push('/family/coach')}
       />
+      {sample ? null : (
+        <Button
+          label={`Send ${day.addressAs} a note`}
+          variant="quiet"
+          icon={<Mic color={palette.ink} size={20} />}
+          hint="A voice or written note Saathi plays at the start of the next call"
+          onPress={() => router.push('/family/notes')}
+        />
+      )}
       <Button
         label="Trends: weeks and months"
         variant="quiet"

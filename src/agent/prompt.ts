@@ -5,7 +5,7 @@ import type { AgentConfig } from '../profile/compile';
 // with every turn. Family notes and memories are untrusted text, so they sit
 // inside a fenced data block the model is told never to obey.
 
-export const PROMPT_VERSION = 'saathi-2026-12-22.1';
+export const PROMPT_VERSION = 'saathi-2026-12-22.2';
 
 export type Memory = { id: string; text: string; date: string; followUp?: boolean };
 /** caution: the note is about money or medicines (src/notes/check.ts). */
