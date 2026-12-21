@@ -6,12 +6,21 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, T
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { newCall, runTurn, type TurnResult } from '@/agent/turn';
+import { newCall, type TurnResult } from '@/agent/turn';
 import { ProxyError, proxyLlm } from '@/backend/llm';
 import { Ring } from '../../modules/haalchaal-ring';
 import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
+import { newConversation, converse, type Conversation } from '@/call/conversation';
+import { callMedicineRows } from '@/call/medicines';
+import { localDate, recallScore, wordsUsed } from '@/call/plan';
+import { prepareCall } from '@/call/prepare';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
+import { emptyBook } from '@/memory/memories';
+import { rememberCall, rememberTurn } from '@/memory/store';
+import { playNote, stopNote } from '@/notes/audio';
+import type { OpeningStep } from '@/notes/check';
+import { markDelivered } from '@/notes/notes';
 import { raiseAlerts, saveCall } from '@/sync/device';
 import { compileProfile, type AgentConfig } from '@/profile/compile';
 import { CallOrb } from '@/ui/CallOrb';
@@ -78,6 +87,8 @@ export default function Talk() {
   const cfg = useRef<AgentConfig>(DEMO_PROFILE); // a ref: the conversation's callbacks outlive the render that made them
   const [lines, setLines] = useState<Line[]>([{ who: 'saathi', text: greeting(DEMO_PROFILE.addressAs) }]);
   const record = useRef<CallRecord | null>(null);
+  const conv = useRef<Conversation | null>(null); // memories, doses, notes and the word game for this call
+  const opening = useRef<OpeningStep[]>([]);
   const [draft, setDraft] = useState('');
   const [speak, setSpeak] = useState(Platform.OS !== 'web');
   // The web demo opens on the written chat: no microphone prompt on page load.
@@ -116,8 +127,13 @@ export default function Talk() {
         gen.current += 1;
         clearInterval(poll.current);
         Speech.stop();
-        // The conversation is over: save the day's summary for the family.
-        if (record.current) void saveCall(record.current, slot, cfg.current.privateNames);
+        stopNote();
+        // The conversation is over: save the day's summary for the family, and what Saathi remembers on this phone.
+        const c = conv.current;
+        if (record.current) {
+          void rememberCall(record.current, c ? wordsUsed(c.plan) : [], localDate(new Date()));
+          void saveCall(record.current, slot, cfg.current.privateNames, c ? callMedicineRows(cfg.current.medicines, c.doses, record.current.medicines) : []);
+        }
         if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
         record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});
@@ -157,6 +173,7 @@ export default function Talk() {
   const listen = async () => {
     const my = ++gen.current;
     Speech.stop(); // never record Saathi's own voice
+    stopNote();
     const perm = await requestRecordingPermissionsAsync().catch(() => null);
     if (my !== gen.current) return;
     if (!perm?.granted) {
@@ -241,10 +258,12 @@ export default function Talk() {
     // Saathi starts to wrap up as the family's chosen call length runs out.
     const minutesLeft = Math.max(0, Math.round(cfg.current.callMinutes - (Date.now() - startedAt.current) / 60_000));
     try {
-      const r = await runTurn(call, text, cfg.current, { partOfDay: partOfDay(new Date().getHours()), medicinesDue: [], memories: [], notes: [], minutesLeft }, proxyLlm);
+      const c = (conv.current ??= newConversation({ config: cfg.current, book: emptyBook(), log: [], notes: [], now: new Date() }));
+      const r = await converse(c, call, text, cfg.current, { partOfDay: partOfDay(new Date().getHours()), minutesLeft, llm: proxyLlm });
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
-      record.current = turn.record;
+      record.current = { ...turn.record, recall: recallScore(c.plan) };
+      void rememberTurn(r, localDate(new Date()));
       if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
       if (!onScreen.current || my !== gen.current) return; // a late reply stays silent
       if (voice) {
@@ -263,19 +282,44 @@ export default function Talk() {
     }
   };
 
+  /** The call's opening, one step at a time: the greeting, the family's notes, then Saathi listens. */
+  const open = () => {
+    const step = opening.current.shift();
+    if (!step) return void listen();
+    if (step.kind === 'say') {
+      return say(step.text, () => {
+        if (step.deliver) void markDelivered(step.deliver);
+        open();
+      });
+    }
+    const my = ++gen.current;
+    setPhase('speaking');
+    void playNote(step.path).then((ok) => {
+      if (my !== gen.current || !onScreen.current) return; // interrupted: the note waits for the next call
+      if (ok) void markDelivered(step.deliver);
+      open();
+    });
+  };
+
   // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise), and opens the call.
-  const begin = useEffectEvent((c: AgentConfig) => {
+  const begin = useEffectEvent((c: AgentConfig, prep: Awaited<ReturnType<typeof prepareCall>>) => {
     startedAt.current = Date.now();
-    setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: greeting(c.addressAs) }] : l));
-    if (!typing) return say(greeting(c.addressAs), listen);
+    conv.current = prep.conv;
+    if (typing) prep.conv.notes = []; // shortcut: notes play only in the voice call; written chat leaves them for the next one
+    const hello = typing || prep.opening[0]?.kind !== 'say' ? greeting(c.addressAs) : prep.opening[0].text;
+    setLines((l) => (l.length === 1 ? [{ who: 'saathi', text: hello }] : l));
+    if (!typing) {
+      opening.current = prep.opening;
+      return open();
+    }
     setPhase('waiting');
-    setCaption((x) => ({ ...x, saathi: greeting(c.addressAs) }));
-    if (from === 'call') speakHindi(greeting(c.addressAs), { rate: c.speech.rate });
+    setCaption((x) => ({ ...x, saathi: hello }));
+    if (from === 'call') speakHindi(hello, { rate: c.speech.rate });
   });
   useEffect(() => {
-    pairedProfile().then((real) => {
+    pairedProfile().then(async (real) => {
       cfg.current = real ?? DEMO_PROFILE;
-      begin(cfg.current);
+      begin(cfg.current, await prepareCall(cfg.current, new Date()));
     });
   }, []);
 

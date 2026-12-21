@@ -79,6 +79,16 @@ function About({ p, set }: Edit) {
         onChange={(hearing) => elder({ hearing })}
       />
       <Body soft>Saathi speaks slower for reduced hearing.</Body>
+      <Label>Word memory game</Label>
+      <Chips
+        options={[
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ]}
+        value={[p.memoryGame ? 'on' : 'off']}
+        onChange={(v) => set({ ...p, memoryGame: v === 'on' })}
+      />
+      <Body soft>Early in each call Saathi gives three everyday words to remember and asks for them near the end: gentle practice, never a test. You see how many were recalled.</Body>
     </>
   );
 }

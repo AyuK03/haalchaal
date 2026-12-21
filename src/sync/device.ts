@@ -6,6 +6,7 @@ import { supabase } from '../backend/client';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { pairedElderId, pairedName } from '../backend/pairing';
 import { proxyLlm } from '../backend/llm';
+import type { CallMedicineRow } from '../call/medicines';
 import { summaryRow, type CallRecord } from '../call/record';
 import { summariseCall } from '../call/summarise';
 import type { AlertSpec } from '../safety/router';
@@ -95,10 +96,14 @@ const SUMMARY_WAIT_MS = 15_000;
 /**
  * Saves the day's summary of a finished conversation (only on a paired phone).
  * The summariser writes the family's note; without it (offline, slow) the logged facts are saved.
+ * Doses the parent said they took go up first, once per reminder slot.
  */
-export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = []) {
+export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = [], medicines: CallMedicineRow[] = []) {
   const [elderId, addressAs] = await Promise.all([pairedElderId(), pairedName()]);
   if (!elderId || rec.turns === 0) return;
+  for (const m of medicines) {
+    await outbox.enqueue('medicine_logs', { elder_id: elderId, ...m }, await stableId(`${elderId}:medicine:${m.slot}:${m.outcome}`));
+  }
   const now = Date.now();
   const name = addressAs ?? 'Your parent';
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), SUMMARY_WAIT_MS));

@@ -14,7 +14,8 @@ export const setRole = (role: Role) => AsyncStorage.setItem(ROLE_KEY, role);
 
 /** Back to the first-launch choice: forgets the role, the pairing and any sign-in on this phone. */
 export async function resetThisPhone() {
-  await AsyncStorage.multiRemove([ROLE_KEY, ELDER_KEY, NAME_KEY, 'haalchaal.profile']);
+  // 'haalchaal.memory': what Saathi remembered about this parent stays with them, not the next user.
+  await AsyncStorage.multiRemove([ROLE_KEY, ELDER_KEY, NAME_KEY, 'haalchaal.profile', 'haalchaal.memory']);
   Ring?.setMedicineReminders({}); // a phone no longer linked must not ring someone else's medicines
   await supabase.auth.signOut().catch(() => {});
 }

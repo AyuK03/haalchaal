@@ -56,6 +56,8 @@ export const careProfileSchema = z.object({
   people: z.array(personSchema).max(15).default([]),
   // Who the Help button reaches, in order: the first one is called straight away.
   emergencyContacts: z.array(contactSchema).max(5).default([]),
+  // The gentle three-word recall game in each call (src/call/plan.ts).
+  memoryGame: z.boolean().default(true),
 });
 
 export type CareProfile = z.infer<typeof careProfileSchema>;
