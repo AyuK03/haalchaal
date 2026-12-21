@@ -94,6 +94,7 @@ export function summaryRow(rec: CallRecord, opts: { elderId: string; addressAs: 
     slot: opts.slot ?? new Date(rec.startedAt).toISOString(),
     status: 'answered' as const,
     mood: ai?.mood ?? rec.mood ?? null,
+    sleep: rec.sleep ?? null,
     outing: outing?.slice(0, 120) ?? null,
     people_met: add(rec.people, ai?.people_met ?? []),
     concerns: add(add(rec.concerns, ai?.concerns ?? []), rec.callback ? [ASKED] : []),

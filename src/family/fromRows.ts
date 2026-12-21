@@ -12,6 +12,8 @@ export type SummaryRow = {
   concerns: string[];
   summary: string | null;
   minutes: number | null;
+  sleep?: 'good' | 'okay' | 'poor' | null;
+  recall?: number | null; // words of 3 recalled in the call's memory game
 };
 export type AlertRow = { rule: string; severity: string; created_at: string; acked_at: string | null; detail?: string | null };
 
