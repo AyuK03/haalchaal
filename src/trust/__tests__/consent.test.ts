@@ -1,3 +1,4 @@
+import { confirms } from '../../circle/roles';
 import { CONSENT_POINTS, CONSENT_VERSION, consentScript, familyConsentLine, needsConsent } from '../consent';
 
 describe('the parent hears what Saathi does', () => {
@@ -43,5 +44,13 @@ describe('what the family sees', () => {
     expect(off.text).toContain('turned Saathi off');
     expect(off.text).toContain('medicine reminders');
     expect(familyConsentLine('Papa', null, { event: 'declined', at: '2026-12-22T10:00:00Z', version: null }).text).toContain('said no');
+  });
+});
+
+describe('typed confirmation for deleting', () => {
+  it('needs the parent name, any case, not blank', () => {
+    expect(confirms(' amma ', 'Amma')).toBe(true);
+    expect(confirms('Am', 'Amma')).toBe(false);
+    expect(confirms('', '')).toBe(false);
   });
 });

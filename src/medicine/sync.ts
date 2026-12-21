@@ -5,6 +5,8 @@ import { supabase } from '../backend/client';
 import { pairedElderId, setPairedName } from '../backend/pairing';
 import { pairedCareProfile } from '../backend/profile';
 import { cleanTimes } from '../ring/schedule';
+import { needsConsent } from '../trust/consent';
+import { readConsent } from '../trust/phone';
 import { reminders, sameReminders } from './plan';
 
 const CALL_TIMES_KEY = 'haalchaal.callTimesFromProfile';
@@ -36,7 +38,8 @@ export async function refreshCare(): Promise<void> {
   if (!profile) return;
   if (profile.elder.addressAs) await setPairedName(profile.elder.addressAs);
   if (!Ring) return;
-  await applyCallTimes(profile.callTimes, Ring);
+  // No daily calls without the parent's yes: the family's times wait until then.
+  if (!needsConsent(await readConsent())) await applyCallTimes(profile.callTimes, Ring);
   const next = reminders(profile.medicines);
   if (!sameReminders(next, Ring.getMedicineReminders())) Ring.setMedicineReminders(next);
 }

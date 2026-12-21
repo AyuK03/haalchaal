@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall } from 'lucide-react-native';
+import { Bell, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall, Settings, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -107,6 +107,15 @@ export default function Today() {
       <Text style={styles.date}>{date}</Text>
     </View>
   );
+  const settingsButton = (
+    <Button
+      label="Family settings: circle, consent, privacy"
+      variant="quiet"
+      icon={<Settings color={palette.ink} size={20} />}
+      hint="Invite family, see consent, download or delete data"
+      onPress={() => router.push('/family/settings')}
+    />
+  );
   const pairButton = <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />;
   const profileButton = (
     <Button
@@ -136,6 +145,11 @@ export default function Today() {
         {state.kind === 'empty' ? <MedicineCard medicines={state.medicines} now={now} /> : null}
         {state.kind === 'empty' ? <AlertsCard alerts={state.alerts} now={now} sample={false} /> : null}
         {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : profileButton}
+        {state.kind === 'setup' ? (
+          <Button label="Join with an invite code" variant="quiet" icon={<Users color={palette.ink} size={20} />} hint="A family member already added your parent" onPress={() => router.push('/family/join')} />
+        ) : (
+          settingsButton
+        )}
         {state.kind === 'empty' ? pairButton : null}
       </Screen>
     );
@@ -228,6 +242,7 @@ export default function Today() {
         onPress={() => router.push('/family/trends')}
       />
       {sample ? null : profileButton}
+      {sample ? null : settingsButton}
       {pairButton}
     </Screen>
   );

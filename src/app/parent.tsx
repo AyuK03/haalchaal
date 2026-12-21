@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { MapPin, MessageCircle } from 'lucide-react-native';
 import { Ring } from '../../modules/haalchaal-ring';
 import { HelpButton } from '@/help/HelpButton';
 import { NoteCard } from '@/notes/NoteCard';
+import { useConsentGate } from '@/trust/ConsentGate';
 import { UpdateBanner } from '@/update/UpdateBanner';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { display } from '@/ui/time';
@@ -84,8 +85,13 @@ export default function ParentHome() {
     router.push('/talk');
   };
 
+  const consent = useConsentGate();
   const next = display(today.next);
   const nextText = `${today.tomorrow ? 'कल ' : ''}${next.hi} ${next.clock} बजे`;
+
+  // A linked phone needs the parent's own yes before Saathi calls (src/app/consent.tsx).
+  if (consent === 'needed') return <Redirect href="/consent" />;
+  if (consent === 'loading') return <Screen>{null}</Screen>;
 
   return (
     <>
@@ -159,6 +165,9 @@ export default function ParentHome() {
         <UpdateBanner mode="parent" />
         <View style={{ flex: 1 }} />
         <HelpButton onStart={stopNote} />
+        {paired ? (
+          <Button mode="parent" variant="quiet" label="साथी की सेटिंग" hint="Saathi settings: privacy, turn Saathi off" onPress={() => router.push('/consent')} />
+        ) : null}
       </Screen>
     </>
   );
