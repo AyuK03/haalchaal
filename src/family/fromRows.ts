@@ -31,6 +31,7 @@ export const ALERT_TEXT: Record<string, string> = {
   callback_request: 'Asked you to call.',
   help_button: 'Pressed the Help button. Please call now.',
   medicine_missed: 'Missed a medicine reminder.',
+  where_am_i: 'Pressed "Where am I?" and was told the way home. A call would reassure them.',
 };
 
 const HELP_SHOWN_MS = 24 * 3_600_000;

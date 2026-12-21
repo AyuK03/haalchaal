@@ -264,9 +264,12 @@ export default function Talk() {
             if (my !== gen.current || !onScreen.current) return;
             setPhase('speaking');
             setCaption((x) => ({ ...x, saathi: sentence }));
-            earlyEnd.current = new Promise((resolve) => {
-              const first = () => lap.current && (lap.current.first ??= Date.now());
-              speakHindi(sentence, { rate: c.speech.rate, onStart: first, onDone: resolve, onError: resolve, onStopped: resolve });
+            earlyEnd.current = new Promise<void>((resolve) => {
+              const first = () => {
+                if (lap.current) lap.current.first ??= Date.now();
+              };
+              const done = () => resolve();
+              speakHindi(sentence, { rate: c.speech.rate, onStart: first, onDone: done, onError: done, onStopped: done });
             });
           },
         })

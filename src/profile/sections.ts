@@ -13,6 +13,7 @@ export const SECTIONS = {
   interests: 'Interests',
   people: 'Important people',
   conditions: 'Conditions',
+  home: 'Home',
 } as const;
 export type Section = keyof typeof SECTIONS;
 export const isSection = (s: unknown): s is Section => typeof s === 'string' && s in SECTIONS;
@@ -43,8 +44,16 @@ export function sectionSummary(section: Section, p: CareProfile): string {
       return list(p.people.map((x) => (x.relation ? `${x.name} (${x.relation})` : x.name)), 'None');
     case 'conditions':
       return list(p.conditions.map((c) => conditionLabels[c].en), 'None: Saathi asks no health questions');
+    case 'home':
+      return list([p.home?.landmark, p.home?.address].filter((x): x is string => !!x), 'No landmark yet. “Where am I?” tells them how to know home.');
   }
 }
+
+const tidyHome = (h: CareProfile['home']) => {
+  const landmark = h?.landmark?.trim() || undefined;
+  const address = h?.address?.trim() || undefined;
+  return landmark || address ? { landmark, address } : undefined;
+};
 
 /** Blank optional fields become absent, and phone numbers lose their spaces, before the checks. */
 export function tidy(p: CareProfile): CareProfile {
@@ -54,6 +63,7 @@ export function tidy(p: CareProfile): CareProfile {
     emergencyContacts: p.emergencyContacts.map(({ email, ...c }) => ({ ...c, phone: c.phone.replace(/[\s\-().]/g, ''), ...(email?.trim() ? { email: email.trim() } : {}) })),
     interests: p.interests.filter((x) => x.trim()),
     hometown: p.hometown?.trim() || undefined,
+    home: tidyHome(p.home),
   };
 }
 

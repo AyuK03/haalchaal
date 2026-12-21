@@ -9,6 +9,7 @@ import { proxyLlm } from '../backend/llm';
 import { summaryRow, type CallRecord } from '../call/record';
 import { summariseCall } from '../call/summarise';
 import type { AlertSpec } from '../safety/router';
+import { shouldTell } from '../whereami/place';
 import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './outbox';
 
 // The parent's phone saves what the family should see (call summaries, alerts)
@@ -17,6 +18,7 @@ import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './
 const QUEUE_KEY = 'haalchaal.outbox';
 const RECORDED_KEY = 'haalchaal.ringOutcomesRecorded';
 const MEDICINES_KEY = 'haalchaal.medicineOutcomesRecorded';
+const WHERE_KEY = 'haalchaal.whereAmITold';
 
 const phoneStore: OutboxStore = {
   load: async () => JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) ?? '[]') as OutboxItem[],
@@ -56,6 +58,23 @@ export async function raiseHelp(detail: string | null): Promise<boolean> {
   const elderId = await pairedElderId();
   if (!elderId) return false;
   await outbox.enqueue('alerts', { elder_id: elderId, rule: 'help_button', severity: 'critical', audience: 'circle', detail }, Crypto.randomUUID());
+  void syncNow();
+  return true;
+}
+
+/**
+ * "Where am I?" tells the family, with the map link: far from home it is urgent and
+ * goes to the whole circle (a neighbour may be nearest). Once per 10 minutes, unless
+ * it became urgent. False on a phone that is not linked.
+ */
+export async function raiseWhereAmI(alert: { severity: 'high' | 'info'; detail: string }): Promise<boolean> {
+  const elderId = await pairedElderId();
+  if (!elderId) return false;
+  const last = JSON.parse((await AsyncStorage.getItem(WHERE_KEY)) ?? 'null') as Parameters<typeof shouldTell>[0];
+  if (!shouldTell(last, Date.now(), alert.severity)) return true;
+  const audience = alert.severity === 'high' ? 'circle' : 'family';
+  await outbox.enqueue('alerts', { elder_id: elderId, rule: 'where_am_i', severity: alert.severity, audience, detail: alert.detail }, Crypto.randomUUID());
+  await AsyncStorage.setItem(WHERE_KEY, JSON.stringify({ at: Date.now(), severity: alert.severity }));
   void syncNow();
   return true;
 }
