@@ -51,3 +51,7 @@ verify_jwt = false
 
 [functions.alert-email]
 verify_jwt = false
+
+# Checks the caller itself (the auth server and the database decide who may delete what).
+[functions.delete-account]
+verify_jwt = false
