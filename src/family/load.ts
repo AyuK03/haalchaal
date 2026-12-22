@@ -121,7 +121,7 @@ export async function loadTrends(now = new Date()): Promise<TrendState> {
     allRows<SummaryRow>((a, b) =>
       supabase
         .from('daily_summaries')
-        .select('slot, status, mood, outing, people_met, concerns, summary, minutes, sleep, recall')
+        .select('slot, status, mood, outing, people_met, concerns, summary, minutes, sleep, recall, fluency')
         .eq('elder_id', elder.id)
         .gte('slot', since)
         .order('slot')

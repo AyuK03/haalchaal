@@ -14,7 +14,7 @@ import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
 import { newConversation, converse, type Conversation } from '@/call/conversation';
 import { callMedicineRows } from '@/call/medicines';
-import { localDate, recallScore, storyOutcome, wordsUsed } from '@/call/plan';
+import { fluencyScore, localDate, recallScore, storyOutcome, wordsUsed } from '@/call/plan';
 import { prepareCall } from '@/call/prepare';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
 import { emptyBook } from '@/memory/memories';
@@ -299,7 +299,7 @@ export default function Talk() {
       const r = await converse(cv, call, text, c, { partOfDay: partOfDay(new Date().getHours()), minutesLeft, llm: early?.llm ?? proxyLlm });
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
-      record.current = { ...turn.record, recall: recallScore(cv.plan) };
+      record.current = { ...turn.record, recall: recallScore(cv.plan), fluency: fluencyScore(cv.plan) };
       void rememberTurn(r, localDate(new Date()));
       if (turn.newAlerts.length) void raiseAlerts(turn.newAlerts); // safety alerts go up straight away
       if (!onScreen.current || my !== gen.current) return; // a late reply stays silent

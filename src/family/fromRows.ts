@@ -14,6 +14,7 @@ export type SummaryRow = {
   minutes: number | null;
   sleep?: 'good' | 'okay' | 'poor' | null;
   recall?: number | null; // words of 3 recalled in the call's memory game
+  fluency?: number | null; // things named in the call's naming game
 };
 export type AlertRow = {
   id?: string;

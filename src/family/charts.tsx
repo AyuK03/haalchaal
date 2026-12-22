@@ -187,7 +187,8 @@ export function DoseBar({ width, taken, missed, unconfirmed }: { width: number; 
 }
 
 /** Memory game: each game's score (0-3) as a dot, the 7-game average as a line that breaks over long gaps. */
-export function RecallChart({ width, days, games }: { width: number; days: Day[]; games: Game[] }) {
+/** Game scores with their 7-game average. `max` is the top of the scale: 3 words, or the most things named. */
+export function RecallChart({ width, days, games, max = 3, unit = 'word' }: { width: number; days: Day[]; games: Game[]; max?: number; unit?: string }) {
   const height = 150;
   const top = 12;
   const base = height - 28;
@@ -195,7 +196,8 @@ export function RecallChart({ width, days, games }: { width: number; days: Day[]
   const step = plot / days.length;
   const index = new Map(days.map((d, i) => [d.day, i]));
   const x = (day: string) => LEFT + step * ((index.get(day) ?? 0) + 0.5);
-  const y = (v: number) => base - ((base - top) * v) / 3;
+  const y = (v: number) => base - ((base - top) * v) / max;
+  const ticks = max === 3 ? [0, 1, 2, 3] : [0, Math.round(max / 2), max];
   // a line only between games at most 3 days apart
   const runs: Game[][] = [];
   games.forEach((g, i) => {
@@ -206,11 +208,11 @@ export function RecallChart({ width, days, games }: { width: number; days: Day[]
   const last = games.at(-1);
   return (
     <Svg width={width} height={height}>
-      {[0, 1, 2, 3].map((v) => (
+      {ticks.map((v) => (
         <G key={v}>
           <Line x1={LEFT} x2={width - 8} y1={y(v)} y2={y(v)} stroke={v ? palette.sand : palette.sandDeep} strokeWidth={1} />
           <SvgText x={0} y={y(v) + AXIS / 3} {...axisText}>
-            {v === 1 ? '1 word' : `${v} words`}
+            {v === 1 ? `1 ${unit}` : `${v} ${unit}s`}
           </SvgText>
         </G>
       ))}

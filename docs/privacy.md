@@ -19,7 +19,7 @@ Last updated: 22 December 2026. The same text is shown in the app (Privacy).
 - Family members: your email address (to sign in), your role in the family circle and the name you give.
 - The care profile the family writes: the parent's name and how Saathi addresses them, language, hearing, and only what the family chooses to add (medicines and their times, conditions, routines, interests, important people, emergency contacts, a home landmark or address, daily call times).
 - The parent's phone: its link to the family, its push token, time zone and call times (for the backup ring), and the home location if the family saves it from that phone.
-- After each call: a short summary for the family (how the day went, mood, sleep, outings, people met, things they mentioned, minutes talked, and the score of the optional word game), and alerts when something needs the family.
+- After each call: a short summary for the family (how the day went, mood, sleep, outings, people met, things they mentioned, minutes talked, and the scores of the optional memory games), and alerts when something needs the family.
 - Medicine reminders: whether each reminder was taken, put off or missed.
 - Help and "Where am I?": an alert with the location at that moment, sent to the family.
 - Family notes: the text or voice note a family member sends, and when it was played.

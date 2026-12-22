@@ -4,6 +4,7 @@ import type { AgentConfig } from '../profile/compile';
 import { classify } from '../safety/classify';
 import { healthTermsIn } from '../safety/output';
 import { followUpId, pickMemories, type MemoryBook } from '../memory/memories';
+import { categoryFor } from './fluency';
 import { asksIfTaken, medicineAnswer } from './medicine-check';
 import { dosesToAsk, medicinesToAsk, type DueDose, type ReminderOutcome } from './medicines';
 import { localDate, newPlan, pickWords, planTurn, reminiscenceTopic, settle, type CallPlan } from './plan';
@@ -35,12 +36,16 @@ export function newConversation(o: {
 }): Conversation {
   const today = localDate(o.now);
   const memories = pickMemories(o.book, today);
+  const dayNumber = Math.floor(Date.parse(today) / 86_400_000);
+  // The memory games take turns by day: three words to remember, or naming things of one kind.
+  const naming = o.config.memoryGame && dayNumber % 2 === 0;
   return {
     plan: newPlan({
       addressAs: o.config.addressAs,
       followUp: followUpId(o.book, memories),
-      reminiscence: reminiscenceTopic(o.config, Math.floor(Date.parse(today) / 86_400_000)),
-      words: o.config.memoryGame ? pickWords(o.book.words, today, o.rand) : null,
+      reminiscence: reminiscenceTopic(o.config, dayNumber),
+      words: o.config.memoryGame && !naming ? pickWords(o.book.words, today, o.rand) : null,
+      naming: naming ? categoryFor(dayNumber) : null,
       story: o.story,
     }),
     memories,

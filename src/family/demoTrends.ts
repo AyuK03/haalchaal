@@ -84,7 +84,9 @@ export function demoTrends(now: Date): TrendInput {
         summary: outing ? `Amma went out (${outing.toLowerCase()}) and talked with Saathi.` : 'Amma stayed home and talked with Saathi.',
         minutes: dip ? 2 + Math.floor(r[5] * 3) : recovered ? 6 + Math.floor(r[5] * 7) : 4 + Math.floor(r[5] * 6),
         sleep: dip ? (r[6] < 0.4 ? 'poor' : 'okay') : r[6] < 0.72 ? 'good' : r[6] < 0.95 ? 'okay' : 'poor',
-        recall: r[7] < 0.15 ? null : r[7] < 0.55 ? 3 : r[7] < 0.9 ? 2 : 1, // steady, with small noise
+        // The games take turns by day: 3 words (steady, with small noise), or naming things (9 to 14).
+        recall: ago % 2 ? (r[7] < 0.15 ? null : r[7] < 0.55 ? 3 : r[7] < 0.9 ? 2 : 1) : null,
+        fluency: ago % 2 ? null : r[7] < 0.1 ? null : 9 + Math.floor(r[7] * 6),
       });
     }
 

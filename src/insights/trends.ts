@@ -154,23 +154,26 @@ export type RecallTrend = { recent: number; earlier: number; games: number; drop
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** Every memory game in order, each with the average of the last 7 games up to it. */
-export function games(summaries: SummaryRow[]): Game[] {
-  const played = summaries.filter((r) => r.status === 'answered' && r.recall != null).sort((a, b) => a.slot.localeCompare(b.slot));
-  return played.map((r, i) => ({ day: parentDay(r.slot), score: r.recall!, avg: mean(played.slice(Math.max(0, i - 6), i + 1).map((x) => x.recall!)) }));
+/** Every game of one kind in order, each with the average of the last 7 games up to it. */
+export function games(summaries: SummaryRow[], key: 'recall' | 'fluency' = 'recall'): Game[] {
+  const played = summaries.filter((r) => r.status === 'answered' && r[key] != null).sort((a, b) => a.slot.localeCompare(b.slot));
+  return played.map((r, i) => ({ day: parentDay(r.slot), score: r[key]!, avg: mean(played.slice(Math.max(0, i - 6), i + 1).map((x) => x[key]!)) }));
 }
 
 /**
  * The same rule as the server's memory_trend alert: the last 7 games against the
  * 21 before them, once there are at least 14 games; a drop of 1 word or more counts.
  */
-export function recallTrend(all: Game[]): RecallTrend | null {
+export function recallTrend(all: Game[], drop = 1): RecallTrend | null {
   const last = all.slice(-28);
   if (last.length < 14) return null;
   const recent = mean(last.slice(-7).map((g) => g.score));
   const earlier = mean(last.slice(0, -7).map((g) => g.score));
-  return { recent, earlier, games: last.length, dropped: earlier - recent >= 1 };
+  return { recent, earlier, games: last.length, dropped: earlier - recent >= drop };
 }
+
+/** The naming game counts drop by more than the 3-word game's: 3 fewer things on average. */
+export const NAMING_DROP = 3;
 
 export type Insights = {
   period: Period;
@@ -183,6 +186,8 @@ export type Insights = {
   buckets: Bucket[];
   games: Game[]; // in the period
   recall: RecallTrend | null; // as of the period's end
+  naming: Game[]; // naming games in the period
+  namingTrend: RecallTrend | null;
   alerts: AlertRow[]; // raised in the period
 };
 
@@ -195,6 +200,7 @@ export function buildInsights(input: TrendInput, period: Period, now: Date): Ins
   const cur = stats(days);
   const prev = stats(prevDays);
   const allGames = games(input.summaries).filter((g) => g.day <= to);
+  const allNaming = games(input.summaries, 'fluency').filter((g) => g.day <= to);
   return {
     period,
     from,
@@ -206,6 +212,8 @@ export function buildInsights(input: TrendInput, period: Period, now: Date): Ins
     buckets: buckets(days, period),
     games: allGames.filter((g) => g.day >= from),
     recall: recallTrend(allGames),
+    naming: allNaming.filter((g) => g.day >= from),
+    namingTrend: recallTrend(allNaming, NAMING_DROP),
     alerts: input.alerts.filter((a) => parentDay(a.created_at) >= from && parentDay(a.created_at) <= to),
   };
 }

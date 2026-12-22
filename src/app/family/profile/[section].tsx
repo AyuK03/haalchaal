@@ -91,7 +91,7 @@ function About({ p, set }: Edit) {
         onChange={(hearing) => elder({ hearing })}
       />
       <Body soft>Saathi speaks slower for reduced hearing.</Body>
-      <Label>Word memory game</Label>
+      <Label>Memory games</Label>
       <Chips
         options={[
           { value: 'on', label: 'On' },
@@ -100,7 +100,7 @@ function About({ p, set }: Edit) {
         value={[p.memoryGame ? 'on' : 'off']}
         onChange={(v) => set({ ...p, memoryGame: v === 'on' })}
       />
-      <Body soft>Early in each call Saathi gives three everyday words to remember and asks for them near the end: gentle practice, never a test. You see how many were recalled.</Body>
+      <Body soft>On alternate days, Saathi either gives three everyday words to remember and asks for them near the end, or asks them to name as many fruits, vegetables or animals as they can. Gentle practice, never a test; you see the scores in Trends.</Body>
     </>
   );
 }

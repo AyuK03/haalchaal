@@ -24,6 +24,8 @@ export type CallRecord = {
   medicines: { name: string; taken: boolean }[];
   /** Words recalled in the memory game (0-3); null or absent when it was not played to the end. */
   recall?: number | null;
+  /** Different things named in the naming game; null or absent when it was not played to the end. */
+  fluency?: number | null;
   /** What was said, for the end-of-call summary. Kept on the phone; capped. */
   transcript: Line[];
 };
@@ -103,6 +105,7 @@ export function summaryRow(rec: CallRecord, opts: { elderId: string; addressAs: 
     mood: ai?.mood ?? rec.mood ?? null,
     sleep: rec.sleep ?? null,
     recall: rec.recall ?? null,
+    fluency: rec.fluency ?? null,
     outing: outing?.slice(0, 120) ?? null,
     people_met: add(rec.people, ai?.people_met ?? []),
     concerns: add(add(rec.concerns, ai?.concerns ?? []), rec.callback ? [ASKED] : []),

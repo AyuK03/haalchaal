@@ -1,5 +1,6 @@
 import type { AgentConfig } from '../profile/compile';
 import { MAX_ANSWER, storyAskLine } from '../stories/check';
+import { NAMING_MORE, namedItems, namingIntro, type Category } from './fluency';
 import { WORDS, type Word } from './words';
 
 // What code (not the model) decides about one call, turn by turn: a warm follow-up
@@ -80,6 +81,9 @@ export const hintLine = (w: Word) => `कोई बात नहीं, एक �
 export type GameStep = 'ready' | 'introduced' | 'asked' | 'hinted' | 'done' | 'declined' | 'stopped';
 export type Game = { words: Word[]; step: GameStep; introTurn: number; recalled: string[] };
 
+/** The naming game (src/call/fluency.ts): one kind of thing, up to two turns of naming. */
+export type Naming = { category: Category; step: 'ready' | 'asked' | 'more' | 'done' | 'declined' | 'stopped'; named: string[] };
+
 /** A question the family sent ("Ask Papa"), asked once in this call; the answer is their own words. */
 export type StoryStep = {
   id: string;
@@ -101,6 +105,7 @@ export type CallPlan = {
   reminiscence?: string;
   reminisced: boolean;
   game: Game | null;
+  naming: Naming | null;
   story: StoryStep | null;
 };
 
@@ -137,6 +142,7 @@ export function newPlan(o: {
   followUp?: string;
   reminiscence?: string;
   words: Word[] | null;
+  naming?: Category | null;
   story?: { id: string; question: string; from: string | null } | null;
 }): CallPlan {
   return {
@@ -146,12 +152,14 @@ export function newPlan(o: {
     reminiscence: o.reminiscence,
     reminisced: false,
     game: o.words ? { words: o.words, step: 'ready', introTurn: 0, recalled: [] } : null,
+    naming: o.naming ? { category: o.naming, step: 'ready', named: [] } : null,
     story: o.story ? { ...o.story, step: 'ready', answer: [] } : null,
   };
 }
 
 const STORY_TURN = 3; // after the opening chat, like the question about the past it replaces
 const storyBusy = (s: StoryStep | null) => s?.step === 'asked' || s?.step === 'listening';
+const ENOUGH_NAMES = 8; // named this many at once: no need to ask for more
 
 /**
  * The plan for the reply to the parent's next message. `calm` is false when they
@@ -227,9 +235,46 @@ export function planTurn(p: CallPlan, input: { text: string; minutesLeft: number
     }
   }
 
+  let naming = p.naming;
+  if (naming) {
+    const kind = naming.category.en;
+    switch (naming.step) {
+      case 'ready':
+        if (turn > LAST_INTRO_TURN || input.minutesLeft <= 2) naming = { ...naming, step: 'stopped' };
+        else if (!append && turn >= INTRO_TURN && input.calm && !storyBusy(p.story)) {
+          naming = { ...naming, step: 'asked' };
+          append = namingIntro(naming.category);
+          plan.push(NO_QUESTION('starts a short naming game'));
+        }
+        break;
+      case 'asked':
+      case 'more': {
+        if (!input.calm) {
+          naming = { ...naming, step: 'stopped' };
+          break;
+        }
+        gentle = true;
+        const named = [...new Set([...naming.named, ...namedItems(input.text, naming.category)])];
+        if (naming.step === 'asked' && !named.length && declines(input.text)) {
+          naming = { ...naming, step: 'declined' };
+          plan.push('They would rather not play the naming game now. Say warmly that it is perfectly fine, and move on to something else.');
+        } else if (naming.step === 'asked' && named.length < ENOUGH_NAMES) {
+          naming = { ...naming, step: 'more', named };
+          append = NAMING_MORE;
+          plan.push(`They named ${named.length} ${kind} so far${named.length ? ` (${named.join(', ')})` : ''}. Praise them warmly in one short sentence and ask NO question: the app asks for more right after your reply.`);
+        } else {
+          naming = { ...naming, step: 'done', named };
+          plan.push(`Naming game over: they named ${named.length} ${kind}${named.length ? ` (${named.join(', ')})` : ''}. Praise them warmly, then move on.`);
+        }
+        plan.push(KIND);
+        break;
+      }
+    }
+  }
+
   let reminisced = p.reminisced;
   let story = p.story;
-  const gameAsking = game?.step === 'asked' || game?.step === 'hinted';
+  const gameAsking = game?.step === 'asked' || game?.step === 'hinted' || naming?.step === 'asked' || naming?.step === 'more';
   if (story) {
     const from = story.from ? clean(story.from) : 'the family';
     switch (story.step) {
@@ -265,7 +310,7 @@ export function planTurn(p: CallPlan, input: { text: string; minutesLeft: number
     reminisced = true;
   }
 
-  return { next: { ...p, turn, game, reminisced, story }, plan, gentle, append };
+  return { next: { ...p, turn, game, naming, reminisced, story }, plan, gentle, append };
 }
 
 /**
@@ -280,7 +325,9 @@ export function settle(p: CallPlan, t: TurnPlan, source: 'model' | 'template' | 
   const running = g && g.step !== 'done' && g.step !== 'declined';
   // A safety script mid-story: nothing said in it goes into the family's story book.
   const story = p.story && storyBusy(p.story) ? { ...p.story, step: 'stopped' as const, answer: [] } : p.story;
-  return { ...p, turn, game: running ? { ...g, step: 'stopped' } : g, story };
+  const n = p.naming;
+  const naming = n && (n.step === 'ready' || n.step === 'asked' || n.step === 'more') ? { ...n, step: 'stopped' as const } : n;
+  return { ...p, turn, game: running ? { ...g, step: 'stopped' } : g, naming, story };
 }
 
 /** What to send for the family's question after the call: null if it was never asked; answer null if not answered. */
@@ -290,6 +337,9 @@ export function storyOutcome(p: CallPlan): { id: string; answer: string | null }
   const words = s.answer.join(' ').replace(/\s+/g, ' ').trim().slice(0, MAX_ANSWER);
   return { id: s.id, answer: words || null };
 }
+
+/** How many different things they named; null when the naming game was not played to the end. */
+export const fluencyScore = (p: CallPlan): number | null => (p.naming?.step === 'done' ? p.naming.named.length : null);
 
 /** How many of the 3 words they recalled; null when the game was not played to the end. */
 export const recallScore = (p: CallPlan): number | null => (p.game?.step === 'done' ? p.game.recalled.length : null);

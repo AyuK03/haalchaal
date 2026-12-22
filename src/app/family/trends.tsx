@@ -6,7 +6,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { ChartCard, DayBars, DoseBar, BucketBars, LaneStrip, RecallChart } from '@/family/charts';
 import { loadTrends, type TrendState } from '@/family/load';
 import { buildReport, reportHtml, reportText } from '@/insights/report';
-import { coverageNote, medicinesTakeaway, minutesTakeaway, moodTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from '@/insights/takeaways';
+import { coverageNote, medicinesTakeaway, minutesTakeaway, moodTakeaway, namingTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from '@/insights/takeaways';
 import { buildInsights, shortDate, type Day, type Mood, type Period, type Sleep } from '@/insights/trends';
 import { shareOrPrint } from '@/family/share';
 import { BackLink, Body, Button, Card, Chips, Screen, Title } from '@/ui/components';
@@ -165,6 +165,16 @@ export default function Trends() {
           caption={RECALL_CAPTION}
         >
           {(w) => <RecallChart width={w} days={x.days} games={x.games} />}
+        </ChartCard>
+
+        <ChartCard
+          title="Naming game: things named"
+          takeaway={namingTakeaway(x)}
+          label={`${x.naming.length} games. How many fruits, vegetables or animals they named, with the average of the last 7 games.`}
+          empty={x.naming.length ? null : 'On other days Saathi asks them to name fruits, vegetables or animals; counts appear here once it has been played.'}
+          caption={RECALL_CAPTION}
+        >
+          {(w) => <RecallChart width={w} days={x.days} games={x.naming} max={Math.max(10, Math.ceil(Math.max(...x.naming.map((g) => g.score)) / 5) * 5)} unit="thing" />}
         </ChartCard>
       </View>
 

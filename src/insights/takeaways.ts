@@ -89,6 +89,15 @@ export function medicinesTakeaway(days: Day[]): string {
 
 export const RECALL_CAPTION = 'A gentle daily exercise, not a medical test. Mention a steady drop to the doctor.';
 
+export function namingTakeaway(x: Insights): string {
+  if (!x.naming.length) return 'The naming game was not played in this period.';
+  const t = x.namingTrend;
+  if (t?.dropped) return `Fewer lately: about ${Math.round(t.recent)} named in the last 7 games, ${Math.round(t.earlier)} before. A pattern worth mentioning to the doctor.`;
+  const avg = x.naming.reduce((n, g) => n + g.score, 0) / x.naming.length;
+  if (!t) return `About ${Math.round(avg)} named each time over ${plural(x.naming.length, 'game')}; the trend shows after 14 games.`;
+  return `Steady: about ${Math.round(avg)} named each time over ${plural(x.naming.length, 'game')}.`;
+}
+
 export function recallTakeaway(x: Insights): string {
   if (!x.games.length) return 'The memory game was not played in this period.';
   if (x.recall?.dropped)

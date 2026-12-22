@@ -1,4 +1,4 @@
-import { medicinesTakeaway, minutesTakeaway, moodTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from './takeaways';
+import { medicinesTakeaway, minutesTakeaway, moodTakeaway, namingTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from './takeaways';
 import { palette } from '../ui/tokens';
 import { shortDate, type Insights } from './trends';
 
@@ -44,6 +44,7 @@ export function buildReport(x: Insights, name: string): Report {
       { heading: 'Going out and people', lines: [outingsTakeaway(x)] },
       { heading: 'Medicines', lines: [medicinesTakeaway(days)] },
       { heading: 'Memory game (3 words)', lines: [recallTakeaway(x), RECALL_CAPTION] },
+      { heading: 'Naming game (fruits, vegetables, animals)', lines: [namingTakeaway(x)] },
       { heading: 'Concerns mentioned', lines: topConcerns.length ? topConcerns.map(([c, n]) => (n > 1 ? `${c} (${n} days)` : c)) : ['None mentioned.'] },
       {
         heading: 'Alerts',
