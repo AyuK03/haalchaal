@@ -14,7 +14,7 @@ import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
 import { newConversation, converse, type Conversation } from '@/call/conversation';
 import { callMedicineRows } from '@/call/medicines';
-import { localDate, recallScore, wordsUsed } from '@/call/plan';
+import { localDate, recallScore, storyOutcome, wordsUsed } from '@/call/plan';
 import { prepareCall } from '@/call/prepare';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
 import { emptyBook } from '@/memory/memories';
@@ -22,7 +22,7 @@ import { rememberCall, rememberTurn } from '@/memory/store';
 import { playNote, stopNote } from '@/notes/audio';
 import type { OpeningStep } from '@/notes/check';
 import { markDelivered } from '@/notes/notes';
-import { raiseAlerts, saveCall } from '@/sync/device';
+import { raiseAlerts, saveCall, saveStoryOutcome } from '@/sync/device';
 import { compileProfile, type AgentConfig } from '@/profile/compile';
 import { CallOrb } from '@/ui/CallOrb';
 import { Button } from '@/ui/components';
@@ -137,6 +137,9 @@ export default function Talk() {
           void rememberCall(record.current, c ? wordsUsed(c.plan) : [], localDate(new Date()));
           void saveCall(record.current, slot, cfg.current.privateNames, c ? callMedicineRows(cfg.current.medicines, c.doses, record.current.medicines) : []);
         }
+        // The family's question, if Saathi asked it: their answer in their own words, or "not this time".
+        const story = c ? storyOutcome(c.plan) : null;
+        if (story) void saveStoryOutcome(story, String(startedAt.current));
         if (from === 'call') Ring?.releaseLockScreen(); // a call answered on the lock screen ends there
         record.current = null;
         if (recorder.isRecording) recorder.stop().catch(() => {});

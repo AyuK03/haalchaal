@@ -151,3 +151,11 @@ export async function recordRingOutcomes(now = Date.now()) {
   if (settled.length) await AsyncStorage.setItem(RECORDED_KEY, JSON.stringify([...done].slice(-60)));
   void syncNow();
 }
+
+/** What the parent said to the family's question (null: asked, not answered). Queued, so it survives a lost connection. */
+export async function saveStoryOutcome(o: { id: string; answer: string | null }, callSlot: string) {
+  const elderId = await pairedElderId();
+  if (!elderId) return;
+  await outbox.enqueue('story_answers', { elder_id: elderId, story_id: o.id, answer: o.answer }, await stableId(`${elderId}:story:${o.id}:${callSlot}`));
+  void syncNow();
+}

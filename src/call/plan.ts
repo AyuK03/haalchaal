@@ -1,4 +1,5 @@
 import type { AgentConfig } from '../profile/compile';
+import { MAX_ANSWER, storyAskLine } from '../stories/check';
 import { WORDS, type Word } from './words';
 
 // What code (not the model) decides about one call, turn by turn: a warm follow-up
@@ -44,7 +45,7 @@ export function pickWords(recent: { hi: string; date: string }[], today: string,
 }
 
 // Nukta and chandrabindu dropped, Roman doubled letters collapsed: "ghadi" = "घडी" = "घड़ी", "aam" = "am".
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s
     .normalize('NFC')
     .toLowerCase()
@@ -52,7 +53,7 @@ const norm = (s: string) =>
     .replace(/\u0901/g, '\u0902')
     .replace(/([a-z])\1+/g, '$1');
 
-const tokens = (s: string) => norm(s).split(/[^a-z\u0900-\u0963\u0966-\u097F]+/).filter(Boolean);
+export const tokens = (s: string) => norm(s).split(/[^a-z\u0900-\u0963\u0966-\u097F]+/).filter(Boolean);
 
 /** The game words (in Devanagari) the parent said, in any spelling or in English. */
 export function recalledWords(text: string, words: Word[]): string[] {
@@ -63,6 +64,10 @@ export function recalledWords(text: string, words: Word[]): string[] {
 }
 
 const DECLINE = /(nahi|nahin|nhi|na) khel|reh?ne d|rah?ne d|chod|bad me|man nahi|skip|नहीं खेल|नही खेल|रहने द|छोड|बाद में|मन नहीं/;
+const NO_STORY = /(nahi|nahin|nhi) bata|yad nahi|pata nahi|bhul gay|reh?ne d|rah?ne d|bad me|man nahi|नहीं बता|याद नहीं|पता नहीं|भूल गय|रहने द|बाद में|मन नहीं/;
+
+/** "yaad nahi", "nahi batana", "baad me": no story today, and that is fine. */
+export const noStory = (text: string) => NO_STORY.test(norm(text));
 
 /** "nahi khelna", "rehne do", "baad me": they would rather not play now. */
 export const declines = (text: string) => DECLINE.test(norm(text));
@@ -74,6 +79,15 @@ export const hintLine = (w: Word) => `कोई बात नहीं, एक �
 
 export type GameStep = 'ready' | 'introduced' | 'asked' | 'hinted' | 'done' | 'declined' | 'stopped';
 export type Game = { words: Word[]; step: GameStep; introTurn: number; recalled: string[] };
+
+/** A question the family sent ("Ask Papa"), asked once in this call; the answer is their own words. */
+export type StoryStep = {
+  id: string;
+  question: string;
+  from: string | null;
+  step: 'ready' | 'asked' | 'listening' | 'done' | 'declined' | 'stopped';
+  answer: string[];
+};
 
 // --- The call plan -------------------------------------------------------------
 
@@ -87,6 +101,7 @@ export type CallPlan = {
   reminiscence?: string;
   reminisced: boolean;
   game: Game | null;
+  story: StoryStep | null;
 };
 
 export type TurnPlan = {
@@ -117,7 +132,13 @@ export function reminiscenceTopic(c: Pick<AgentConfig, 'hometown' | 'interests' 
   return topics.length ? topics[dayNumber % topics.length] : undefined;
 }
 
-export function newPlan(o: { addressAs: string; followUp?: string; reminiscence?: string; words: Word[] | null }): CallPlan {
+export function newPlan(o: {
+  addressAs: string;
+  followUp?: string;
+  reminiscence?: string;
+  words: Word[] | null;
+  story?: { id: string; question: string; from: string | null } | null;
+}): CallPlan {
   return {
     addressAs: o.addressAs,
     turn: 0,
@@ -125,8 +146,12 @@ export function newPlan(o: { addressAs: string; followUp?: string; reminiscence?
     reminiscence: o.reminiscence,
     reminisced: false,
     game: o.words ? { words: o.words, step: 'ready', introTurn: 0, recalled: [] } : null,
+    story: o.story ? { ...o.story, step: 'ready', answer: [] } : null,
   };
 }
+
+const STORY_TURN = 3; // after the opening chat, like the question about the past it replaces
+const storyBusy = (s: StoryStep | null) => s?.step === 'asked' || s?.step === 'listening';
 
 /**
  * The plan for the reply to the parent's next message. `calm` is false when they
@@ -151,7 +176,7 @@ export function planTurn(p: CallPlan, input: { text: string; minutesLeft: number
     switch (game.step) {
       case 'ready':
         if (turn > LAST_INTRO_TURN || input.minutesLeft <= 2) game = { ...game, step: 'stopped' };
-        else if (turn >= INTRO_TURN && input.calm) {
+        else if (turn >= INTRO_TURN && input.calm && !storyBusy(p.story)) {
           game = { ...game, step: 'introduced', introTurn: turn };
           append = introLine(words);
           plan.push(NO_QUESTION('starts a short word game'));
@@ -159,7 +184,7 @@ export function planTurn(p: CallPlan, input: { text: string; minutesLeft: number
         break;
       case 'introduced': {
         const since = turn - game.introTurn;
-        if (since >= 2 && (input.minutesLeft <= 2 || since >= 4) && input.calm) {
+        if (since >= 2 && (input.minutesLeft <= 2 || since >= 4) && input.calm && !storyBusy(p.story)) {
           game = { ...game, step: 'asked' };
           append = askLine(p.addressAs);
           plan.push(NO_QUESTION('asks them for the three words'));
@@ -203,25 +228,67 @@ export function planTurn(p: CallPlan, input: { text: string; minutesLeft: number
   }
 
   let reminisced = p.reminisced;
+  let story = p.story;
+  const gameAsking = game?.step === 'asked' || game?.step === 'hinted';
+  if (story) {
+    const from = story.from ? clean(story.from) : 'the family';
+    switch (story.step) {
+      case 'ready':
+        if (!append && !gameAsking && turn >= STORY_TURN && input.calm && input.minutesLeft > 1) {
+          story = { ...story, step: 'asked' };
+          append = storyAskLine(story.from, story.question);
+          plan.push(NO_QUESTION('asks them a question their family sent'));
+          reminisced = true; // that is this call's question about the past
+        }
+        break;
+      case 'asked':
+        if (!input.calm) story = { ...story, step: 'stopped' };
+        else if (noStory(input.text)) {
+          story = { ...story, step: 'declined' };
+          plan.push(`They would rather not answer ${from}'s question now, or do not remember. Say warmly that it is perfectly fine and that memories often come back another day; then move on.`);
+        } else {
+          story = { ...story, step: 'listening', answer: [input.text] };
+          plan.push(
+            `They are answering ${from}'s question about their life. Listen warmly: reflect one detail they shared and ask ONE gentle follow-up about the same memory (who was there, how it felt). Stay on this memory; do not say goodbye.`,
+          );
+        }
+        break;
+      case 'listening':
+        // A sad memory is still their story: keep what they said, and let the low-mood care take over.
+        story = { ...story, step: 'done', answer: [...story.answer, input.text] };
+        if (input.calm) plan.push(`Thank them warmly for sharing this memory and say you will pass it on to ${from}. Then move on.`);
+        break;
+    }
+  }
   if (!append && !reminisced && turn >= 3 && p.reminiscence && input.calm) {
     plan.push(`In this reply, after responding to what they said, ask one warm question about a happy memory from the past connected to ${p.reminiscence}. Only one question.`);
     reminisced = true;
   }
 
-  return { next: { ...p, turn, game, reminisced }, plan, gentle, append };
+  return { next: { ...p, turn, game, reminisced, story }, plan, gentle, append };
 }
 
 /**
  * What the plan becomes once the turn is answered. Only a model reply carries the plan's
  * step; a safety script stops the game (no score), and a fallback line tries the step again.
  */
-export function settle(p: CallPlan, t: TurnPlan, source: 'model' | 'template' | 'fallback'): CallPlan {
+export function settle(p: CallPlan, t: TurnPlan, source: 'model' | 'template' | 'fallback' | 'app'): CallPlan {
   if (source === 'model') return t.next;
   const turn = p.turn + 1;
-  if (source === 'fallback') return { ...p, turn };
+  if (source === 'fallback' || source === 'app') return { ...p, turn };
   const g = p.game;
   const running = g && g.step !== 'done' && g.step !== 'declined';
-  return { ...p, turn, game: running ? { ...g, step: 'stopped' } : g };
+  // A safety script mid-story: nothing said in it goes into the family's story book.
+  const story = p.story && storyBusy(p.story) ? { ...p.story, step: 'stopped' as const, answer: [] } : p.story;
+  return { ...p, turn, game: running ? { ...g, step: 'stopped' } : g, story };
+}
+
+/** What to send for the family's question after the call: null if it was never asked; answer null if not answered. */
+export function storyOutcome(p: CallPlan): { id: string; answer: string | null } | null {
+  const s = p.story;
+  if (!s || s.step === 'ready') return null;
+  const words = s.answer.join(' ').replace(/\s+/g, ' ').trim().slice(0, MAX_ANSWER);
+  return { id: s.id, answer: words || null };
 }
 
 /** How many of the 3 words they recalled; null when the game was not played to the end. */

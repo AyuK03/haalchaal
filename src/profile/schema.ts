@@ -13,19 +13,30 @@ export const medicineSchema = z.object({
   forCondition: z.enum(conditionIds).optional(),
 });
 
+// International format with the country code, so the parent's phone in India can
+// reach a son in London: "+447700900123", "+919812345678".
+const phone = z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'Use the international format, e.g. +919812345678');
+
 export const personSchema = z.object({
   name: shortText,
   relation: z.string().trim().max(40), // "beta", "padosi", "purani saheli"
-  photoUri: z.string().optional(),
+  // "अपने लोग" on the parent's phone: the photo's path in the private "photos" bucket, one line about them, a number to call.
+  photoUri: z.string().max(120).optional(),
+  about: z.string().trim().max(100).optional(), // "लंदन में रहता है, हर रविवार फ़ोन करता है"
+  phone: phone.optional(),
 });
 
-// International format with the country code, so the parent's phone in India can
-// reach a son in London: "+447700900123", "+919812345678".
 export const contactSchema = z.object({
   name: shortText,
   relation: z.string().trim().max(40), // "beta", "padosi"
-  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'Use the international format, e.g. +919812345678'),
+  phone,
   email: z.email().max(120).optional(),
+});
+
+// Something the parent asks again and again, and the family's answer, given the same calm way every time.
+export const answerSchema = z.object({
+  asks: z.string().trim().min(3).max(100), // "Rahul kab aayega?"
+  say: z.string().trim().min(2).max(160), // "Rahul Holi par aayega, 14 March ko"
 });
 
 export const routineSchema = z.object({
@@ -60,6 +71,7 @@ export const careProfileSchema = z.object({
   interests: z.array(z.string().trim().max(60)).max(10).default([]),
   hometown: z.string().trim().max(60).optional(),
   people: z.array(personSchema).max(15).default([]),
+  answers: z.array(answerSchema).max(10).default([]),
   // Who the Help button reaches, in order: the first one is called straight away.
   emergencyContacts: z.array(contactSchema).max(5).default([]),
   // The gentle three-word recall game in each call (src/call/plan.ts).

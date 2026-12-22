@@ -17,17 +17,21 @@ export function validateDeleteRequest(body: unknown): { ok: true; request: Delet
 }
 
 export const NOTES_BUCKET = 'notes';
+export const PHOTOS_BUCKET = 'photos';
 
 /**
- * Object names inside the notes bucket, from what the database returned: a stored
+ * Object names inside a bucket, from what the database returned: a stored
  * path may carry the bucket name in front. Anything that could reach outside the
  * bucket is dropped.
  */
-export function bucketPaths(paths: unknown): string[] {
+export function bucketPaths(paths: unknown, bucket = NOTES_BUCKET): string[] {
   if (!Array.isArray(paths)) return [];
   const clean = paths
     .filter((p): p is string => typeof p === 'string')
-    .map((p) => p.replace(/^\/+/, '').replace(new RegExp(`^${NOTES_BUCKET}/`), ''))
+    .map((p) => p.replace(/^\/+/, '').replace(new RegExp(`^${bucket}/`), ''))
     .filter((p) => p && !p.split('/').includes('..'));
   return [...new Set(clean)];
 }
+
+/** Parent ids from the database's answer; only real ids, so a folder sweep can never reach the whole bucket. */
+export const elderIds = (ids: unknown): string[] => (Array.isArray(ids) ? [...new Set(ids.filter((i): i is string => typeof i === 'string' && UUID.test(i)))] : []);

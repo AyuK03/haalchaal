@@ -1,9 +1,10 @@
-import type { FamilyNote, Memory } from '../agent/prompt';
+import { PROMPT_VERSION, type FamilyNote, type Memory } from '../agent/prompt';
 import { runTurn, type CallState, type Llm, type TurnResult } from '../agent/turn';
 import type { AgentConfig } from '../profile/compile';
 import { classify } from '../safety/classify';
 import { healthTermsIn } from '../safety/output';
 import { followUpId, pickMemories, type MemoryBook } from '../memory/memories';
+import { asksIfTaken, medicineAnswer } from './medicine-check';
 import { dosesToAsk, medicinesToAsk, type DueDose, type ReminderOutcome } from './medicines';
 import { localDate, newPlan, pickWords, planTurn, reminiscenceTopic, settle, type CallPlan } from './plan';
 
@@ -15,9 +16,11 @@ export type Conversation = {
   plan: CallPlan;
   memories: Memory[];
   doses: DueDose[];
+  /** Today's reminder log, for "did I take my medicine?". */
+  log: ReminderOutcome[];
   notes: FamilyNote[];
   /** Medicines answered about so far in this call. */
-  answered: { name: string }[];
+  answered: { name: string; taken: boolean }[];
 };
 
 export function newConversation(o: {
@@ -27,6 +30,8 @@ export function newConversation(o: {
   notes: FamilyNote[];
   now: Date;
   rand?: () => number;
+  /** The family's next question for the parent, if any (src/stories). */
+  story?: { id: string; question: string; from: string | null } | null;
 }): Conversation {
   const today = localDate(o.now);
   const memories = pickMemories(o.book, today);
@@ -36,9 +41,11 @@ export function newConversation(o: {
       followUp: followUpId(o.book, memories),
       reminiscence: reminiscenceTopic(o.config, Math.floor(Date.parse(today) / 86_400_000)),
       words: o.config.memoryGame ? pickWords(o.book.words, today, o.rand) : null,
+      story: o.story,
     }),
     memories,
     doses: dosesToAsk(o.config.medicines, o.log, o.now),
+    log: o.log,
     notes: o.notes,
     answered: [],
   };
@@ -53,12 +60,22 @@ export async function converse(
   call: CallState,
   text: string,
   config: AgentConfig,
-  o: { partOfDay: 'morning' | 'afternoon' | 'evening'; minutesLeft: number; llm: Llm },
+  o: { partOfDay: 'morning' | 'afternoon' | 'evening'; minutesLeft: number; llm: Llm; now?: Date },
 ): Promise<TurnResult> {
   // Health words in this call's memories were raised by the parent in an earlier call, so
   // a follow-up ("कल घुटने में दर्द था, अब कैसा है?") passes the off-profile health check.
   for (const m of conv.memories) healthTermsIn(m.text).forEach((t) => call.parentTerms.add(t));
-  const calm = call.session.state === 'normal' && !classify(text).has('low_mood');
+  const signals = classify(text);
+  // "Did I take my medicine?" is answered from the log by code, when no safety rule fired.
+  if (call.session.state === 'normal' && !signals.size && asksIfTaken(text)) {
+    const taken = conv.answered.filter((a) => a.taken).map((a) => a.name);
+    const reply = medicineAnswer(config.medicines, conv.log, taken, o.now ?? new Date());
+    call.history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+    healthTermsIn(text).forEach((t) => call.parentTerms.add(t));
+    conv.plan = settle(conv.plan, planTurn(conv.plan, { text, minutesLeft: o.minutesLeft, calm: false }), 'app');
+    return { reply, source: 'app', alerts: [], actions: [], tools: [], violations: [], modelCalls: 0, endCall: false, promptVersion: PROMPT_VERSION };
+  }
+  const calm = call.session.state === 'normal' && !signals.has('low_mood');
   const t = planTurn(conv.plan, { text, minutesLeft: o.minutesLeft, calm });
   const r = await runTurn(
     call,
@@ -76,7 +93,7 @@ export async function converse(
     o.llm,
   );
   conv.plan = settle(conv.plan, t, r.source);
-  for (const tool of r.tools) if (tool.tool === 'log_medicine') conv.answered.push({ name: tool.name });
+  for (const tool of r.tools) if (tool.tool === 'log_medicine') conv.answered.push({ name: tool.name, taken: tool.taken });
   if (r.source !== 'model' || !t.append || r.endCall) return r;
   const reply = `${r.reply} ${t.append}`;
   // The model sees the whole line next turn, so it knows the game is on.

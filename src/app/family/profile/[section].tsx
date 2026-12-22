@@ -9,17 +9,24 @@ import type { CareProfile } from '@/profile/schema';
 import { isSection, SECTIONS, type Section } from '@/profile/sections';
 import { BackLink, Body, Button, Card, Chips, Field, Label, Screen, Title } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
+import { PersonPhoto } from '@/people/PersonPhoto';
+import { photoUrls, pickAndUploadPhoto } from '@/people/photos';
 import { MAX_CALLS, tooClose } from '@/ring/schedule';
 import { TimePicker } from '@/ui/TimePicker';
 import { display } from '@/ui/time';
 import { fonts, palette, space } from '@/ui/tokens';
 
-type Edit = { p: CareProfile; set: (p: CareProfile) => void };
+type Edit = { p: CareProfile; set: (p: CareProfile) => void; elderId: string };
 
 const CALL_PRESETS = ['09:00', '10:30', '12:00', '16:00', '18:00', '19:30'];
 const LENGTHS = [3, 5, 8, 10, 15];
 const MEDICINE_PRESETS = ['08:00', '09:00', '13:00', '14:00', '20:00', '21:00'];
-const MAX = { medicines: 15, contacts: 5, routines: 8, interests: 10, people: 15, times: 6 };
+const MAX = { medicines: 15, contacts: 5, routines: 8, interests: 10, people: 15, answers: 10, times: 6 };
+const ASK_EXAMPLES = [
+  { asks: 'Rahul kab aayega?', say: 'Rahul Holi par aayega, 14 March ko. Har Sunday phone karta hai.' },
+  { asks: 'Maine khana khaya?', say: 'Dopahar ka khana Sunita didi 1 baje deti hain.' },
+  { asks: 'Pension kab aayegi?', say: 'Pension har mahine ki 1 tareekh ko bank mein aa jaati hai. Rohit dekh leta hai.' },
+];
 
 /** Replace, remove or move item `i` of a list. */
 const put = <T,>(xs: T[], i: number, x: T) => xs.map((y, j) => (j === i ? x : y));
@@ -204,19 +211,87 @@ function Interests({ p, set }: Edit) {
   );
 }
 
-function People({ p, set }: Edit) {
+function PersonPhotoField({ x, elderId, onChange }: { x: CareProfile['people'][number]; elderId: string; onChange: (photoUri?: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState<string | undefined>();
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (x.photoUri) photoUrls([x.photoUri]).then((u) => setUrl(u[x.photoUri!])).catch(() => {});
+  }, [x.photoUri]);
+  const pick = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const path = await pickAndUploadPhoto(elderId);
+      // The old file stays until the parent's data is deleted: the profile may not be saved.
+      if (path) onChange(path);
+    } catch {
+      setError('Could not add the photo. Check the connection and try again.');
+    }
+    setBusy(false);
+  };
+  return (
+    <View style={styles.photoRow}>
+      <PersonPhoto name={x.name || '?'} path={x.photoUri} url={url} size={72} />
+      <View style={{ flex: 1, gap: space.xs }}>
+        <Button label={busy ? 'Adding…' : x.photoUri ? 'Change photo' : '+ Add a photo'} variant="secondary" onPress={() => void (busy || pick())} />
+        {x.photoUri ? (
+          <Pressable accessibilityRole="button" onPress={() => onChange(undefined)} style={styles.action}>
+            <Text style={[styles.actionText, { color: palette.danger }]}>Remove photo</Text>
+          </Pressable>
+        ) : null}
+        {error ? <Body soft>{error}</Body> : null}
+      </View>
+    </View>
+  );
+}
+
+function People({ p, set, elderId }: Edit) {
   const ps = p.people;
+  const edit = (i: number, change: Partial<CareProfile['people'][number]>) => set({ ...p, people: put(ps, i, { ...ps[i], ...change }) });
   return (
     <>
-      <Body soft>People Saathi can ask about: family, neighbours, old friends.</Body>
+      <Body soft>Family, neighbours, old friends. With a photo, they show on the parent’s phone under “अपने लोग”: a tap says who they are, for days when faces are hard to place.</Body>
       {ps.map((x, i) => (
         <Card key={i} style={{ gap: space.sm }}>
-          <Field label="Name" value={x.name} onChangeText={(name) => set({ ...p, people: put(ps, i, { ...x, name }) })} placeholder="Mrs Verma" />
-          <Field label="Relation" value={x.relation} onChangeText={(relation) => set({ ...p, people: put(ps, i, { ...x, relation }) })} placeholder="neighbour, old friend" />
-          <ItemActions i={i} count={ps.length} onRemove={() => set({ ...p, people: drop(ps, i) })} />
+          <PersonPhotoField x={x} elderId={elderId} onChange={(photoUri) => edit(i, { photoUri })} />
+          <Field label="Name" value={x.name} onChangeText={(name) => edit(i, { name })} placeholder="Rohit" />
+          <Field label="Relation" value={x.relation} onChangeText={(relation) => edit(i, { relation })} placeholder="बेटा, पड़ोसी, पुरानी सहेली" />
+          <Field label="One line about them, as Saathi should say it (optional)" value={x.about ?? ''} onChangeText={(about) => edit(i, { about })} placeholder="लंदन में रहता है, हर रविवार फ़ोन करता है" />
+          <Field label="Phone with country code (optional)" value={x.phone ?? ''} onChangeText={(phone) => edit(i, { phone })} keyboardType="phone-pad" placeholder="+44 7700 900123" autoComplete="tel" />
+          <ItemActions i={i} count={ps.length} onMove={(by) => set({ ...p, people: move(ps, i, by) })} onRemove={() => set({ ...p, people: drop(ps, i) })} />
         </Card>
       ))}
       {ps.length < MAX.people ? <Button label="+ Add a person" variant="secondary" onPress={() => set({ ...p, people: [...ps, { name: '', relation: '' }] })} /> : null}
+    </>
+  );
+}
+
+function Answers({ p, set }: Edit) {
+  const xs = p.answers;
+  const edit = (i: number, change: Partial<CareProfile['answers'][number]>) => set({ ...p, answers: put(xs, i, { ...xs[i], ...change }) });
+  return (
+    <>
+      <Body soft>Memory loss brings some questions back many times a day. Write your answer once: Saathi gives it the same calm way every time, and never says “you asked already”.</Body>
+      {xs.map((x, i) => (
+        <Card key={i} style={{ gap: space.sm }}>
+          <Field label="When they ask" value={x.asks} onChangeText={(asks) => edit(i, { asks })} placeholder="Rahul kab aayega?" />
+          <Field label="Saathi answers" value={x.say} onChangeText={(say) => edit(i, { say })} placeholder="Rahul Holi par aayega, 14 March ko." multiline />
+          <ItemActions i={i} count={xs.length} onRemove={() => set({ ...p, answers: drop(xs, i) })} />
+        </Card>
+      ))}
+      {xs.length < MAX.answers ? <Button label="+ Add a question" variant="secondary" onPress={() => set({ ...p, answers: [...xs, { asks: '', say: '' }] })} /> : null}
+      {!xs.length ? (
+        <>
+          <Label>Examples to start from</Label>
+          {ASK_EXAMPLES.map((e) => (
+            <Pressable key={e.asks} accessibilityRole="button" accessibilityHint="Adds this example to edit" onPress={() => set({ ...p, answers: [...xs, e] })} style={styles.example}>
+              <Text style={styles.exampleAsk}>“{e.asks}”</Text>
+              <Text style={styles.exampleSay}>{e.say}</Text>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
     </>
   );
 }
@@ -306,6 +381,7 @@ const EDITORS: Record<Section, (e: Edit) => ReactNode> = {
   routines: Routines,
   interests: Interests,
   people: People,
+  answers: Answers,
   conditions: Conditions,
   home: Home,
 };
@@ -347,7 +423,7 @@ export default function EditSection() {
       <Screen>
         <BackLink label="Care profile" fallback="/family/profile" />
         <Title>{SECTIONS[section]}</Title>
-        {draft ? <Editor p={draft} set={setDraft} /> : null}
+        {draft && doc ? <Editor p={draft} set={setDraft} elderId={doc.elderId} /> : null}
         {error ? (
           <Card tone="danger">
             <Body>{error}</Body>
@@ -369,4 +445,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.md },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.xs },
   actionText: { fontFamily: fonts.semibold, fontSize: 15, color: palette.peacock },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  example: { borderWidth: 1, borderColor: palette.sandDeep, borderRadius: 14, padding: space.md, gap: 2 },
+  exampleAsk: { fontFamily: fonts.semibold, fontSize: 16, color: palette.ink },
+  exampleSay: { fontFamily: fonts.regular, fontSize: 15, color: palette.inkSoft },
 });

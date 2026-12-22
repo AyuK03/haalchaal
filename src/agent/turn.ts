@@ -26,7 +26,8 @@ export type CallState = {
 
 export type TurnResult = {
   reply: string;
-  source: 'template' | 'model' | 'fallback';
+  /** app: answered by code from the phone's own records (src/call/medicine-check.ts). */
+  source: 'template' | 'model' | 'fallback' | 'app';
   template?: TemplateId;
   /** Which detector sent this turn to a fixed script. */
   detectedBy?: 'rules' | 'model';

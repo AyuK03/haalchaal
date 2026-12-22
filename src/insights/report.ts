@@ -58,7 +58,7 @@ export function reportText(r: Report): string {
   return [r.title, r.subtitle, '', ...r.sections.flatMap((s) => [s.heading.toUpperCase(), ...s.lines.map((l) => `• ${l}`), '']), r.footer].join('\n');
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** A standalone printable page (everything escaped: names and concerns come from calls). */
 export function reportHtml(r: Report): string {

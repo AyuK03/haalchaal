@@ -32,6 +32,8 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
       'Medicine reminders: whether each reminder was taken, put off or missed.',
       'Help and "Where am I?": an alert with the location at that moment, sent to the family.',
       'Family notes: the text or voice note a family member sends, and when it was played.',
+      'Stories: a question a family member sends, and the parent\'s spoken answer written out word for word. Saathi says who asked and that the answer goes to them before the parent answers; an answer given while a safety script runs is never kept.',
+      'Family photos the family adds for "अपने लोग", shrunk to a small size and kept in a private store only the family and the parent\'s paired phone can open.',
       'The parent\'s yes or no to Saathi\'s calls, with the date.',
     ],
   },
@@ -56,7 +58,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
   {
     heading: 'Who in the family sees what',
     points: [
-      'Members of the parent\'s family circle see the summaries, alerts, medicine outcomes, trends and notes for that parent. A family admin invites members and chooses each person\'s role.',
+      'Members of the parent\'s family circle see the summaries, alerts, medicine outcomes, trends, notes, stories and photos for that parent. A family admin invites members and chooses each person\'s role.',
       'An alert about the parent being hurt or mistreated goes only to the family\'s safety contact, not to everyone.',
       'Nobody outside the family circle can read a family\'s data; the database enforces this for every table.',
     ],

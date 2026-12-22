@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { Printer, Share2 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { ChartCard, DayBars, DoseBar, BucketBars, LaneStrip, RecallChart } from '@/family/charts';
 import { loadTrends, type TrendState } from '@/family/load';
 import { buildReport, reportHtml, reportText } from '@/insights/report';
 import { coverageNote, medicinesTakeaway, minutesTakeaway, moodTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from '@/insights/takeaways';
 import { buildInsights, shortDate, type Day, type Mood, type Period, type Sleep } from '@/insights/trends';
+import { shareOrPrint } from '@/family/share';
 import { BackLink, Body, Button, Card, Chips, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
@@ -46,20 +47,6 @@ function useTrends(): TrendState {
   return state;
 }
 
-/** Phones share the report as text; the web opens a clean page and prints it. */
-async function shareReport(title: string, text: string, html: string) {
-  if (Platform.OS !== 'web') {
-    await Share.share({ title, message: text });
-    return;
-  }
-  const w = window.open('', '_blank');
-  if (!w) return window.print(); // pop-ups blocked: print this page instead
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  w.print();
-}
-
 export default function Trends() {
   const state = useTrends();
   const [period, setPeriod] = useState<Period>('month');
@@ -95,7 +82,7 @@ export default function Trends() {
   const empty = noCalls ? `No calls in ${range}. Each daily call adds a day here.` : null;
   const report = () => {
     const r = buildReport(x, ready.name && ready.name !== who ? `${ready.name} (${who})` : who);
-    shareReport(r.title, reportText(r), reportHtml(r)).catch(() => {});
+    shareOrPrint(r.title, reportText(r), reportHtml(r)).catch(() => {});
   };
 
   return (

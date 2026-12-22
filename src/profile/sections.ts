@@ -13,6 +13,7 @@ export const SECTIONS = {
   routines: 'Routines',
   interests: 'Interests',
   people: 'Important people',
+  answers: 'Things they often ask',
   conditions: 'Conditions',
   home: 'Home',
 } as const;
@@ -45,8 +46,15 @@ export function sectionSummary(section: Section, p: CareProfile): string {
       return list(p.routines.map((r) => r.label), 'None');
     case 'interests':
       return list([...p.interests, ...(p.hometown ? [`from ${p.hometown}`] : [])], 'None');
-    case 'people':
-      return list(p.people.map((x) => (x.relation ? `${x.name} (${x.relation})` : x.name)), 'None');
+    case 'people': {
+      if (!p.people.length) return 'None. Add family with a photo: they show on the parent’s phone under “अपने लोग”.';
+      const photos = p.people.filter((x) => x.photoUri).length;
+      return `${list(p.people.map((x) => (x.relation ? `${x.name} (${x.relation})` : x.name)), 'None')}${photos ? ` · ${photos} with a photo` : ''}`;
+    }
+    case 'answers':
+      return p.answers.length
+        ? `${p.answers.length} ${p.answers.length === 1 ? 'answer' : 'answers'}: ${p.answers.map((a) => `“${a.asks}”`).join(', ')}`
+        : 'None. Write the answer once; Saathi gives it calmly every time they ask.';
     case 'conditions':
       return list(p.conditions.map((c) => conditionLabels[c].en), 'None: Saathi asks no health questions');
     case 'home':
@@ -67,6 +75,12 @@ export function tidy(p: CareProfile): CareProfile {
     medicines: p.medicines.map(({ dose, ...m }) => ({ ...m, ...(dose?.trim() ? { dose } : {}) })),
     emergencyContacts: p.emergencyContacts.map(({ email, ...c }) => ({ ...c, phone: c.phone.replace(/[\s\-().]/g, ''), ...(email?.trim() ? { email: email.trim() } : {}) })),
     interests: p.interests.filter((x) => x.trim()),
+    people: p.people.map(({ about, phone, ...x }) => ({
+      ...x,
+      ...(about?.trim() ? { about: about.trim() } : {}),
+      ...(phone?.trim() ? { phone: phone.replace(/[\s\-().]/g, '') } : {}),
+    })),
+    answers: p.answers.filter((a) => a.asks.trim() || a.say.trim()),
     hometown: p.hometown?.trim() || undefined,
     home: tidyHome(p.home),
   };
@@ -80,6 +94,10 @@ const FIELD: Record<string, string> = {
   emergencyContacts: 'Contact',
   routines: 'Routine',
   people: 'Person',
+  answers: 'Answer',
+  asks: 'question',
+  say: 'answer',
+  about: 'about them',
   interests: 'Interest',
   label: 'name',
   dose: 'dose',

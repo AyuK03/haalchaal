@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall, Settings, Users } from 'lucide-react-native';
+import { Bell, BookOpen, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall, Settings, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -234,6 +234,13 @@ export default function Today() {
           onPress={() => router.push('/family/notes')}
         />
       )}
+      <Button
+        label={sample ? 'Stories in their own words' : `Ask ${day.addressAs} a question: stories`}
+        variant="quiet"
+        icon={<BookOpen color={palette.ink} size={20} />}
+        hint="Saathi asks your question in the next call and brings back the answer as a story you keep"
+        onPress={() => router.push('/family/stories')}
+      />
       <Button
         label="Trends: weeks and months"
         variant="quiet"
