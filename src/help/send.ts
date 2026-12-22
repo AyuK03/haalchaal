@@ -9,7 +9,7 @@ import { helpDetail, helpPlan, helpReport, helpSms, smsComposer, type Place } fr
 
 export type HelpOutcome = {
   others: EmergencyContact[];
-  composer: string | null; // set when the SMS could not go by itself
+  composer: string | null; // the SMS app with the message to every contact; null without contacts
   dialed: boolean;
   lines: string[];
 };
@@ -30,8 +30,9 @@ export function callNow(phone: string) {
 
 /**
  * After the countdown: the family's app gets a critical alert (and, through it,
- * email), every emergency contact gets an SMS from this phone, and the first
- * contact is called. `place` was asked for when the countdown began.
+ * email and push), the first contact is called, and the parent gets a button
+ * for the SMS app with the message to every contact. `place` was asked for
+ * when the countdown began.
  */
 export async function sendHelp(place: Promise<Place | null>): Promise<HelpOutcome> {
   const profile = await cachedCareProfile();
@@ -42,20 +43,12 @@ export async function sendHelp(place: Promise<Place | null>): Promise<HelpOutcom
   const text = helpSms(name, new Date(), where);
 
   const familyTold = await raiseHelp(helpDetail(where)).catch(() => false);
-  let smsSent = 0;
-  if (plan.smsTo.length) {
-    try {
-      smsSent = Ring?.sendSms(plan.smsTo, text) ?? 0;
-    } catch {
-      // no SMS permission: the parent gets a button for the SMS app instead
-    }
-  }
   const dialed = plan.callFirst ? callNow(plan.callFirst.phone) : false;
 
   return {
     others: plan.others,
-    composer: plan.smsTo.length && !smsSent ? smsComposer(plan.smsTo, text) : null,
+    composer: plan.smsTo.length ? smsComposer(plan.smsTo, text) : null,
     dialed,
-    lines: helpReport({ called: plan.callFirst, dialed, smsSent, familyTold, contacts: contacts.length }),
+    lines: helpReport({ called: plan.callFirst, dialed, familyTold, contacts: contacts.length }),
   };
 }

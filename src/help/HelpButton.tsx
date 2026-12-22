@@ -16,7 +16,8 @@ const LOCATION_TIMEOUT_MS = 8_000;
 
 /**
  * "मदद चाहिए": one tap, a spoken 5-second countdown with a big Cancel, then the
- * family is told by app, SMS and email and the first contact is called.
+ * family is told by app, push and email, the first contact is called, and one
+ * tap sends the SMS from the phone's own SMS app.
  */
 export function HelpButton({ onStart }: { onStart?: () => void }) {
   const [phase, setPhase] = useState<'idle' | 'counting' | 'sending' | 'done'>('idle');
@@ -97,7 +98,7 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
                     {left}
                   </Text>
                   <Text style={styles.panelText}>{left} सेकंड में परिवार को ख़बर जाएगी</Text>
-                  <Text style={styles.panelNote}>फ़ोन, संदेश और ईमेल से · By call, SMS and email</Text>
+                  <Text style={styles.panelNote}>फ़ोन, ऐप और ईमेल से · By call, app and email</Text>
                 </>
               ) : (
                 <Text style={styles.panelText}>ख़बर भेज रहे हैं…</Text>
@@ -122,18 +123,18 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
               </Text>
             ))}
             <View style={{ gap: space.md, marginTop: space.md }}>
-              {outcome?.others.map((c) => (
-                <Button key={c.phone} mode="parent" variant="answer" label={`📞 ${c.name}${c.relation ? ` · ${c.relation}` : ''}`} hint={`Calls ${c.name}`} onPress={() => callNow(c.phone)} />
-              ))}
               {outcome?.composer ? (
                 <Button
                   mode="parent"
-                  variant="secondary"
+                  variant="primary"
                   label="✉ संदेश भेजें · Send SMS"
-                  hint="Opens the SMS app with the help message to everyone"
+                  hint="Opens the SMS app with the help message to everyone; then tap Send"
                   onPress={() => Linking.openURL(outcome.composer!).catch(() => {})}
                 />
               ) : null}
+              {outcome?.others.map((c) => (
+                <Button key={c.phone} mode="parent" variant="answer" label={`📞 ${c.name}${c.relation ? ` · ${c.relation}` : ''}`} hint={`Calls ${c.name}`} onPress={() => callNow(c.phone)} />
+              ))}
               <Button mode="parent" variant="help" label="📞 112 · पुलिस, एम्बुलेंस" hint="Calls the emergency number 112" onPress={() => callNow('112')} />
               <Button mode="parent" variant="quiet" label="बंद करें · Close" onPress={close} />
             </View>

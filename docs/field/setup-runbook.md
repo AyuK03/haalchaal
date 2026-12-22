@@ -40,7 +40,12 @@ When the parent presses Help (or Saathi raises a critical or high alert, or a "p
 
 ## Google Play note
 
-The Help button sends the SMS and places the call from the parent's own phone (`SEND_SMS`, `CALL_PHONE`). That is fine for the APK installed from the GitHub release. Google Play allows `SEND_SMS` only for default SMS apps or approved exceptions, so a Play Store build would need to drop it and use the SMS app fallback (the parent then taps Send) unless a Permissions Declaration is approved.
+The app asks only for permissions Google Play allows for an app like this one, and CI fails a build that asks for more:
+- **No `SEND_SMS`.** Play Protect blocks sideloaded apps that can text by themselves, and Play allows it only for default SMS apps. The Help button opens the phone's SMS app with the message to every contact; the parent taps Send. The family is told without any tap by the app alert, push and email, and the first contact is called (`CALL_PHONE`).
+- **`SCHEDULE_EXACT_ALARM`, not `USE_EXACT_ALARM`.** Play keeps the second for alarm-clock and calendar apps. On Android 14 and later the family turns on "Alarms and reminders" once, from the phone checklist.
+- **No `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.** The checklist opens the battery list instead (All apps → HaalChaal → Don't optimise).
+- **`USE_FULL_SCREEN_INTENT`** needs the Play Console declaration: the daily call is an incoming-call screen.
+- Expo's unused defaults (screen overlay, storage) are blocked in `app.json`.
 
 ## Push alerts and the backup ring (project owner, once, free)
 

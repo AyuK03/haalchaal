@@ -48,7 +48,6 @@ type NativeRing = {
   medicineTaken(slot: string): void;
   medicineLater(slot: string): 'later' | 'missed' | 'taken';
   quietMedicine(): void;
-  sendSms(numbers: string[], text: string): number;
   callNumber(number: string): boolean;
   getLocation(timeoutMs: number): Promise<{ lat: number; lng: number; accuracy: number } | null>;
   pushAvailable(): boolean;

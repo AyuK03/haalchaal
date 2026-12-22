@@ -85,6 +85,11 @@ jobs:
           SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
           "$SIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
           grep -q 'SHA-256 digest: 74f5b5de370fbfbe71565b33365b707a1c666a0dad02377517f6bc352db5a350' certs.txt
+      - name: Check the APK asks for no permission Google Play restricts
+        run: |
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$AAPT" dump permissions android/app/build/outputs/apk/release/app-release.apk | tee perms.txt
+          ! grep -E 'SEND_SMS|READ_SMS|RECEIVE_SMS|CALL_LOG|USE_EXACT_ALARM|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|SYSTEM_ALERT_WINDOW|EXTERNAL_STORAGE|ACCESSIBILITY|QUERY_ALL_PACKAGES' perms.txt
       - name: Name the APK
         run: |
           NAME="haalchaal-${GITHUB_REF_NAME//\//-}.apk"

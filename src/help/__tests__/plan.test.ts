@@ -26,11 +26,11 @@ describe('Help button', () => {
   });
 
   it('tells the parent in Hindi what was done', () => {
-    expect(helpReport({ called: son, dialed: true, smsSent: 2, familyTold: true, contacts: 2 })).toEqual([
+    expect(helpReport({ called: son, dialed: true, familyTold: true, contacts: 2 })).toEqual([
       'Rohit को फ़ोन लगा रहे हैं।',
-      '2 लोगों को संदेश भेज दिया है।',
+      'सबको संदेश भेजने के लिए नीचे "संदेश भेजें" दबाएँ।',
       'परिवार के ऐप पर ख़बर भेज दी है।',
     ]);
-    expect(helpReport({ called: null, dialed: false, smsSent: 0, familyTold: true, contacts: 0 })[0]).toBe('परिवार ने अभी कोई नंबर नहीं जोड़ा है।');
+    expect(helpReport({ called: null, dialed: false, familyTold: true, contacts: 0 })[0]).toBe('परिवार ने अभी कोई नंबर नहीं जोड़ा है।');
   });
 });

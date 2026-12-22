@@ -143,7 +143,7 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Minimal parent home: talk to Saathi, Where am I, Help | ✅ built |
 | Faster replies: the first safe sentence is spoken while the rest arrives | ✅ built, phone test pending |
 | Daily AI allowance per parent, and an optional second free AI provider | ✅ live |
-| Daily ring, hands-free voice call, medicine reminders, Help button (SMS, call, email) | ✅ built, phone test pending |
+| Daily ring, hands-free voice call, medicine reminders, Help button (call, app alert, email, SMS) | ✅ built, phone test pending |
 | Push alerts (Android and web), backup ring from the server, family-set call times, update notice, installable web app | ✅ built; push needs a free Firebase project |
 | Spoken consent, privacy policy, download and delete, family invites with roles and a safety contact | ✅ built |
 | Script review, elder usability test, 3-family pilot | 📋 packs ready ([docs/field](docs/field)) |

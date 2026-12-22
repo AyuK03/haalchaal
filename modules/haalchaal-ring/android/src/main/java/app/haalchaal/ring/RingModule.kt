@@ -13,7 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
-import android.telephony.SmsManager
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
@@ -86,12 +85,6 @@ class RingModule : Module() {
     /** Stops the ringing while the reminder screen is open. */
     Function("quietMedicine") { MedicineReminder.dismiss(context) }
 
-    /** Help: an SMS from the parent's own phone to each number; returns how many were sent. */
-    Function("sendSms") { numbers: List<String>, text: String ->
-      require(granted(Manifest.permission.SEND_SMS)) { "SMS permission not granted" }
-      sendSms(numbers, text)
-    }
-
     /** Help: rings the number straight away; false without the phone-call permission (use the dialer then). */
     Function("callNumber") { number: String ->
       if (!granted(Manifest.permission.CALL_PHONE)) return@Function false
@@ -138,11 +131,12 @@ class RingModule : Module() {
       }
     }
 
+    // The battery list, not the one-tap exemption: Play allows REQUEST_IGNORE_BATTERY_OPTIMIZATIONS only for a few app kinds.
     Function("requestBatteryUnrestricted") {
       try {
-        open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
-      } catch (e: Exception) {
         open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+      } catch (e: Exception) {
+        openAppDetails()
       }
     }
 
@@ -154,21 +148,6 @@ class RingModule : Module() {
   }
 
   private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-  @Suppress("DEPRECATION")
-  @SuppressLint("MissingPermission") // checked by the caller
-  private fun sendSms(numbers: List<String>, text: String): Int {
-    val sms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-    val parts = sms.divideMessage(text)
-    return numbers.count { number ->
-      try {
-        sms.sendMultipartTextMessage(number, null, parts, null, null)
-        true
-      } catch (e: Exception) {
-        false
-      }
-    }
-  }
 
   @SuppressLint("MissingPermission") // checked first
   private fun locate(timeoutMs: Long, promise: Promise) {

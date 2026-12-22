@@ -19,7 +19,6 @@ export type Readiness = { done: number; total: number };
 
 const HELP_PERMISSIONS = {
   // Plain names: PermissionsAndroid.PERMISSIONS is undefined on web, where this file also loads.
-  sms: 'android.permission.SEND_SMS' as Permission,
   call: 'android.permission.CALL_PHONE' as Permission,
   location: 'android.permission.ACCESS_FINE_LOCATION' as Permission,
 } as const;
@@ -37,7 +36,7 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
   const ring = Ring!;
   const [voice, setVoice] = useState<VoiceInfo | null | undefined>(undefined);
   const [manualDone, setManualDone] = useState(false);
-  const [help, setHelp] = useState<Record<HelpPermission, boolean>>({ sms: false, call: false, location: false });
+  const [help, setHelp] = useState<Record<HelpPermission, boolean>>({ call: false, location: false });
   const needsManual = AGGRESSIVE_OEMS.test(status.manufacturer);
 
   useEffect(() => {
@@ -53,7 +52,7 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
     return () => sub.remove();
   }, []);
 
-  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, help.sms, help.call, help.location, ...(needsManual ? [manualDone] : [])];
+  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, help.call, help.location, ...(needsManual ? [manualDone] : [])];
   const done = checks.filter(Boolean).length;
   useEffect(() => onChange({ done, total: checks.length }), [done, checks.length, onChange]);
 
@@ -105,8 +104,8 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
       <CheckRow
         ok={status.batteryUnrestricted}
         title="बैटरी · Battery: unrestricted"
-        detail="Stops Android from putting HaalChaal to sleep."
-        fixLabel="Allow unrestricted battery"
+        detail="Stops Android from putting HaalChaal to sleep. In the list, pick All apps → HaalChaal → Don’t optimise."
+        fixLabel="Open battery settings"
         onFix={() => ring.requestBatteryUnrestricted()}
       />
       <CheckRow
@@ -118,13 +117,6 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
       />
       <Button label="▶ Play Hindi sample" variant="quiet" onPress={() => speakHindi(SAMPLE)} />
       <CheckRow
-        ok={help.sms}
-        title="संदेश · Help: send SMS"
-        detail="When the parent presses Help, this phone texts every emergency contact the family saved."
-        fixLabel="Allow SMS"
-        onFix={() => allowHelp('sms')}
-      />
-      <CheckRow
         ok={help.call}
         title="फ़ोन · Help: call the family"
         detail="Help calls the first emergency contact straight away, without another tap."
@@ -134,7 +126,7 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
       <CheckRow
         ok={help.location}
         title="जगह · Help: share location"
-        detail="Only when Help is pressed: a map link goes with the SMS and the family alert."
+        detail="Only when Help is pressed: a map link goes with the family alert and the SMS."
         fixLabel="Allow location"
         onFix={() => allowHelp('location')}
       />

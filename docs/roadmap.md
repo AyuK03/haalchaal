@@ -20,7 +20,7 @@ Parent phone (Android), family app on a second phone or the web.
 
 **Parent home**
 9. **"मैं कहाँ हूँ?"** – at home: "आप अपने घर पर ही हैं". Away from home: place name, distance and direction home, the landmark; "घर का रास्ता" opens walking directions; the family gets an alert with the map link (urgent beyond 1 km). Save "This is home" first on the daily-call setup screen.
-10. **Help button** – countdown with Cancel; SMS with a map link to every contact; the first contact is called; red banner on Today; email (after SMTP secrets).
+10. **Help button** – countdown with Cancel; the first contact is called; "संदेश भेजें" opens the SMS app with a map link to every contact (tap Send); red banner on Today; email (after SMTP secrets).
 11. **Medicine reminder** – rings over the lock screen; "ले ली", "बाद में" (10 minutes), ignored three times = missed; still rings after a restart.
 
 **Family app**

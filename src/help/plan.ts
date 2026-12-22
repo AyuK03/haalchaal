@@ -23,11 +23,11 @@ export function helpPlan(contacts: EmergencyContact[]) {
   return { callFirst: first ?? null, others, smsTo: contacts.map((c) => c.phone) };
 }
 
-/** An SMS composer link to everyone, when the phone may not send SMS itself. */
+/** The SMS app, opened with the help message to everyone: the parent taps Send (the app never texts by itself). */
 export const smsComposer = (numbers: string[], text: string) => `sms:${numbers.join(';')}?body=${encodeURIComponent(text)}`;
 
 /** What the parent hears and reads once help has gone out, in Hindi. */
-export function helpReport(r: { called: EmergencyContact | null; dialed: boolean; smsSent: number; familyTold: boolean; contacts: number }): string[] {
+export function helpReport(r: { called: EmergencyContact | null; dialed: boolean; familyTold: boolean; contacts: number }): string[] {
   if (!r.contacts) {
     return [
       'परिवार ने अभी कोई नंबर नहीं जोड़ा है।',
@@ -37,7 +37,7 @@ export function helpReport(r: { called: EmergencyContact | null; dialed: boolean
   }
   return [
     r.called ? `${r.called.name} को फ़ोन ${r.dialed ? 'लगा रहे हैं' : 'के लिए नंबर खोला है, हरा बटन दबाएँ'}।` : '',
-    r.smsSent ? `${r.smsSent} लोगों को संदेश भेज दिया है।` : 'संदेश नहीं जा सका। नीचे संदेश वाला बटन दबाएँ।',
+    'सबको संदेश भेजने के लिए नीचे "संदेश भेजें" दबाएँ।',
     r.familyTold ? 'परिवार के ऐप पर ख़बर भेज दी है।' : '',
   ].filter(Boolean);
 }
