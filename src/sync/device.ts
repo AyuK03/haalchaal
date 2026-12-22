@@ -153,6 +153,7 @@ export async function recordRingOutcomes(now = Date.now()) {
 }
 
 /** What the parent said to the family's question (null: asked, not answered). Queued, so it survives a lost connection. */
+// shortcut: if the family removes the question before this uploads, the row retries (backed off) until the queue drops it; add a reject rule if that shows up.
 export async function saveStoryOutcome(o: { id: string; answer: string | null }, callSlot: string) {
   const elderId = await pairedElderId();
   if (!elderId) return;

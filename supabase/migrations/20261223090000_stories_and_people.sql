@@ -33,6 +33,7 @@ create table public.stories (
 );
 create index stories_by_elder on public.stories (elder_id, created_at desc);
 alter table public.stories enable row level security;
+revoke all on public.stories from anon, authenticated;
 grant select, insert, delete on public.stories to authenticated;
 
 create policy "family and the paired phone read stories" on public.stories for select to authenticated
@@ -57,6 +58,7 @@ create table public.story_answers (
   created_at timestamptz not null default now()
 );
 alter table public.story_answers enable row level security;
+revoke all on public.story_answers from anon, authenticated;
 grant insert on public.story_answers to authenticated;
 
 create policy "the paired phone answers its own parent's stories" on public.story_answers for insert to authenticated
