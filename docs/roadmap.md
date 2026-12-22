@@ -1,6 +1,6 @@
 # Roadmap: what to test, what is left
 
-Updated 2026-12-22. Build: ring-test-31 (install with the QR in the README). After installing a build from ring-test-30 or later over one from before it, uninstall the old app first (the signing key changed); later builds update normally.
+Updated 2026-12-23. Build: ring-test-33 (install with the QR in the README). After installing a build from ring-test-30 or later over one from before it, uninstall the old app first (the signing key changed); later builds update normally. From ring-test-32 the app asks for no SMS permission, so Play Protect no longer blocks it.
 
 ## 1. Test on a real phone
 
@@ -35,11 +35,21 @@ Parent phone (Android), family app on a second phone or the web.
 18. **Missed daily call** – the family sees "didn't take Saathi's call"; two in a row raise an alert.
 19. **5-day ring test** – the daily call rings on time on at least 95% of days.
 
+**Memory care (new)**
+20. **Day card** – the home shows the day, date and part of day in big letters; a tap says it aloud.
+21. **अपने लोग** – add people with a photo, a line about them and a phone number (Care profile → Important people); the parent's home shows their faces; a tap says "ये रोहित हैं। रिश्ता: बेटा। …" and offers a call.
+22. **Stories** – Today → "Ask … a question"; send one; in the next call Saathi says who asked and that the answer goes to them; the answer appears in Stories; "Share/Print the story book". Saying "yaad nahi" is fine: asked again another day, at most twice.
+23. **"मैंने दवा ली थी क्या?"** – ask in a call: Saathi answers from today's reminders (taken, or no record) and says to check the box or the family before taking any again. Never tells them to take a dose.
+24. **Answers for repeated questions** – Care profile → Things they often ask; then ask that question in a call: Saathi gives the family's answer calmly.
+25. **Naming game** – on alternate days Saathi asks for fruits, vegetables or animals, asks once for more, and Trends shows "Naming game".
+26. **Screen stays on** during a call, so the microphone keeps listening.
+
 One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secrets for alert emails; the free Firebase project and VAPID keys for push and the backup ring; phone permissions.
 
 ## 2. Left to do
 
 **Needs the owner**
+- Google Play: the one-time US$25 account, then the closed test (12 testers, 14 days) before production. Everything else is ready in [store/play-store.md](store/play-store.md).
 - Free Firebase project and VAPID keys (push alerts, backup ring).
 - Move the database to Mumbai before the pilot (a new project in the Mumbai region, then point the app and CI at it).
 - Fill in the grievance contact in the privacy policy (src/trust/privacy.ts).
@@ -49,4 +59,4 @@ One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secr
 - Elder usability test with 3–5 elders: [field/usability-test.md](field/usability-test.md).
 - 3-family, 2-week pilot: [field/pilot-plan.md](field/pilot-plan.md).
 
-**Then:** UI polish, animations on the parent and family screens, responsive layouts.
+**Next ideas** (ranked in [care-ideas.md](care-ideas.md)): one small plan a day, a calm-breathing minute, their favourite songs, a weekly letter to the family, festival and birthday cues.

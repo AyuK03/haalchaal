@@ -8,7 +8,7 @@ import { markAlert, type CareNow } from '@/family/load';
 import { TurnOnAlertsCard } from '@/push/AlertsCard';
 import { UpdateBanner } from '@/update/UpdateBanner';
 import { useFamily } from '@/family/useFamily';
-import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
+import { Appear, Body, Button, Card, Label, Screen, Skeleton, Title } from '@/ui/components';
 import { display } from '@/ui/time';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
@@ -128,7 +128,12 @@ export default function Today() {
   );
 
   if (state.kind === 'loading') {
-    return <Screen>{header('')}</Screen>;
+    return (
+      <Screen>
+        {header('')}
+        <Skeleton cards={3} />
+      </Screen>
+    );
   }
   if (state.kind === 'setup' || state.kind === 'empty') {
     return (
@@ -186,20 +191,22 @@ export default function Today() {
         </Text>
       </View>
 
-      <Card style={{ gap: space.sm }}>
-        <Label style={{ color: palette.terracotta }}>{`How ${day.addressAs}'s day went`}</Label>
-        <Text style={styles.story}>{day.story}</Text>
-      </Card>
+      <Appear i={0}>
+        <Card style={{ gap: space.sm }}>
+          <Label style={{ color: palette.terracotta }}>{`How ${day.addressAs}'s day went`}</Label>
+          <Text style={styles.story}>{day.story}</Text>
+        </Card>
+      </Appear>
 
       {day.signals.length ? (
-        <View style={styles.grid}>
+        <Appear i={1} style={styles.grid}>
           {day.signals.map((s) => (
             <View key={s.label} style={styles.tile} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
               <Text style={styles.tileLabel}>{s.label}</Text>
               <Text style={styles.tileValue}>{s.value}</Text>
             </View>
           ))}
-        </View>
+        </Appear>
       ) : null}
 
       {sample ? null : <MedicineCard medicines={state.medicines} now={now} />}

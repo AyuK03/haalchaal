@@ -7,7 +7,7 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from '
 import type { CoachHook } from '@/family/demo';
 import { loadHooks } from '@/family/load';
 import { useFamily } from '@/family/useFamily';
-import { Body, Button, Card, Screen, Title } from '@/ui/components';
+import { Appear, Body, Button, Card, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
 const F = density.family;
@@ -77,26 +77,28 @@ export default function Coach() {
         </Card>
       ) : null}
 
-      {(shown ?? []).map((hook) => {
+      {(shown ?? []).map((hook, i) => {
         const done = talked.includes(hook.id);
         return (
-          <Card key={hook.id} style={done ? { ...styles.hook, ...styles.hookDone } : styles.hook}>
-            <View style={styles.hookText}>
-              <Text style={styles.hookTitle}>{hook.title}</Text>
-              <Body soft>{hook.detail}</Body>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Talked about: ${hook.title}`}
-              accessibilityState={{ checked: done }}
-              onPress={() => toggle(hook.id)}
-              style={({ pressed }) => [styles.toggleHit, { opacity: pressed ? 0.8 : 1 }]}
-            >
-              <View style={[styles.toggle, done && styles.toggleOn]}>
-                {done ? <Check color={palette.white} size={24} strokeWidth={3} /> : null}
+          <Appear key={hook.id} i={i}>
+            <Card style={done ? { ...styles.hook, ...styles.hookDone } : styles.hook}>
+              <View style={styles.hookText}>
+                <Text style={styles.hookTitle}>{hook.title}</Text>
+                <Body soft>{hook.detail}</Body>
               </View>
-            </Pressable>
-          </Card>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Talked about: ${hook.title}`}
+                accessibilityState={{ checked: done }}
+                onPress={() => toggle(hook.id)}
+                style={({ pressed }) => [styles.toggleHit, { opacity: pressed ? 0.8 : 1 }]}
+              >
+                <View style={[styles.toggle, done && styles.toggleOn]}>
+                  {done ? <Check color={palette.white} size={24} strokeWidth={3} /> : null}
+                </View>
+              </Pressable>
+            </Card>
+          </Appear>
         );
       })}
 

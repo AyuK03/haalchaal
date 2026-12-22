@@ -1,4 +1,5 @@
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
+import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -101,6 +102,8 @@ export default function Talk() {
   const [laps, setLaps] = useState<Lap[]>([]);
   const [debug, setDebug] = useState(false);
 
+  // The phone's screen timeout would stop the microphone mid-call: the screen stays on while Saathi talks.
+  useKeepAwake();
   const recorder = useAudioRecorder(VOICE_REC);
   const level = useSharedValue(0);
   const onScreen = useRef(true);

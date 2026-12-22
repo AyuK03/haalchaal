@@ -65,6 +65,8 @@ jobs:
                   }
               }
               buildTypes { release { signingConfig signingConfigs.haalchaal } }
+              // Every build a higher version, so phones update in place and Play accepts each upload.
+              defaultConfig { versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1") }
           }
           EOF
       # Caches Gradle's downloads between runs, so a flaky plugin site rarely matters.
@@ -74,6 +76,7 @@ jobs:
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.p12
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
           # The app compares this with the latest release to offer an update.
           EXPO_PUBLIC_BUILD_TAG: ${{ github.ref_name }}
         # Retries: the Gradle plugin site sometimes fails for CI runners for a few minutes.
@@ -90,6 +93,16 @@ jobs:
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
           "$AAPT" dump permissions android/app/build/outputs/apk/release/app-release.apk | tee perms.txt
           ! grep -E 'SEND_SMS|READ_SMS|RECEIVE_SMS|CALL_LOG|USE_EXACT_ALARM|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|SYSTEM_ALERT_WINDOW|EXTERNAL_STORAGE|ACCESSIBILITY|QUERY_ALL_PACKAGES' perms.txt
+      - name: Build the Play Store bundle (release tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          EXPO_PUBLIC_BUILD_TAG: ${{ github.ref_name }}
+        # All phone types: Play hands each phone only the parts it needs.
+        run: ./gradlew bundleRelease --no-daemon --stacktrace
       - name: Name the APK
         run: |
           NAME="haalchaal-${GITHUB_REF_NAME//\//-}.apk"
@@ -108,6 +121,9 @@ jobs:
         # newest app: https://github.com/<owner>/haalchaal/releases/latest/download/haalchaal.apk
         run: |
           cp "$APK" haalchaal.apk
-          gh release create "$GITHUB_REF_NAME" "$APK" haalchaal.apk --latest \
+          FILES=("$APK" haalchaal.apk)
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          if [ -f "$AAB" ]; then cp "$AAB" "haalchaal-$GITHUB_REF_NAME.aab"; FILES+=("haalchaal-$GITHUB_REF_NAME.aab"); fi
+          gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --latest \
             --title "$GITHUB_REF_NAME" \
             --notes "Install on the parent's phone: open the APK (if a test build from before ring-test-30 is installed, uninstall it first), allow installing from this source if asked, then open HaalChaal and choose the parent option."

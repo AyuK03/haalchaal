@@ -49,7 +49,12 @@
       "./plugins/with-notification-icon.js",
       "./plugins/with-ring-sound.js",
       "./plugins/with-google-services.js",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

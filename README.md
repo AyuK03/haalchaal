@@ -140,15 +140,20 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | **Gentle 3-word memory game** in the call (never "wrong"; the score becomes a trend) | ✅ built |
 | **Family voice notes** played at the start of the call (written out and checked for money or medicine instructions) | ✅ built |
 | **"मैं कहाँ हूँ?"**: where they are, how far and which way home, the way home, a call to family; the family is told | ✅ built, phone test pending |
-| Minimal parent home: talk to Saathi, Where am I, Help | ✅ built |
+| Minimal parent home: talk to Saathi, Where am I, Help, and a big day-and-date card | ✅ built |
+| **Ask Papa (stories):** the family sends a question, Saathi asks it and says who asked, the answer comes back in the parent's own words; a book to share or print | ✅ built, phone test pending |
+| **अपने लोग:** family photos on the parent's phone; a tap says who it is and offers a call | ✅ built, phone test pending |
+| **"मैंने दवा ली थी क्या?"** answered from the reminder log by code, never by the model; **answers the family wrote** for questions asked again and again | ✅ built |
+| **Naming game** on alternate days (fruits, vegetables, animals), counted by code, with its own trend | ✅ built |
 | Faster replies: the first safe sentence is spoken while the rest arrives | ✅ built, phone test pending |
 | Daily AI allowance per parent, and an optional second free AI provider | ✅ live |
 | Daily ring, hands-free voice call, medicine reminders, Help button (call, app alert, email, SMS) | ✅ built, phone test pending |
 | Push alerts (Android and web), backup ring from the server, family-set call times, update notice, installable web app | ✅ built; push needs a free Firebase project |
 | Spoken consent, privacy policy, download and delete, family invites with roles and a safety contact | ✅ built |
+| Google Play ready: only permissions Play allows (checked in CI), signed bundle on release tags, listing and forms ([docs/store](docs/store/play-store.md)) | ✅ ready; needs the Play account |
 | Script review, elder usability test, 3-family pilot | 📋 packs ready ([docs/field](docs/field)) |
 
-What still needs testing and doing, step by step: [docs/roadmap.md](docs/roadmap.md). Privacy: [docs/privacy.md](docs/privacy.md).
+What still needs testing and doing, step by step: [docs/roadmap.md](docs/roadmap.md). Privacy: [docs/privacy.md](docs/privacy.md). What elders struggle with and why each feature exists: [docs/care-ideas.md](docs/care-ideas.md).
 
 ## Getting started
 

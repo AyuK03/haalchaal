@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { density, fonts, palette, radius, shadow, space, type Mode } from './tokens';
@@ -11,7 +12,12 @@ import { density, fonts, palette, radius, shadow, space, type Mode } from './tok
 // label, at least the mode's touch height, and a soft haptic tap on phones.
 
 export function Screen({ children, scroll = true, style }: { children: ReactNode; scroll?: boolean; style?: ViewStyle }) {
-  const body = <View style={[styles.page, style]}>{children}</View>;
+  // A gentle fade as each screen opens; Reanimated skips it when the phone asks for less motion.
+  const body = (
+    <Animated.View entering={FadeIn.duration(220)} style={[styles.page, style]}>
+      {children}
+    </Animated.View>
+  );
   return (
     <SafeAreaView style={styles.safe}>
       {/* The keyboard pushes the page up instead of covering the field being typed in. */}
@@ -25,6 +31,32 @@ export function Screen({ children, scroll = true, style }: { children: ReactNode
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+/** Cards that arrive one after another as a screen opens. */
+export function Appear({ children, i = 0, style }: { children: ReactNode; i?: number; style?: ViewStyle }) {
+  return (
+    <Animated.View entering={FadeInDown.delay(Math.min(i, 6) * 60).duration(320)} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Placeholder cards while a screen loads: a slow, soft pulse, still when the phone asks for less motion. */
+export function Skeleton({ cards = 2 }: { cards?: number }) {
+  const reduce = useReducedMotion();
+  const glow = useSharedValue(0.55);
+  useEffect(() => {
+    if (!reduce) glow.set(withRepeat(withTiming(1, { duration: 900 }), -1, true));
+  }, [reduce, glow]);
+  const pulse = useAnimatedStyle(() => ({ opacity: glow.get() }));
+  return (
+    <View accessible accessibilityLabel="Loading" style={{ gap: space.md }}>
+      {Array.from({ length: cards }, (_, i) => (
+        <Animated.View key={i} style={[styles.skeleton, { height: i ? 88 : 132 }, pulse]} />
+      ))}
+    </View>
   );
 }
 
@@ -109,6 +141,7 @@ export function Button({
           borderColor: v.border ?? v.bg,
           borderRadius: mode === 'parent' ? radius.pill : radius.md,
           opacity: pressed ? 0.85 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         style,
       ]}
@@ -216,6 +249,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.6, color: palette.inkSoft, textTransform: 'uppercase' },
   card: { borderRadius: radius.lg, padding: space.md + 2, ...shadow.card },
   cardBorder: { borderWidth: 1, borderColor: palette.sandDeep },
+  skeleton: { borderRadius: radius.lg, backgroundColor: palette.sand },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
