@@ -3,7 +3,7 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
-// Calm background music (a tanpura loop, scripts/make-music.py) under every screen:
+// Calm background music ("Calm - Calm Music" by leberch, assets/sounds/README.md) under every screen:
 // soft, and silent whenever speech must be heard (Saathi talking, a voice note) and
 // on screens that ask for quiet (a call, a ring, Help, recording). Phones start it
 // at once. Browsers allow sound only after the first tap or key on a page they don't
@@ -11,7 +11,7 @@ import { AppState, Platform } from 'react-native';
 // turn it off; the choice is kept.
 
 const KEY = 'haalchaal.music';
-const VOLUME = 0.22;
+const VOLUME = 0.15;
 const RESUME_MS = 500; // a breath after speech before the music comes back
 const SPEECH_CAP_MS = 60_000; // a lost "speech done" never keeps the music off for long
 

@@ -146,7 +146,7 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | **"मैंने दवा ली थी क्या?"** answered from the reminder log by code, never by the model; **answers the family wrote** for questions asked again and again | ✅ built |
 | **Naming game** on alternate days (fruits, vegetables, animals), counted by code, with its own trend | ✅ built |
 | **खेल और आराम:** a picture-matching game with turning cards (never "wrong", one pair harder each round) and a one-minute breathing circle | ✅ built |
-| **Calm music** (a tanpura loop rendered in code) under every screen; steps aside whenever Saathi speaks or a voice note plays, silent in calls, rings, Help and recording; one tap to turn off | ✅ built |
+| **Calm music** ("Calm - Calm Music" by leberch, Pixabay) under every screen; steps aside whenever Saathi speaks or a voice note plays, silent in calls, rings, Help and recording; one tap to turn off | ✅ built |
 | Faster replies: the first safe sentence is spoken while the rest arrives | ✅ built, phone test pending |
 | Daily AI allowance per parent, and an optional second free AI provider | ✅ live |
 | Daily ring, hands-free voice call, medicine reminders, Help button (call, app alert, email, SMS) | ✅ built, phone test pending |
