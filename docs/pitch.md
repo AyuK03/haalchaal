@@ -96,7 +96,8 @@ Their children live in another city or abroad and are willing to pay.
 | Calls over the phone network for basic phones | **Not built** (planned experiment, section 9) |
 | Natural (neural) Hindi voice | **Not built.** Saathi uses the phone's own Google Hindi voice, and a listening test with elders is planned. |
 | Speech and language models running on the phone when offline | **Not built.** Offline, the call cannot continue; reminders, Help and the memory tools still work. |
-| Per-call logging of speed, AI provider and tokens | **Not built.** The table exists but nothing writes to it yet (section 11). |
+| Per-call logging of speed, AI provider and tokens | Built: one trace per call (first-audio and full-reply times, the model path, turns answered by code vs the model), provider-reported tokens per parent per day (including tokens served from the provider's cache), and a weekly pilot view, `pilot_weekly` |
+| The server notices a silent phone (a call time passed and no word from the phone) and tells the family once a day | Built |
 | Other languages | Hindi, Hinglish and English only |
 
 Running cost so far: ₹0 (free tiers). There are no users yet.
@@ -225,10 +226,10 @@ None of the three is proven with users yet.
 | Average call length | 3 minutes or more | ✅ `daily_summaries` minutes |
 | Family uses Today, Trends or the coach | 4 or more days a week | ❌ not logged |
 | Alert precision ("useful" out of rated alerts) | 80% or more | ✅ alert feedback |
-| Crisis and emergency scripts used correctly | 100% | ⚠️ alerts only; the `traces` table is never written |
+| Crisis and emergency scripts used correctly | 100% | ✅ alerts, and each call's trace (turns answered by a script vs the model) |
 | Daily ring on time (within 2 minutes) | 95% or more | ⚠️ the ring log stays on the phone |
-| Time to Saathi's first word (median) | under 2 seconds | ❌ shown on screen, not stored |
-| AI tokens and cost per call | under ₹2 | ❌ not logged |
+| Time to Saathi's first word (median) | under 2 seconds | ✅ traces (p50 and p90 per call), weekly in `pilot_weekly` |
+| AI tokens and cost per call | under ₹2 | ✅ provider-reported tokens in `elder_usage`, per call in `pilot_weekly` |
 | Will the family pay? | 30% or more | ❌ no payments yet (step 2) |
 
 ---
@@ -262,7 +263,7 @@ None of the three is proven with users yet.
 | Why you rather than a phone-call competitor at ₹299? | Let 5 elders try both, and log how often they use the memory tools |
 | How safe is it, really? | Clinician script review, then a held-out set of about 100 real phrasings from discovery, scored once, results published |
 | Does it reduce loneliness? | UCLA 3-item score and "calls this week" before and after in the pilot |
-| What is the real AI cost per call? | Write one `traces` row per call (stage timings, provider, tokens, path taken) |
+| What is the real AI cost per call? | Read it from `pilot_weekly` during the pilot. Estimate today: about 22,000 tokens for a 5-minute call, about 87% of it a prompt prefix the provider can serve from its cache (`scripts/token-budget.mjs`) |
 
 ---
 

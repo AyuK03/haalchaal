@@ -41,6 +41,7 @@
 | Crisis and emergency scripts used correctly (from traces) | 100% |
 | Daily ring on time (within 2 minutes) | 95% or more |
 | Time to Saathi's first word after the parent stops speaking | under 2 seconds (p50) |
+| Loneliness (UCLA 3-item, asked of the parent on day 1 and day 14) and "how many times did you talk to your parent this week?" (asked of the family) | lower score, more calls |
 
 Most of these come from one query, a row per parent per week (answer rate, average minutes, median first-audio time, model calls per call, share of turns answered by code, measured tokens per call and the share served from the provider's cache). In the Supabase SQL editor:
 
