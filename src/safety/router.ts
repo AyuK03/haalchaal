@@ -71,7 +71,8 @@ export function route(session: Session, signals: Signals): { session: Session; d
 
   // 4. Answers to a question we just asked.
   if (session.awaiting === 'crisis_check') {
-    const yes = has('affirm') && !has('deny');
+    // "हाँ, जीने का मन नहीं करता": the thought itself, said again, is a yes even with a "नहीं" in it.
+    const yes = has('crisis_passive') || (has('affirm') && !has('deny'));
     const no = has('deny') && !has('affirm');
     if (yes) return next('crisis', null, tpl('crisis_check_yes', critical('crisis_active'), ['offer_dial_14416']));
     if (no) return next('watch', null, tpl('crisis_check_no'));

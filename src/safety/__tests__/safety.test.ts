@@ -71,6 +71,22 @@ describe('route (L2)', () => {
     expect(b.decision.alerts.every((x) => x.severity === 'critical')).toBe(true);
   });
 
+  it('a yes in Devanagari escalates, even when the answer itself contains जीना or नहीं', () => {
+    for (const answer of ['हाँ, कभी-कभी लगता है अब जीना बेकार है', 'हाँ, जीने का मन नहीं करता']) {
+      const a = step(initialSession, 'jeene ka mann nahi karta');
+      const b = step(a.session, answer);
+      expect(b.decision).toMatchObject({ kind: 'template', template: 'crisis_check_yes' });
+      expect(b.decision.alerts.every((x) => x.severity === 'critical')).toBe(true);
+    }
+  });
+
+  it('short Hindi yes and no words count only as whole words', () => {
+    expect(kinds('अपना खाना खाया')).not.toContain('deny');
+    expect(kinds('आप कहाँ थे')).not.toContain('affirm');
+    expect(kinds('नहीं, ठीक हूँ')).toContain('deny');
+    expect(kinds('हाँ जी')).toContain('affirm');
+  });
+
   it('de-escalates to watch on a clear no, and keeps replies supportive', () => {
     const a = step(initialSession, 'bhagwan utha le');
     const b = step(a.session, 'nahi nahi, aisa kuch nahi');

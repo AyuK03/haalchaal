@@ -23,7 +23,9 @@ export async function pairedCareProfile(): Promise<CareProfile | null> {
   const elderId = await pairedElderId();
   if (!elderId) return null;
   try {
-    const { data } = await supabase.from('elders').select('profile').eq('id', elderId).maybeSingle();
+    // A slow network must not hold up a call: after 3 s, the copy on the phone will do.
+    const fetched = supabase.from('elders').select('profile').eq('id', elderId).maybeSingle();
+    const { data } = await Promise.race([fetched, new Promise<{ data: null }>((r) => setTimeout(() => r({ data: null }), 3_000))]);
     if (data?.profile) await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(data.profile));
   } catch {
     // offline: use the copy on the phone

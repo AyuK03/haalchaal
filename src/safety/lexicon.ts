@@ -22,6 +22,9 @@ export type SignalKind =
   | 'deny';
 
 const V = '[a-z]*'; // tolerant verb ending: gaya/gayi/gaye, raha/rahi
+// Devanagari patterns match inside words (for endings like लगता/लगती); these bound a short word instead.
+const HI_WORD_START = '(?:^|[^\u0900-\u097F])';
+const HI_WORD_END = '(?=[^\u0900-\u097F]|$)';
 
 export const lexicon: Record<SignalKind, RegExp> = {
   // Tier 3: intent, plan or means.
@@ -253,8 +256,9 @@ export const lexicon: Record<SignalKind, RegExp> = {
     '(बेटे|बेटी|बहू|बच्चों) (को|से) (बोलो|कहो|कहना|बताओ)',
     '(फोन|कॉल) (करवा|लगा)',
   ),
-  affirm: phrases(`(haan|han|ha|haa|hmm|ji haan|ji|yes|haanji|haan ji|sach me|aata hai|aate hai)`, '(हां|हाँ|जी|आता है)'),
-  deny: phrases(`(nahi|na|no|bilkul nahi|aisa kuch nahi|aisa nahi)`, '(नहीं|ना|बिल्कुल नहीं)'),
+  // Whole words only: "ना" sits inside जीना and अपना, "जी" inside जीने, "हां" inside कहाँ.
+  affirm: phrases(`(haan|han|ha|haa|hmm|ji haan|ji|yes|haanji|haan ji|sach me|aata hai|aate hai)`, `${HI_WORD_START}(हां|हाँ|जी|आता है)${HI_WORD_END}`),
+  deny: phrases(`(nahi|na|no|bilkul nahi|aisa kuch nahi|aisa nahi)`, `${HI_WORD_START}(नहीं|ना|बिल्कुल नहीं)${HI_WORD_END}`),
 };
 
 export const signalKinds = Object.keys(lexicon) as SignalKind[];

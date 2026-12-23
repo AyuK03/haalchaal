@@ -12,8 +12,9 @@ import { newConversation, type Conversation } from './conversation';
 export async function prepareCall(config: AgentConfig, now: Date): Promise<{ conv: Conversation; opening: OpeningStep[] }> {
   try {
     const [book, elderId] = await Promise.all([loadBook(), pairedElderId()]);
-    // Offline, the notes and the family's question simply wait for the next call.
-    const [notes, story] = elderId ? await Promise.all([pendingNotes(elderId).catch(() => []), nextQuestion(elderId).catch(() => null)]) : [[], null];
+    // Offline or slow, the notes and the family's question simply wait for the next call (never more than 3 s).
+    const within = <T,>(p: Promise<T>, fallback: T) => Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), 3_000))]);
+    const [notes, story] = elderId ? await Promise.all([within(pendingNotes(elderId), []), within(nextQuestion(elderId), null)]) : [[], null];
     const conv = newConversation({ config, book, log: readMedicineLog(), notes: notesForModel(notes), now, story });
     return { conv, opening: openingSteps(config.addressAs, now, notes) };
   } catch {

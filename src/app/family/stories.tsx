@@ -10,7 +10,7 @@ import { shareOrPrint } from '@/family/share';
 import { bookHtml, bookText, bookTitle, SAMPLE_STORIES, storyText } from '@/stories/book';
 import { MAX_QUESTION, QUESTION_IDEAS, questionProblem, storyStatus } from '@/stories/check';
 import { askQuestion, listStories, removeStory, type StoryRow } from '@/stories/stories';
-import { BackLink, Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
+import { Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
 // "Ask Papa": the family sends a question; Saathi asks it in the next call, says
@@ -58,8 +58,7 @@ export default function Stories() {
     }, [refresh]),
   );
 
-  const back = <BackLink label="Today" fallback="/family" />;
-  if (elder === undefined) return <Screen>{back}</Screen>;
+  if (elder === undefined) return <Screen>{null}</Screen>;
 
   const sample = elder === null;
   const addressAs = elder?.addressAs ?? 'Amma';
@@ -92,18 +91,17 @@ export default function Stories() {
 
   return (
     <Screen>
-      {back}
       <Title>{`${addressAs}'s stories`}</Title>
-      <Body soft>{`Send ${addressAs} a question about their life. Saathi asks it in the next call, says it is from you, and brings the answer back here in ${addressAs}'s own words.`}</Body>
+      <Body soft>{`Saathi asks your question in the next call and brings back ${addressAs}'s answer.`}</Body>
       {sample ? (
         <Card tone="sand">
-          <Body>A sample family. Sign in and link your parent’s phone to ask your own questions.</Body>
+          <Body>This is a sample. Sign in to ask your own questions.</Body>
         </Card>
       ) : null}
 
       {sample ? null : (
         <Card style={{ gap: space.sm }}>
-          <Field label={`Your name, as ${addressAs} says it`} placeholder="Rohit, Beta, Chhoti" value={from} onChangeText={setFrom} maxLength={40} />
+          <Field label={`What ${addressAs} calls you`} placeholder="Rohit, Beta, Chhoti" value={from} onChangeText={setFrom} maxLength={40} />
           <Field
             label="Your question"
             placeholder="Aapki pehli naukri kaisi thi?"
@@ -121,7 +119,7 @@ export default function Stories() {
               </Pressable>
             ))}
           </View>
-          <Body soft>Write it the way you would say it to them: Hindi or Hinglish works best. Saathi reads it out exactly as written.</Body>
+          <Body soft>Written in Hindi, Saathi reads it most naturally.</Body>
           <Button label={busy ? 'Sending…' : 'Send the question'} icon={<Send color={palette.white} size={18} />} onPress={() => void send()} disabled={busy || !question.trim() || !!problem} />
           {message ? <Body>{message}</Body> : null}
         </Card>
@@ -175,7 +173,6 @@ export default function Stories() {
           <Body>{`No questions yet. Start with an easy, happy one: a festival, their village, how they met. A story ${addressAs} tells is one you keep.`}</Body>
         </Card>
       ) : null}
-      <Body soft>Saathi never asks about money or medicines this way, and stops if the conversation turns to something serious. What they say in that moment is never put in the book.</Body>
     </Screen>
   );
 }
@@ -185,7 +182,7 @@ const styles = StyleSheet.create({
   idea: { borderWidth: 1, borderColor: palette.sandDeep, borderRadius: radius.lg, paddingVertical: space.xs, paddingHorizontal: space.sm, minHeight: 44, justifyContent: 'center' },
   ideaText: { fontFamily: fonts.medium, fontSize: F.caption + 1, color: palette.ink },
   question: { fontFamily: fonts.bold, fontSize: F.body + 1, lineHeight: (F.body + 1) * 1.35, color: palette.ink },
-  answer: { borderLeftWidth: 3, borderLeftColor: palette.terracotta, paddingLeft: space.md },
+  answer: { paddingLeft: space.md },
   answerText: { fontFamily: fonts.regular, fontSize: F.body + 1, lineHeight: (F.body + 1) * 1.6, color: palette.ink },
   meta: { fontFamily: fonts.medium, fontSize: F.caption, color: palette.inkSoft },
   pending: { gap: 2, paddingTop: space.xs, borderTopWidth: 1, borderTopColor: palette.sandDeep },

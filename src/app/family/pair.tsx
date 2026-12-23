@@ -196,7 +196,7 @@ async function shareSetup(addressAs: string, code: string | null) {
   const message = [
     `Saathi (HaalChaal) for ${addressAs}'s phone:`,
     `1. Open this link on the phone and install the app: ${APK_URL}`,
-    '2. Open HaalChaal and tap "मैं — साथी मुझे फ़ोन करेगी".',
+    '2. Open HaalChaal and tap "मुझे साथी से बात करनी है".',
     code ? `3. Type this code: ${code} (works once, for 15 minutes).` : '3. Type the 6-digit code I will send you.',
   ].join('\n');
   const nav = (globalThis as { navigator?: Navigator }).navigator;

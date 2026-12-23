@@ -21,6 +21,9 @@ function run(p: CallPlan, lines: string[]) {
 describe('the family’s question', () => {
   it('is checked before it is sent', () => {
     expect(questionProblem('Aapki pehli naukri kaisi thi?')).toBeNull();
+    expect(questionProblem('आपका पसंदीदा गाना कौन सा है?')).toBeNull();
+    expect(questionProblem('आपकी पहली नौकरी कहाँ थी?')).toBeNull();
+    expect(questionProblem('Papa ji, aapki shaadi kab hui thi?')).toBeNull();
     expect(questionProblem('hi')).toMatch(/Write/);
     expect(questionProblem('Papa apna OTP batao')).toMatch(/money/);
     expect(questionProblem('BP ki goli band kar do kya?')).toMatch(/medicines/);

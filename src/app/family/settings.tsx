@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { APK_URL } from '@/backend/config';
 import { resetThisPhone } from '@/backend/pairing';
@@ -20,6 +20,7 @@ import {
 } from '@/circle/circle';
 import { familyConsentLine } from '@/trust/consent';
 import { BackLink, Body, Button, Card, Chips, Field, Label, Screen, Title } from '@/ui/components';
+import { setMusicOn, useMusic } from '@/ui/music';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 const F = density.family;
@@ -41,6 +42,17 @@ async function shareText(title: string, message: string, file?: string) {
     return;
   }
   await navigator.clipboard?.writeText(message).catch(() => {});
+}
+
+/** Background music on this device (it plays quietly under every screen; off here turns it off everywhere on this device). */
+function MusicRow() {
+  const { on } = useMusic();
+  return (
+    <Card style={styles.musicRow}>
+      <Text style={[styles.name, { flex: 1 }]}>Background music</Text>
+      <Switch value={on} onValueChange={setMusicOn} accessibilityLabel="Background music" trackColor={{ true: palette.leaf, false: palette.control }} />
+    </Card>
+  );
 }
 
 export default function FamilySettings() {
@@ -80,8 +92,10 @@ export default function FamilySettings() {
       <Screen>
         {back}
         <Title>Family settings</Title>
+
+      <MusicRow />
         <Card style={{ gap: space.sm }}>
-          <Body>Sign in and add your parent (or join with an invite code) to see the family circle here.</Body>
+          <Body>Sign in to see your family circle.</Body>
           <Button label="Join with an invite code" variant="secondary" onPress={() => router.push('/family/join')} />
         </Card>
         <Button label="Privacy" variant="quiet" onPress={() => router.push('/privacy')} />
@@ -201,6 +215,7 @@ export default function FamilySettings() {
 }
 
 const styles = StyleSheet.create({
+  musicRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   member: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: palette.sandDeep },
   name: { fontFamily: fonts.semibold, fontSize: F.body, color: palette.ink },
   role: { fontFamily: fonts.medium, fontSize: F.caption, lineHeight: F.caption * 1.4, color: palette.inkSoft },

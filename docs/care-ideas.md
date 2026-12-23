@@ -47,3 +47,19 @@ Not building: anything that pretends to be a relative's voice, diagnosis of any 
 - **The family gets a new reason to open the app every week:** stories to read, answers to set, a question to send.
 - **Growth loop:** a story is the thing a son forwards to his sister, and the sister joins with an invite code.
 - **Premium later:** the printed life-story book, more family members, the weekly letter.
+
+## How an elder starts using it, and keeps using it
+
+The question a judge asks: *an elder will not open a new app; why would this one get used?* Because the elder never has to open it.
+
+| Step | What happens | Status |
+|---|---|---|
+| **The child sets it up** | The son or daughter installs it, pairs it, fills the profile and makes the first call together with the parent, on a visit or a video call. The elder learns nothing new. | ✅ pairing, profile, consent spoken aloud |
+| **Saathi rings, like a phone call** | At the time they already sit with tea, the phone rings full-screen with "साथी का फ़ोन". Answering a call is a skill every elder already has. | ✅ daily ring, backup ring from the server |
+| **The family's voice comes first** | A note from Rohit opens the call: the reason to pick up is a person, not an app. | ✅ voice notes |
+| **One card on the home screen** | Today's day and date, the next call, and one big "साथी से बात करें" button. Nothing to find. | ✅ home-screen widget (setup checklist places it in one tap) |
+| **A missed call is not the end** | One gentle retry; the family sees the miss and can call. | ✅ missed-call alerts |
+| **Their words matter to someone** | Stories go to the family; next idea: when Rohit taps "❤️" on a story, Saathi tells the parent in the next call that he loved it. | Next |
+| **Something on the fridge** | A printed card: "साथी रोज़ सुबह 10:30 बजे फ़ोन करेगी", with the family's photo. | Next (print from the family app) |
+| **Simple-phone mode** | For the most forgetful: HaalChaal as the phone's home screen (big tiles: Saathi, family photos, call son, Help). | Later |
+| **Reach through people elders trust** | Doctors' clinics, pharmacies, RWAs and senior-citizen clubs hand out setup help; the child pays. | Go-to-market |

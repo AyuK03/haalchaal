@@ -9,6 +9,7 @@ import { callNow } from '@/help/send';
 import { compileProfile } from '@/profile/compile';
 import type { EmergencyContact } from '@/profile/schema';
 import { raiseWhereAmI } from '@/sync/device';
+import { HelpButton } from '@/help/HelpButton';
 import { Body, Button, Card, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
@@ -85,7 +86,7 @@ export default function WhereAmI() {
           <Body mode="parent">यह सुविधा माता-पिता के फ़ोन पर चलती है।</Body>
           <Body soft>“Where am I?” works on the parent’s Android phone, where it can find the location and speak the way home.</Body>
         </Card>
-        <Button mode="parent" variant="quiet" label="वापस · Back" onPress={leave} />
+        <Button mode="parent" variant="quiet" label="वापस" hint="Back" onPress={leave} />
       </Screen>
     );
   }
@@ -93,7 +94,7 @@ export default function WhereAmI() {
   const way = found?.home ? directionsUrl(found.home) : found?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(found.address)}` : null;
 
   return (
-    <Screen style={{ gap: P.gap }}>
+    <Screen style={{ gap: P.gap }} footer={<HelpButton onStart={() => Speech.stop()} />}>
       <Title mode="parent">मैं कहाँ हूँ?</Title>
       <Card tone="peacock" style={{ gap: space.sm }}>
         {found ? (
@@ -104,13 +105,13 @@ export default function WhereAmI() {
           ))
         ) : (
           <Text style={styles.line} accessibilityLiveRegion="polite">
-            देख रहे हैं… · Finding where you are
+            देख रही हूँ…
           </Text>
         )}
       </Card>
       <View style={{ flex: 1 }} />
       {way ? (
-        <Button mode="parent" variant="secondary" label="घर का रास्ता दिखाओ · Way home" hint="Opens walking directions home in Google Maps" onPress={() => Linking.openURL(way).catch(() => {})} />
+        <Button mode="parent" variant="secondary" label="घर का रास्ता" hint="Opens walking directions home in Google Maps" onPress={() => Linking.openURL(way).catch(() => {})} />
       ) : null}
       {found?.contact ? (
         <Button
@@ -124,7 +125,7 @@ export default function WhereAmI() {
           }}
         />
       ) : null}
-      <Button mode="parent" variant="quiet" label="मैं ठीक हूँ · I am fine" hint="Closes this screen" onPress={leave} />
+      <Button mode="parent" variant="quiet" label="मैं ठीक हूँ" hint="Closes this screen" onPress={leave} />
     </Screen>
   );
 }

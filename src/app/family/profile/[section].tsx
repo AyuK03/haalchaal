@@ -23,9 +23,9 @@ const LENGTHS = [3, 5, 8, 10, 15];
 const MEDICINE_PRESETS = ['08:00', '09:00', '13:00', '14:00', '20:00', '21:00'];
 const MAX = { medicines: 15, contacts: 5, routines: 8, interests: 10, people: 15, answers: 10, times: 6 };
 const ASK_EXAMPLES = [
-  { asks: 'Rahul kab aayega?', say: 'Rahul Holi par aayega, 14 March ko. Har Sunday phone karta hai.' },
-  { asks: 'Maine khana khaya?', say: 'Dopahar ka khana Sunita didi 1 baje deti hain.' },
-  { asks: 'Pension kab aayegi?', say: 'Pension har mahine ki 1 tareekh ko bank mein aa jaati hai. Rohit dekh leta hai.' },
+  { asks: 'राहुल कब आएगा?', say: 'राहुल होली पर आएगा, 14 मार्च को। हर रविवार फ़ोन करता है।' },
+  { asks: 'मैंने खाना खाया?', say: 'दोपहर का खाना सुनीता दीदी 1 बजे देती हैं।' },
+  { asks: 'पेंशन कब आएगी?', say: 'पेंशन हर महीने की 1 तारीख़ को बैंक में आ जाती है। रोहित देख लेता है।' },
 ];
 
 /** Replace, remove or move item `i` of a list. */

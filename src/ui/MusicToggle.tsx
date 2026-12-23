@@ -1,4 +1,5 @@
 import { Music, VolumeX } from 'lucide-react-native';
+import { usePathname } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +13,9 @@ const SIZE = 52;
 export function MusicToggle() {
   const { on, quietScreens } = useMusic();
   const insets = useSafeAreaInsets();
-  if (quietScreens) return null;
+  // The family app keeps its header for its own controls; its music switch is in Family settings.
+  const family = usePathname().startsWith('/family');
+  if (quietScreens || family) return null;
   const Icon = on ? Music : VolumeX;
   return (
     <Animated.View entering={FadeIn.duration(400)} exiting={FadeOut.duration(200)} style={[styles.wrap, { top: insets.top + 8, right: insets.right + 8 }]}>

@@ -37,7 +37,7 @@ export function helpReport(r: { called: EmergencyContact | null; dialed: boolean
   }
   return [
     r.called ? `${r.called.name} को फ़ोन ${r.dialed ? 'लगा रहे हैं' : 'के लिए नंबर खोला है, हरा बटन दबाएँ'}।` : '',
-    'सबको संदेश भेजने के लिए नीचे "संदेश भेजें" दबाएँ।',
+    'बाक़ी सबको बताने के लिए "मैसेज भी भेजिए" दबाएँ।',
     r.familyTold ? 'परिवार के ऐप पर ख़बर भेज दी है।' : '',
   ].filter(Boolean);
 }

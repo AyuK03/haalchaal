@@ -106,12 +106,14 @@ object RingScheduler {
   fun setDailyTimes(context: Context, times: List<String>): Map<String, Long> {
     RingStore.getTimes(context).forEach { cancel(context, it) }
     RingStore.setTimes(context, times)
+    SaathiWidget.refresh(context) // the card shows the next call
     return times.associateWith { scheduleNext(context, it) }
   }
 
   /** After a reboot, an app update, or a clock change: the daily calls and the medicine reminders. */
   fun rescheduleAll(context: Context) {
     RingStore.getTimes(context).forEach { scheduleNext(context, it) }
+    SaathiWidget.refresh(context) // a new day or a changed clock: redraw the date on the card
     MedicineReminder.rescheduleAll(context)
   }
 

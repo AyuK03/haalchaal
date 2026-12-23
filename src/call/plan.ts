@@ -1,5 +1,6 @@
 import type { AgentConfig } from '../profile/compile';
 import { MAX_ANSWER, storyAskLine } from '../stories/check';
+import { partOfDay } from '../ui/time';
 import { NAMING_MORE, namedItems, namingIntro, type Category } from './fluency';
 import { WORDS, type Word } from './words';
 
@@ -10,7 +11,8 @@ import { WORDS, type Word } from './words';
 
 const WEEKDAYS = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
 
-export const partOfDayHi = (h: number) => (h < 12 ? 'सुबह' : h < 17 ? 'दोपहर' : h < 21 ? 'शाम' : 'रात');
+/** The same parts of the day as the home screen and the widget (src/ui/time.ts): रात from 8 pm to 5 am. */
+export const partOfDayHi = (h: number) => partOfDay(`${String(h).padStart(2, '0')}:00`).hi;
 
 /** "आज सोमवार की सुबह है।": the day and time, said naturally, help someone whose sense of time slips. */
 export const orientation = (now: Date) => `आज ${WEEKDAYS[now.getDay()]} की ${partOfDayHi(now.getHours())} है।`;

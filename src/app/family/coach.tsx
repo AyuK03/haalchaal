@@ -1,6 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import { Check, ChevronLeft, Mic } from 'lucide-react-native';
+import { Check, Mic } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -39,11 +38,6 @@ export default function Coach() {
     setTalked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   };
 
-  const goBack = () => {
-    tap();
-    if (router.canGoBack()) router.back();
-    else router.replace('/family');
-  };
 
   const recordNote = () => {
     const info = `Recording arrives with the voice build. Until then, tell ${addressAs} on your call tonight.`;
@@ -53,21 +47,10 @@ export default function Coach() {
 
   return (
     <Screen>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back to Today"
-        onPress={goBack}
-        hitSlop={space.sm}
-        style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}
-      >
-        <ChevronLeft color={palette.peacock} size={22} strokeWidth={2.5} />
-        <Text style={styles.backText}>Today</Text>
-      </Pressable>
-
       <Title>For your call tonight</Title>
       <Body soft>
         {state.kind === 'real' || state.kind === 'sample'
-          ? `From ${addressAs}'s latest call with Saathi. Tick what you talked about.`
+          ? `From ${addressAs}'s latest call. Tick what you've covered.`
           : `Once ${addressAs} talks with Saathi, two or three things to bring up on your call appear here.`}
       </Body>
       {state.kind === 'real' && !shown && !failed ? <Body soft>Reading the latest call…</Body> : null}
@@ -102,19 +85,13 @@ export default function Coach() {
         );
       })}
 
-      <Text style={styles.count} accessibilityLiveRegion="polite">
-        {shown?.length ? `${talked.length} of ${shown.length} talked about` : ''}
-      </Text>
-
-      <Button label="Record a voice note for tomorrow" icon={<Mic color={palette.white} size={22} />} onPress={recordNote} />
+      <Button label={`Send ${addressAs} a voice note`} icon={<Mic color={palette.white} size={22} />} onPress={recordNote} />
       {noteInfo ? <Body soft>{noteInfo}</Body> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 48, paddingRight: space.sm, marginLeft: -space.xs },
-  backText: { fontFamily: fonts.semibold, fontSize: F.body, color: palette.peacock },
   hook: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   hookDone: { borderColor: palette.leafLine },
   hookText: { flex: 1, gap: space.xs },
@@ -132,5 +109,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toggleOn: { backgroundColor: palette.leaf, borderColor: palette.leaf },
-  count: { fontFamily: fonts.semibold, fontSize: F.body, color: palette.inkSoft, textAlign: 'center' },
 });

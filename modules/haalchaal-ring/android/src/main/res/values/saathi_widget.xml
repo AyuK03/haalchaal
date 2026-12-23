@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saathi_widget_label">साथी</string>
+    <string name="saathi_widget_talk">साथी से बात करें</string>
+    <string name="saathi_widget_description">आज का दिन, अगला कॉल, और साथी से एक बटन में बात</string>
+</resources>

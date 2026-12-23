@@ -17,6 +17,7 @@ export type FamilyState =
   | { kind: 'loading' }
   | { kind: 'sample'; day: DaySummary; alerts: AlertRow[] } // not signed in (a visitor to the demo)
   | { kind: 'setup' } // signed in, no parent added yet
+  | { kind: 'circle'; addressAs: string; role: 'neighbour' | 'safety_contact'; help: CareNow['help']; alerts: AlertRow[] } // a neighbour or safety contact: their alerts only
   | ({ kind: 'empty'; addressAs: string } & CareNow) // no call yet
   | ({ kind: 'real'; day: DaySummary; addressAs: string; rows: SummaryRow[]; latestSlot: string } & CareNow);
 
@@ -25,8 +26,16 @@ const WEEK_MS = 7 * 86_400_000;
 export async function loadFamilyDay(now = new Date()): Promise<FamilyState> {
   if (!(await familyEmail())) return { kind: 'sample', day: demoDay, alerts: demoTrends(now).alerts };
   const elder = await myElder();
-  if (!elder) return { kind: 'setup' };
   const since = new Date(now.getTime() - WEEK_MS).toISOString();
+  if (!elder) {
+    // A neighbour or safety contact cannot read the parent's profile, only the alerts meant for them.
+    const { data: circle } = await supabase.rpc('circle_elders');
+    const mine = ((circle ?? []) as { elder_id: string; address_as: string; role: string }[]).find((c) => c.role === 'neighbour' || c.role === 'safety_contact');
+    if (!mine) return { kind: 'setup' };
+    const { data } = await supabase.from('alerts').select('id, rule, severity, created_at, acked_at, detail, feedback').eq('elder_id', mine.elder_id).gte('created_at', since).order('created_at', { ascending: false }).limit(10);
+    const alerts = (data ?? []) as AlertRow[];
+    return { kind: 'circle', addressAs: mine.address_as || 'your parent', role: mine.role as 'neighbour' | 'safety_contact', help: helpBanner(alerts, now), alerts };
+  }
   const [summaries, alerts, medicines] = await Promise.all([
     supabase
       .from('daily_summaries')

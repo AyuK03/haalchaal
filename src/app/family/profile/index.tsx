@@ -29,10 +29,10 @@ export default function ProfileOverview() {
     <Screen>
       <BackLink label="Today" fallback="/family" />
       <Title>Care profile</Title>
-      <Body soft>{`What Saathi knows about ${who}, the medicine reminders, and who the Help button reaches.`}</Body>
+      <Body soft>What Saathi knows, medicines, and who Help calls.</Body>
       {failed ? (
         <Card tone="sand">
-          <Body>Could not load the profile. Check the connection and try again.</Body>
+          <Body>Sign in to set up your parent&apos;s care profile. If you are signed in, check the connection and try again.</Body>
         </Card>
       ) : null}
       {doc === null ? (

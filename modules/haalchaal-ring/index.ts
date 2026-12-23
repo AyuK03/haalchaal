@@ -5,6 +5,8 @@ export type RingStatus = {
   fullScreen: boolean;
   notificationsOn: boolean;
   batteryUnrestricted: boolean;
+  /** Saathi's card is on the home screen. */
+  widgetPlaced: boolean;
   sdk: number;
   manufacturer: string;
   model: string;
@@ -41,6 +43,7 @@ type NativeRing = {
   openFullScreenSettings(): void;
   requestBatteryUnrestricted(): void;
   openNotificationSettings(): void;
+  pinWidget(): boolean;
   openAppSettings(): void;
   setMedicineReminders(reminders: Record<string, string>): Record<string, number>;
   getMedicineReminders(): Record<string, string>;

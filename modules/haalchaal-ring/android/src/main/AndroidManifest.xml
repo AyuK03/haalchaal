@@ -26,6 +26,13 @@
         <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
       </intent-filter>
     </receiver>
+    <!-- The home-screen card: today's date, the next call, and one button to talk to Saathi. -->
+    <receiver android:name="app.haalchaal.ring.SaathiWidget" android:exported="false" android:label="@string/saathi_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/saathi_widget_info" />
+    </receiver>
     <!-- Push: family alerts, and the server's backup ring for the daily call. -->
     <service android:name="app.haalchaal.ring.PushService" android:exported="false">
       <intent-filter>

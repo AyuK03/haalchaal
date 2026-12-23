@@ -1,3 +1,4 @@
+import { Volume2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -285,12 +286,13 @@ export function Intro({ onDone, onShown }: { onDone: () => void; onShown?: () =>
 
       {askSound ? (
         <Pressable onPress={turnSoundOn} accessibilityRole="button" accessibilityLabel="Turn sound on" style={({ pressed }) => [styles.sound, pressed && { opacity: 0.7 }]}>
-          <Text style={styles.soundText}>🔊 आवाज़ · Sound on</Text>
+          <Volume2 color={palette.white} size={20} />
+          <Text style={styles.soundText}>आवाज़</Text>
         </Pressable>
       ) : null}
 
       <Pressable onPress={skip} accessibilityRole="button" accessibilityLabel="Skip" style={({ pressed }) => [styles.skip, pressed && { opacity: 0.7 }]}>
-        <Text style={styles.skipText}>आगे बढ़ें · Skip ›</Text>
+        <Text style={styles.skipText}>आगे</Text>
       </Pressable>
     </Animated.View>
   );
@@ -324,6 +326,9 @@ const styles = StyleSheet.create({
     right: 20,
     paddingHorizontal: 16,
     minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     justifyContent: 'center',
     borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.18)',

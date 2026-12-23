@@ -17,20 +17,21 @@ export function questionProblem(text: string): string | null {
   if (q.length < MIN_QUESTION) return 'Write the question first.';
   if (q.length > MAX_QUESTION) return `Keep it under ${MAX_QUESTION} letters: one question at a time works best.`;
   if (noteCaution(q)) return 'Saathi does not ask about money, bank details or medicines. Please call them about that yourself.';
-  if (classify(q).size) return 'This sounds important: please call them about it yourself rather than through Saathi.';
+  if ([...classify(q)].some((k) => k !== 'affirm' && k !== 'deny')) return 'This sounds important: please call them about it yourself rather than through Saathi.';
   return null;
 }
 
 /** Questions to start from: about their life, easy to answer, never a test. */
+// In Devanagari: the Hindi voice reads English letters with an English accent.
 export const QUESTION_IDEAS = [
-  'Aapki shaadi kaise hui thi?',
-  'Bachpan mein aapka sabse pasandeeda tyohaar kaunsa tha?',
-  'Aapki pehli naukri kaisi thi?',
-  'Aapke gaon ka ghar kaisa tha?',
-  'Aapka sabse achha dost kaun tha, aur aap kya karte the saath mein?',
-  'Aapne humein bachpan mein kaunsi kahani sunayi thi?',
-  'Aapki maa ki kaunsi baat aapko aaj bhi yaad hai?',
-  'Aapka manpasand gaana kaunsa hai, aur kyun?',
+  'आपकी शादी कैसे हुई थी?',
+  'बचपन में आपका सबसे पसंदीदा त्योहार कौन सा था?',
+  'आपकी पहली नौकरी कैसी थी?',
+  'आपके गाँव का घर कैसा था?',
+  'आपका सबसे अच्छा दोस्त कौन था, और आप साथ में क्या करते थे?',
+  'आपने हमें बचपन में कौन सी कहानी सुनाई थी?',
+  'आपकी माँ की कौन सी बात आपको आज भी याद है?',
+  'आपका मनपसंद गाना कौन सा है, और क्यों?',
 ];
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();

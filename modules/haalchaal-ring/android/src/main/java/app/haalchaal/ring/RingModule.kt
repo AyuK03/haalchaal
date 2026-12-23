@@ -109,6 +109,7 @@ class RingModule : Module() {
         "fullScreen" to CallNotifier.canUseFullScreen(context),
         "notificationsOn" to context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         "batteryUnrestricted" to power.isIgnoringBatteryOptimizations(context.packageName),
+        "widgetPlaced" to SaathiWidget.placed(context),
         "sdk" to Build.VERSION.SDK_INT,
         "manufacturer" to Build.MANUFACTURER,
         "model" to Build.MODEL,
@@ -139,6 +140,9 @@ class RingModule : Module() {
         openAppDetails()
       }
     }
+
+    /** Asks the launcher to put Saathi's card on the home screen; false where it cannot (place it by hand then). */
+    Function("pinWidget") { SaathiWidget.pin(context) }
 
     Function("openNotificationSettings") {
       open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))

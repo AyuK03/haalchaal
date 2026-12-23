@@ -61,10 +61,14 @@ export function startMusic() {
     apply();
   });
   if (Platform.OS !== 'web' || typeof document === 'undefined') return () => sub.remove();
-  const kinds = ['pointerdown', 'keydown', 'touchstart'] as const;
+  // Phone browsers unlock sound only on a finished tap (touchend, click), not when a finger lands.
+  const kinds = ['click', 'touchend', 'pointerup', 'keydown'] as const;
   const firstTouch = () => {
     apply();
-    if (player?.playing || !state.on) kinds.forEach((k) => document.removeEventListener(k, firstTouch, true));
+    // The web player says "playing" before the browser answers; look again once it has.
+    setTimeout(() => {
+      if (player?.playing || !state.on) kinds.forEach((k) => document.removeEventListener(k, firstTouch, true));
+    }, 800);
   };
   kinds.forEach((k) => document.addEventListener(k, firstTouch, true));
   return () => {

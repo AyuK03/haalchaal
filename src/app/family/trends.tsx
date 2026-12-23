@@ -9,7 +9,7 @@ import { buildReport, reportHtml, reportText } from '@/insights/report';
 import { coverageNote, medicinesTakeaway, minutesTakeaway, moodTakeaway, namingTakeaway, outingsTakeaway, RECALL_CAPTION, recallTakeaway, sleepTakeaway } from '@/insights/takeaways';
 import { buildInsights, shortDate, type Day, type Mood, type Period, type Sleep } from '@/insights/trends';
 import { shareOrPrint } from '@/family/share';
-import { BackLink, Body, Button, Card, Chips, Screen, Title } from '@/ui/components';
+import { Body, Button, Card, Chips, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 
 const F = density.family;
@@ -54,11 +54,9 @@ export default function Trends() {
   const ready = state.kind === 'ready' ? state : null;
   const x = useMemo(() => (ready ? buildInsights(ready.input, period, now) : null), [ready, period, now]);
 
-  const back = <BackLink label="Today" fallback="/family" />;
   if (!ready || !x) {
     return (
       <Screen>
-        {back}
         <Title>Trends</Title>
         {state.kind === 'setup' ? (
           <Card style={{ gap: space.sm }}>
@@ -87,7 +85,6 @@ export default function Trends() {
 
   return (
     <Screen style={styles.page}>
-      {back}
       <View>
         <Text style={styles.who}>{`${who} · ${range}`}</Text>
         <Title>Trends</Title>
@@ -179,7 +176,7 @@ export default function Trends() {
       </View>
 
       <Card tone="sand" style={{ gap: space.sm }}>
-        <Body>{`A one-page summary of this ${period === 'quarter' ? '3 months' : period} to take to the doctor. For discussing with the doctor; not a diagnosis.`}</Body>
+        <Body>One page for the doctor. Not a diagnosis.</Body>
         <Button
           label={Platform.OS === 'web' ? 'Print a report' : 'Share a report'}
           variant="secondary"

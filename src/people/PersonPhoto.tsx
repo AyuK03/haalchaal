@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
+import { User } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { fonts, palette } from '@/ui/tokens';
+import { palette } from '@/ui/tokens';
 
 /**
- * A round face: the family's photo when there is one, else the first letter of the
- * name. `cacheKey` is the stored path, so the photo shows offline once seen.
+ * A round face: the family's photo when there is one, else a plain silhouette (as
+ * WhatsApp shows). `cacheKey` is the stored path, so the photo shows offline once seen.
  */
 export function PersonPhoto({ name, path, url, size }: { name: string; path?: string; url?: string; size: number }) {
   const [failed, setFailed] = useState(false);
@@ -25,14 +26,13 @@ export function PersonPhoto({ name, path, url, size }: { name: string; path?: st
     );
   }
   return (
-    <View style={[round, styles.initial]}>
-      <Text style={[styles.letter, { fontSize: size * 0.42, lineHeight: size * 0.56 }]}>{[...name.trim()][0] ?? '?'}</Text>
+    <View style={[round, styles.initial]} accessibilityLabel={name}>
+      <User color={palette.control} size={size * 0.55} strokeWidth={1.5} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   photo: { backgroundColor: palette.sand },
-  initial: { backgroundColor: palette.terracottaSoft, alignItems: 'center', justifyContent: 'center' },
-  letter: { fontFamily: fonts.bold, color: palette.ink },
+  initial: { backgroundColor: palette.sand, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,24 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Phone } from 'lucide-react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Ring } from '../../modules/haalchaal-ring';
-import { Body, Button, Screen } from '@/ui/components';
+import { Button, Screen } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 import { useHush } from '@/ui/music';
 
 const P = density.parent;
-
-function SaathiMark({ size = 92 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 92 92" fill="none" stroke={palette.surface} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M46 14c6 9 6 17 0 24c-6-7-6-15 0-24z" />
-      <Path d="M22 52h48c0 12-11 22-24 22s-24-10-24-22z" />
-      <Path d="M30 52c0-6 7-10 16-10s16 4 16 10" />
-    </Svg>
-  );
-}
 
 /** Two rings pulsing outwards, still when the phone asks for reduced motion. */
 function Pulse() {
@@ -92,22 +82,22 @@ export default function CallScreen() {
 
   return (
     <Screen scroll={false} style={styles.center}>
-      <Text style={styles.kicker}>आने वाला कॉल · Incoming call</Text>
       <View style={styles.avatarBox}>
         <Pulse />
         <View style={styles.avatar}>
-          <SaathiMark />
+          <Phone color={palette.surface} size={76} strokeWidth={1.8} />
         </View>
       </View>
       <Text accessibilityRole="header" style={styles.name}>
         साथी
       </Text>
-      <Text style={styles.sub}>आपका रोज़ का हालचाल</Text>
-      {source ? <Body soft>{slot ? `Call for ${slot.replace('T', ' ')}` : null}</Body> : null}
+      <Text style={styles.sub}>का फ़ोन</Text>
       <View style={{ flex: 1 }} />
       <View style={{ alignSelf: 'stretch', gap: space.md }}>
-        <Button mode="parent" variant="answer" label="बात करें" hint="Answer Saathi's call" onPress={answer} />
-        <Button mode="parent" variant="quiet" label="बाद में" hint="Not now" onPress={later} />
+        <Button mode="parent" variant="answer" label="बात करें" hint="Answer Saathi's call" icon={<Phone color={palette.white} size={32} />} onPress={answer} style={{ minHeight: 120 }} />
+        <Pressable accessibilityRole="button" accessibilityHint="Not now" onPress={later} style={styles.later}>
+          <Text style={styles.laterText}>बाद में</Text>
+        </Pressable>
       </View>
       <Text style={styles.note}>साथी एक कंप्यूटर की आवाज़ है, जिसे आपके परिवार ने रखा है।</Text>
     </Screen>
@@ -116,13 +106,14 @@ export default function CallScreen() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', paddingTop: space.xxl },
-  kicker: { fontFamily: fonts.semibold, fontSize: 20, color: palette.inkSoft },
+  later: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  laterText: { fontFamily: fonts.semibold, fontSize: 22, color: palette.inkSoft, textDecorationLine: 'underline' },
   avatarBox: { width: 220, height: 220, marginTop: space.xl, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 6, borderColor: palette.marigold },
   avatar: { width: 168, height: 168, borderRadius: 84, backgroundColor: palette.terracotta, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: fonts.extrabold, fontSize: 52, lineHeight: 64, color: palette.ink, marginTop: space.lg },
   sub: { fontFamily: fonts.medium, fontSize: 26, lineHeight: 36, color: palette.inkSoft },
-  note: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: palette.inkSoft, textAlign: 'center' },
+  note: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26, color: palette.inkSoft, textAlign: 'center' },
   orb: { width: 156, height: 156, borderRadius: 78, alignItems: 'center', justifyContent: 'center', marginTop: space.lg },
   state: { fontFamily: fonts.bold, fontSize: P.title - 4, color: palette.ink },
   speaker: { fontFamily: fonts.bold, fontSize: 16, color: palette.terracotta, letterSpacing: 0.5 },

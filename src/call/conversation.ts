@@ -72,7 +72,8 @@ export async function converse(
   for (const m of conv.memories) healthTermsIn(m.text).forEach((t) => call.parentTerms.add(t));
   const signals = classify(text);
   // "Did I take my medicine?" is answered from the log by code, when no safety rule fired.
-  if (call.session.state === 'normal' && !signals.size && asksIfTaken(text)) {
+  const risky = [...signals].some((k) => k !== 'affirm' && k !== 'deny');
+  if (call.session.state === 'normal' && !risky && asksIfTaken(text)) {
     const taken = conv.answered.filter((a) => a.taken).map((a) => a.name);
     const reply = medicineAnswer(config.medicines, conv.log, taken, o.now ?? new Date());
     call.history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });

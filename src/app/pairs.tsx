@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { closeOpen, deal, FIRST_PAIRS, flip, nextPairs, type PairCard } from '@/games/pairs';
-import { Body, Button, Screen, Title } from '@/ui/components';
+import { Button, Screen, Title } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
 import { density, fonts, palette, radius, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
@@ -116,9 +116,6 @@ export default function Pairs() {
   return (
     <Screen style={{ gap: P.gap }}>
       <Title mode="parent">जोड़ी मिलाओ</Title>
-      <Body mode="parent" soft>
-        दो एक जैसे चित्र ढूँढिए
-      </Body>
       <View style={[styles.grid, { gap: space.md }]}>
         {cards.map((c, i) => (
           <Card key={`${pairs}-${c.id}`} card={c} size={size} onPress={() => press(i)} />
@@ -133,12 +130,12 @@ export default function Pairs() {
       </View>
       {won ? (
         <View style={{ gap: space.md }}>
-          <Text style={styles.cheer}>शाबाश! 🌼</Text>
+          <Text style={styles.cheer}>शाबाश!</Text>
           <Button mode="parent" variant="answer" label="फिर से खेलें" hint="A new round with one more pair" onPress={again} />
         </View>
       ) : null}
       <View style={{ flex: 1 }} />
-      <Button mode="parent" variant="quiet" label="वापस · Back" onPress={leave} />
+      <Button mode="parent" variant="quiet" label="वापस" hint="Back" onPress={leave} />
     </Screen>
   );
 }

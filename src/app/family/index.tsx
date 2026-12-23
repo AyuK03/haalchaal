@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Bell, BookOpen, ClipboardList, LineChart, MessageCircle, Mic, PhoneCall, Settings, Users } from 'lucide-react-native';
+import { Bell, ClipboardList, Mic, PhoneCall, Settings, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { alertList, dayLabel, type AlertRow } from '@/family/fromRows';
 import { markAlert, type CareNow } from '@/family/load';
@@ -25,7 +25,7 @@ function HelpBanner({ help, addressAs }: { help: CareNow['help']; addressAs: str
       <Text style={styles.helpTitle} accessibilityRole="header">
         {`${addressAs} pressed Help · ${help.day === 'Today' ? '' : `${help.day} `}${help.at}`}
       </Text>
-      <Body>Please call now. Their phone also texts every emergency contact and calls the first one.</Body>
+      <Body>Call them now.</Body>
       {help.mapLink ? <Button label="Open the location" variant="quiet" hint="Opens the map" onPress={() => Linking.openURL(help.mapLink!)} /> : null}
     </Card>
   );
@@ -43,7 +43,7 @@ function MedicineCard({ medicines, now }: { medicines: CareNow['medicines']; now
         <Text key={m.time} style={styles.medMissed}>{`Missed · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Text>
       ))}
       {medicines.waiting.map((m) => (
-        <Body key={m.time} soft>{`Reminded, not taken yet · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Body>
+        <Body key={m.time} soft>{`Not taken yet · ${clockEn(m.time)}: ${m.medicines.join(', ')}`}</Body>
       ))}
     </Card>
   );
@@ -80,12 +80,15 @@ function AlertsCard({ alerts, now, sample }: { alerts: AlertRow[]; now: Date; sa
       {items.map((a) => (
         <View key={a.id} style={styles.alert}>
           <Text style={[styles.alertText, a.seen ? { color: palette.inkSoft } : a.urgent && { color: palette.danger }]}>{a.text}</Text>
-          <Text style={styles.alertWhen}>{a.when}{a.seen ? ' · seen' : ''}{a.feedback ? ` · marked ${a.feedback}` : ''}</Text>
-          <View style={styles.alertActions}>
-            {a.seen ? null : <Button label="Seen" variant="quiet" onPress={() => mark(a.id)} />}
-            <Button label={a.feedback === 'useful' ? 'Useful ✓' : 'Useful'} variant="quiet" hint="This alert was right to raise" onPress={() => mark(a.id, 'useful')} />
-            <Button label={a.feedback === 'wrong' ? 'Wrong ✓' : 'Wrong'} variant="quiet" hint="A false alarm; helps Saathi raise fewer of these" onPress={() => mark(a.id, 'wrong')} />
-          </View>
+          <Text style={styles.alertWhen}>{a.when}{a.feedback === 'wrong' ? ' · false alarm' : a.seen || a.feedback ? ' · seen' : ''}</Text>
+          {a.seen || a.feedback ? null : (
+            <View style={styles.alertActions}>
+              <Button label="Got it" variant="quiet" hint="Marks this alert as seen" onPress={() => mark(a.id, 'useful')} />
+              <Pressable accessibilityRole="button" accessibilityHint="Tells Saathi this alert was wrong, so it raises fewer like it" onPress={() => mark(a.id, 'wrong')} style={styles.falseAlarm}>
+                <Text style={styles.falseAlarmText}>False alarm</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       ))}
       {failed ? <Body soft>Could not save that. Check the connection and try again.</Body> : null}
@@ -103,23 +106,17 @@ export default function Today() {
       <View style={styles.headerText}>
         {who ? <Text style={styles.who}>{who}</Text> : null}
         <Title>Today</Title>
+        <Text style={styles.date}>{date}</Text>
       </View>
-      <Text style={styles.date}>{date}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Settings" accessibilityHint="Family circle, invites, consent, music, download or delete" onPress={() => router.push('/family/settings')} style={styles.gear}>
+        <Settings color={palette.ink} size={24} />
+      </Pressable>
     </View>
-  );
-  const settingsButton = (
-    <Button
-      label="Family settings: circle, consent, privacy"
-      variant="quiet"
-      icon={<Settings color={palette.ink} size={20} />}
-      hint="Invite family, see consent, download or delete data"
-      onPress={() => router.push('/family/settings')}
-    />
   );
   const pairButton = <Button label="Pair a parent's phone" variant="quiet" onPress={() => router.push('/family/pair')} />;
   const profileButton = (
     <Button
-      label="Care profile: medicines, contacts"
+      label="Care profile"
       variant="quiet"
       icon={<ClipboardList color={palette.ink} size={20} />}
       hint="What Saathi knows, medicine times and who the Help button reaches"
@@ -132,6 +129,20 @@ export default function Today() {
       <Screen>
         {header('')}
         <Skeleton cards={3} />
+      </Screen>
+    );
+  }
+  if (state.kind === 'circle') {
+    return (
+      <Screen>
+        {header(state.addressAs)}
+        <HelpBanner help={state.help} addressAs={state.addressAs} />
+        <Body soft>
+          {state.role === 'neighbour'
+            ? `You're ${state.addressAs}'s neighbour in the family circle. Help presses and urgent alerts show here.`
+            : `You're ${state.addressAs}'s safety contact. Alerts meant only for you show here.`}
+        </Body>
+        <AlertsCard alerts={state.alerts} now={now} sample={false} />
       </Screen>
     );
   }
@@ -152,9 +163,7 @@ export default function Today() {
         {state.kind === 'setup' ? <Button label="Add your parent" onPress={() => router.push('/family/pair')} /> : profileButton}
         {state.kind === 'setup' ? (
           <Button label="Join with an invite code" variant="quiet" icon={<Users color={palette.ink} size={20} />} hint="A family member already added your parent" onPress={() => router.push('/family/join')} />
-        ) : (
-          settingsButton
-        )}
+        ) : null}
         {state.kind === 'empty' ? pairButton : null}
       </Screen>
     );
@@ -164,6 +173,10 @@ export default function Today() {
   const sample = state.kind === 'sample';
   const status = day.call.status ?? 'answered';
   const answered = status === 'answered';
+  // "Worth knowing" leaves out what an alert above already says (e.g. "Asked you to call").
+  const plain = (x: string) => x.toLowerCase().replace(/[.']/g, '').trim();
+  const alertTexts = alertList(state.alerts, now).items.map((a) => plain(a.text));
+  const worth = day.worthKnowing.filter((w) => !alertTexts.some((t) => plain(w).includes(t) || t.includes(plain(w))));
 
   return (
     <Screen>
@@ -174,7 +187,7 @@ export default function Today() {
 
       {sample ? (
         <Card tone="peacock" style={{ gap: space.xs }}>
-          <Body>A sample day. Sign in and link your parent&apos;s phone to see their real day here.</Body>
+          <Body>This is a sample. Sign in to see your parent&apos;s day.</Body>
           <Button label="Sign in" variant="secondary" onPress={() => router.push('/family/pair')} />
         </Card>
       ) : null}
@@ -191,32 +204,18 @@ export default function Today() {
         </Text>
       </View>
 
-      <Appear i={0}>
-        <Card style={{ gap: space.sm }}>
-          <Label style={{ color: palette.terracotta }}>{`How ${day.addressAs}'s day went`}</Label>
-          <Text style={styles.story}>{day.story}</Text>
-        </Card>
+      <Appear>
+        <Text style={styles.story}>{day.story}</Text>
       </Appear>
-
-      {day.signals.length ? (
-        <Appear i={1} style={styles.grid}>
-          {day.signals.map((s) => (
-            <View key={s.label} style={styles.tile} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
-              <Text style={styles.tileLabel}>{s.label}</Text>
-              <Text style={styles.tileValue}>{s.value}</Text>
-            </View>
-          ))}
-        </Appear>
-      ) : null}
 
       {sample ? null : <MedicineCard medicines={state.medicines} now={now} />}
 
       <AlertsCard alerts={state.alerts} now={now} sample={sample} />
 
-      {day.worthKnowing.length ? (
+      {worth.length ? (
         <Card tone="sand" style={{ gap: space.sm }}>
           <Label>Worth knowing</Label>
-          {day.worthKnowing.map((item) => (
+          {worth.map((item) => (
             <View key={item} style={styles.item}>
               <View style={styles.bullet} />
               <Body style={styles.itemText}>{item}</Body>
@@ -225,13 +224,6 @@ export default function Today() {
         </Card>
       ) : null}
 
-      <Button
-        label={sample ? `${day.hooks.length} things to talk about tonight` : 'Things to talk about tonight'}
-        variant="secondary"
-        icon={<MessageCircle color={palette.white} size={22} />}
-        hint="Opens your call coach"
-        onPress={() => router.push('/family/coach')}
-      />
       {sample ? null : (
         <Button
           label={`Send ${day.addressAs} a note`}
@@ -241,22 +233,7 @@ export default function Today() {
           onPress={() => router.push('/family/notes')}
         />
       )}
-      <Button
-        label={sample ? 'Stories in their own words' : `Ask ${day.addressAs} a question: stories`}
-        variant="quiet"
-        icon={<BookOpen color={palette.ink} size={20} />}
-        hint="Saathi asks your question in the next call and brings back the answer as a story you keep"
-        onPress={() => router.push('/family/stories')}
-      />
-      <Button
-        label="Trends: weeks and months"
-        variant="quiet"
-        icon={<LineChart color={palette.ink} size={20} />}
-        hint="Mood, sleep, outings, medicines and the memory game over time, and a report for the doctor"
-        onPress={() => router.push('/family/trends')}
-      />
       {sample ? null : profileButton}
-      {sample ? null : settingsButton}
       {pairButton}
     </Screen>
   );
@@ -267,7 +244,10 @@ const styles = StyleSheet.create({
   alert: { gap: 2, paddingTop: space.xs, borderTopWidth: 1, borderTopColor: palette.sandDeep },
   alertText: { fontFamily: fonts.semibold, fontSize: F.body, color: palette.ink },
   alertWhen: { fontFamily: fonts.medium, fontSize: F.caption, color: palette.inkSoft },
-  alertActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  falseAlarm: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
+  falseAlarmText: { fontFamily: fonts.semibold, fontSize: 15, color: palette.inkSoft, textDecorationLine: 'underline' },
+  gear: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.sandDeep, backgroundColor: palette.surface },
+  alertActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
   headerText: { flex: 1 },
   who: { fontFamily: fonts.medium, fontSize: F.body, color: palette.inkSoft },
@@ -285,19 +265,6 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.semibold, fontSize: F.caption, color: palette.leaf },
   chipMissed: { backgroundColor: palette.dangerSoft },
   story: { fontFamily: fonts.regular, fontSize: F.lead, lineHeight: F.lead * F.lineHeight, color: palette.ink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: {
-    flexBasis: '45%',
-    flexGrow: 1,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.sandDeep,
-    borderRadius: radius.md,
-    padding: space.md - 2,
-    gap: 2,
-  },
-  tileLabel: { fontFamily: fonts.medium, fontSize: F.caption, color: palette.inkSoft },
-  tileValue: { fontFamily: fonts.bold, fontSize: F.lead, color: palette.ink },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.terracotta, marginTop: (F.body * F.lineHeight - 8) / 2 },
   itemText: { flex: 1 },

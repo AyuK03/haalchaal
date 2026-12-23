@@ -18,6 +18,8 @@ describe('did I take my medicine?', () => {
     'dawaai le li ki nahi pata nahi',
     'Did I take my medicine today?',
     'have i taken my tablets',
+    'मैंने दवा ली थी या नहीं?',
+    'ji maine goli li thi kya?',
   ])('hears the question in "%s"', (text) => expect(asksIfTaken(text)).toBe(true));
 
   it.each([
@@ -38,6 +40,13 @@ describe('did I take my medicine?', () => {
   it('counts a dose they said they took earlier in the call', () => {
     expect(medicineAnswer(meds, [], ['metformin', 'amlo 5'], at('15:00'))).toBe(
       'सुबह 9 बजे वाली Amlo 5 आपने ले ली थी। दोपहर 2:30 बजे वाली Metformin आपने ले ली थी। अगली दवा Amlo 5, रात 9 बजे है; तब घंटी बजेगी।',
+    );
+  });
+
+  it('"I took it" counts for the latest dose only, not the morning one too', () => {
+    const twice = [{ name: 'Amlo 5', times: ['09:00', '13:00'] }];
+    expect(medicineAnswer(twice, [], ['amlo 5'], at('15:00'))).toBe(
+      'दोपहर 1 बजे वाली Amlo 5 आपने ले ली थी। सुबह 9 बजे वाली Amlo 5 का आज कोई हिसाब मेरे पास नहीं है। दोबारा लेने से पहले दवा का डिब्बा देख लीजिए, या परिवार से पूछ लीजिए।',
     );
   });
 
@@ -68,6 +77,12 @@ describe('in a call', () => {
     expect(r.reply).toContain('सुबह 9 बजे वाली Amlo 5 आपने ले ली थी।');
     expect(llm).not.toHaveBeenCalled();
     expect(call.history.map((m) => m.role)).toEqual(['user', 'assistant']);
+  });
+
+  it('"या नहीं" in the question does not send it to the model', async () => {
+    const conv = newConversation({ config, book: emptyBook(), log: [], notes: [], now: at('10:00') });
+    const r = await converse(conv, newCall(), 'मैंने दवा ली थी या नहीं?', config, { partOfDay: 'morning', minutesLeft: 4, llm, now: at('10:00') });
+    expect(r.source).toBe('app');
   });
 
   it('a crisis that mentions medicine still goes to the safety script', async () => {

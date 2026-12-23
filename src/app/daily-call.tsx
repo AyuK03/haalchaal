@@ -4,6 +4,7 @@ import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Ring } from '../../modules/haalchaal-ring';
 import { APK_URL } from '@/backend/config';
+import { cachedCareProfile } from '@/backend/profile';
 import { PhoneChecklist, type Readiness } from '@/ring/PhoneChecklist';
 import { cleanTimes, inWords, MAX_CALLS, nextCall, tooClose } from '@/ring/schedule';
 import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
@@ -38,6 +39,14 @@ export default function DailyCall() {
   const [savedNote, setSavedNote] = useState(false);
 
   const refresh = useCallback(() => setSnap(read()), []);
+
+  // A phone with no calls yet starts from the times the family chose in the care profile.
+  useEffect(() => {
+    if (read()?.saved.length) return;
+    cachedCareProfile()
+      .then((p) => p?.callTimes.length && setTimes(cleanTimes(p.callTimes)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
@@ -172,7 +181,7 @@ export default function DailyCall() {
       <Label>4 · घर · Home</Label>
       <HomePinStep />
 
-      <Button label="5-day reliability test (for testing)" variant="quiet" onPress={() => router.push('/ring-test')} />
+      <Button label="Ring test over 5 days" variant="quiet" onPress={() => router.push('/ring-test')} />
       <Button label="वापस · Back" variant="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace('/parent'))} />
     </Screen>
   );

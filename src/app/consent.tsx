@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { pairedName } from '@/backend/pairing';
@@ -40,6 +40,7 @@ export default function Consent() {
   const [since, setSince] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const thanking = useRef(false);
 
   useEffect(() => {
     void (async () => {
@@ -58,7 +59,9 @@ export default function Consent() {
       setMode('ask');
       say(consentScript(n ?? ''));
     })();
-    return () => void Speech.stop();
+    return () => {
+      if (!thanking.current) Speech.stop(); // the thank-you after "हाँ" finishes on the next screen
+    };
   }, []);
 
   const go = (next: Mode, text: string) => {
@@ -78,6 +81,7 @@ export default function Consent() {
       return say(OFFLINE);
     }
     playSound('success', 0.7);
+    thanking.current = true;
     say(THANKS);
     // First time on an Android phone: choose the call times and check the phone's settings.
     router.replace(!result.hasTimes && Platform.OS === 'android' ? '/daily-call' : '/parent');
@@ -108,17 +112,13 @@ export default function Consent() {
     return (
       <Screen style={{ gap: P.gap }}>
         <Title mode="parent">{name ? `नमस्ते ${name}` : 'नमस्ते'}</Title>
-        <Body mode="parent" soft>
-          साथी अपने बारे में बता रही है। Saathi explains herself.
-        </Body>
         <Card style={{ gap: space.md }}>
           {CONSENT_POINTS.map((p) => (
             <View key={p.en} style={styles.point}>
               <View style={styles.dot} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pointHi}>{p.hi}</Text>
-                <Text style={styles.pointEn}>{p.en}</Text>
-              </View>
+              <Text style={[styles.pointHi, { flex: 1 }]} accessibilityHint={p.en}>
+                {p.hi}
+              </Text>
             </View>
           ))}
         </Card>
@@ -180,11 +180,14 @@ export default function Consent() {
     <Screen style={{ gap: P.gap }}>
       <Title mode="parent">साथी चालू है</Title>
       <Body mode="parent" soft>
-        {sinceText ? `आपने ${sinceText} को हाँ कहा था।` : ''} Saathi is on.
+        {sinceText ? `आपने ${sinceText} को हाँ कहा था।` : ''}
       </Body>
       <Button mode="parent" variant="secondary" label="फिर से सुनाओ" hint="Hear what Saathi does" onPress={() => say(consentScript(name))} />
       <Button mode="parent" variant="dark" label="साथी बंद करें" hint="Turn Saathi off" onPress={() => go('confirmStop', STOP_TEXT)} />
       {privacy}
+      {Platform.OS === 'android' ? (
+        <Button mode="parent" variant="quiet" label="फ़ोन की तैयारी" hint="For the family: call times and the phone's settings" onPress={() => router.push('/daily-call')} />
+      ) : null}
       {wipeButton}
       <Button mode="parent" variant="quiet" label="वापस" onPress={() => (router.canGoBack() ? router.back() : router.replace('/parent'))} />
     </Screen>
@@ -195,5 +198,4 @@ const styles = StyleSheet.create({
   point: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: palette.terracotta, marginTop: (P.body * P.lineHeight - 12) / 2 },
   pointHi: { fontFamily: fonts.semibold, fontSize: P.body, lineHeight: P.body * P.lineHeight, color: palette.ink },
-  pointEn: { fontFamily: fonts.regular, fontSize: P.caption, lineHeight: P.caption * P.lineHeight, color: palette.inkSoft },
 });

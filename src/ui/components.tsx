@@ -3,15 +3,16 @@ import { router, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { density, fonts, palette, radius, shadow, space, type Mode } from './tokens';
+import { density, fonts, palette, radius, space, type Mode } from './tokens';
 
 // Aangan building blocks. Every control is a real button with an accessible
 // label, at least the mode's touch height, and a soft haptic tap on phones.
 
-export function Screen({ children, scroll = true, style }: { children: ReactNode; scroll?: boolean; style?: ViewStyle }) {
+/** A page. `footer` stays pinned at the bottom outside the scroll (the parent's Help button), so it is never off screen. */
+export function Screen({ children, scroll = true, style, footer }: { children: ReactNode; scroll?: boolean; style?: ViewStyle; footer?: ReactNode }) {
   // A gentle fade as each screen opens; Reanimated skips it when the phone asks for less motion.
   const body = (
     <Animated.View entering={FadeIn.duration(220)} style={[styles.page, style]}>
@@ -29,15 +30,16 @@ export function Screen({ children, scroll = true, style }: { children: ReactNode
         ) : (
           body
         )}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-/** Cards that arrive one after another as a screen opens. */
-export function Appear({ children, i = 0, style }: { children: ReactNode; i?: number; style?: ViewStyle }) {
+/** A quiet fade as content arrives (only where it changes, never a staggered parade). */
+export function Appear({ children, style }: { children: ReactNode; i?: number; style?: ViewStyle }) {
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(i, 6) * 60).duration(320)} style={style}>
+    <Animated.View entering={FadeIn.duration(240)} style={style}>
       {children}
     </Animated.View>
   );
@@ -89,7 +91,7 @@ export function Card({ children, style, tone = 'surface' }: { children: ReactNod
   return <View style={[styles.card, { backgroundColor: bg }, tone === 'surface' && styles.cardBorder, style]}>{children}</View>;
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'answer' | 'quiet' | 'dark' | 'help';
+type ButtonVariant = 'primary' | 'secondary' | 'answer' | 'quiet' | 'dark' | 'help' | 'alarm';
 
 const variantStyle: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: palette.terracotta, fg: palette.white },
@@ -98,6 +100,7 @@ const variantStyle: Record<ButtonVariant, { bg: string; fg: string; border?: str
   dark: { bg: palette.ink, fg: palette.white },
   quiet: { bg: palette.surface, fg: palette.ink, border: palette.control },
   help: { bg: palette.dangerSoft, fg: palette.danger, border: palette.danger },
+  alarm: { bg: palette.danger, fg: palette.white }, // the "red button" the emergency scripts name: 112 only
 };
 
 export function Button({
@@ -245,9 +248,10 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.semibold, fontSize: 16, color: palette.ink },
   safe: { flex: 1, backgroundColor: palette.paper },
   scroll: { flexGrow: 1 },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, borderTopWidth: 1, borderTopColor: palette.sandDeep, backgroundColor: palette.paper, width: '100%', maxWidth: 640, alignSelf: 'center' },
   page: { flexGrow: 1, padding: space.lg, gap: space.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  label: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 0.6, color: palette.inkSoft, textTransform: 'uppercase' },
-  card: { borderRadius: radius.lg, padding: space.md + 2, ...shadow.card },
+  label: { fontFamily: fonts.semibold, fontSize: 15, color: palette.inkSoft },
+  card: { borderRadius: radius.lg, padding: space.md + 2 },
   cardBorder: { borderWidth: 1, borderColor: palette.sandDeep },
   skeleton: { borderRadius: radius.lg, backgroundColor: palette.sand },
   button: {

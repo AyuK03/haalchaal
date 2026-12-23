@@ -45,8 +45,12 @@ export function medicineAnswer(medicines: Medicine[], log: ReminderOutcome[], ta
   const time = hhmm(now);
   const taken = new Set(log.filter((e) => e.outcome === 'taken').map((e) => e.slot));
   const saidTaken = new Set(takenInCall.map((n) => n.toLowerCase()));
+  // "I took it" in the call covers that medicine's latest dose so far, never a later or an earlier one.
+  const latestDue = (m: Medicine) => [...m.times].filter((t) => t <= time).sort().at(-1);
   const doses = medicines
-    .flatMap((m) => [...new Set(m.times)].map((t) => ({ name: m.name, t, done: taken.has(`${date}T${t}`) || saidTaken.has(m.name.toLowerCase()) })))
+    .flatMap((m) =>
+      [...new Set(m.times)].map((t) => ({ name: m.name, t, done: taken.has(`${date}T${t}`) || (saidTaken.has(m.name.toLowerCase()) && t === latestDue(m)) })),
+    )
     .sort((a, b) => a.t.localeCompare(b.t));
   if (!doses.length) return NO_RECORD;
 

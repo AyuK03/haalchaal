@@ -4,6 +4,8 @@ import { Linking, Platform } from 'react-native';
 
 import { APK_URL } from '@/backend/config';
 import { FamilyAccountError, redeemCode, resetThisPhone } from '@/backend/pairing';
+import { refreshCare } from '@/medicine/sync';
+import { reportDevice } from '@/push/device';
 import { Body, Button, Card, Field, Screen, Title } from '@/ui/components';
 import { playSound } from '@/ui/sounds';
 import { density, space } from '@/ui/tokens';
@@ -25,7 +27,11 @@ export default function PairPhone() {
     setState('busy');
     try {
       const linked = await redeemCode(code);
-      if (linked) playSound('success', 0.7);
+      if (linked) {
+        playSound('success', 0.7);
+        // The family's profile now: medicine reminders arm straight away, not at the next launch.
+        void refreshCare().then(() => reportDevice());
+      }
       setState(linked ? 'done' : 'wrong');
     } catch (e) {
       setState(e instanceof FamilyAccountError ? 'family' : 'offline');

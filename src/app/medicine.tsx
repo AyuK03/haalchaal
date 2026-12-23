@@ -64,7 +64,7 @@ export default function MedicineScreen() {
       <Text accessibilityRole="header" style={styles.title}>
         दवा का समय
       </Text>
-      <Text style={styles.sub}>Medicine time{at ? ` · ${at.hi} ${at.clock}` : ''}</Text>
+      {at ? <Text style={styles.sub}>{`${at.hi} ${at.clock.replace(/:00$/, '')} बजे`}</Text> : null}
 
       <Card tone="sand" style={{ gap: space.md }}>
         {lines.length ? (
@@ -74,7 +74,7 @@ export default function MedicineScreen() {
             </Text>
           ))
         ) : (
-          <Text style={styles.line}>अपनी दवा ले लें · Please take your medicine</Text>
+          <Text style={styles.line}>दवा ले लीजिए</Text>
         )}
       </Card>
 
@@ -84,12 +84,12 @@ export default function MedicineScreen() {
           <Card tone={done === 'taken' ? 'leaf' : 'surface'}>
             <Text style={styles.done}>{DONE_TEXT[done]}</Text>
           </Card>
-          <Button mode="parent" variant="primary" label="ठीक है · OK" hint="Back to the home screen" onPress={home} />
+          <Button mode="parent" variant="primary" label="ठीक है" hint="Back to the home screen" onPress={home} />
         </>
       ) : (
         <View style={{ gap: space.md }}>
-          <Button mode="parent" variant="answer" label="ले ली · Taken" hint="I have taken these medicines" onPress={taken} style={{ minHeight: 96 }} />
-          <Button mode="parent" variant="quiet" label="बाद में · Later" hint="Remind me again in 10 minutes" onPress={later} />
+          <Button mode="parent" variant="answer" label="ले ली" hint="I have taken these medicines" onPress={taken} style={{ minHeight: 96 }} />
+          <Button mode="parent" variant="quiet" label="थोड़ी देर में" hint="Remind me again in 10 minutes" onPress={later} />
         </View>
       )}
     </Screen>

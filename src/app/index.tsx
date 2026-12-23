@@ -44,7 +44,7 @@ export default function Start() {
       <Button
         mode="parent"
         variant="answer"
-        label="मैं — साथी मुझे फ़ोन करेगी"
+        label="मुझे साथी से बात करनी है"
         hint="For the parent. Links this phone to the family with a code, once."
         onPress={() => choose('parent', '/pair')}
       />

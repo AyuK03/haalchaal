@@ -9,7 +9,7 @@ import { myElder } from '@/backend/pairing';
 import { noteStatus, type NoteRow } from '@/notes/check';
 import { listNotes, MAX_SECONDS, MAX_TEXT, sendTextNote, sendVoiceNote } from '@/notes/notes';
 import { BackLink, Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
-import { useHush } from '@/ui/music';
+import { hushForSpeech, useHush } from '@/ui/music';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 // "Beta ka sandesh": a short voice or written note from the family, played by Saathi
@@ -97,16 +97,19 @@ export default function Notes() {
       setMessage('Allow the microphone to record a voice note, or write one below.');
       return;
     }
+    const quiet = hushForSpeech(); // the music stops before the microphone opens; useHush holds it after
     try {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
     } catch {
+      quiet();
       setMessage('Could not start recording. Write a note below instead.');
       return;
     }
     setSeconds(0);
     setBusy('recording');
+    quiet();
     const started = Date.now();
     tick.current = setInterval(() => {
       const s = Math.floor((Date.now() - started) / 1000);
@@ -153,9 +156,9 @@ export default function Notes() {
     <Screen>
       {back}
       <Title>{`A note for ${elder.addressAs}`}</Title>
-      <Body soft>{`Saathi plays it at the start of ${elder.addressAs}'s next call, after saying who it is from. Up to ${MAX_SECONDS} seconds of voice, or a few lines of text.`}</Body>
+      <Body soft>{`Plays at the start of ${elder.addressAs}'s next call. Up to ${MAX_SECONDS} seconds.`}</Body>
 
-      <Field label={`Your name, as ${elder.addressAs} says it`} placeholder="Rohit, Beta, Chhoti" value={from} onChangeText={setFrom} maxLength={40} />
+      <Field label={`What ${elder.addressAs} calls you`} placeholder="Rohit, Beta, Chhoti" value={from} onChangeText={setFrom} maxLength={40} />
 
       <Card style={{ gap: space.sm }}>
         <Label style={{ color: palette.terracotta }}>Voice note</Label>
@@ -189,7 +192,6 @@ export default function Notes() {
       </Card>
 
       {message ? <Body>{message}</Body> : null}
-      <Body soft>Saathi never acts on what a note asks. A note about money, bank details or changing medicines is followed by a reminder to check with the family or the doctor.</Body>
 
       {notes.length ? (
         <Card style={{ gap: space.sm }}>

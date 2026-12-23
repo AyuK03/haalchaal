@@ -14,15 +14,16 @@ const CALL_TIMES_KEY = 'haalchaal.callTimesFromProfile';
 /**
  * The family's call times, applied only when the family changed them since the phone
  * last looked, so times set on the parent's own setup screen are not undone on every
- * wake. The first look after this feature arrives only remembers them.
+ * wake. On the first look, a phone with no calls armed yet takes the family's times; one
+ * already set up on the phone keeps its own until the family changes them.
  */
-export async function applyCallTimes(profileTimes: string[], ring: { setDailyTimes(t: string[]): void }): Promise<boolean> {
+export async function applyCallTimes(profileTimes: string[], ring: { setDailyTimes(t: string[]): void; getDailyTimes(): string[] }): Promise<boolean> {
   const times = cleanTimes(profileTimes);
   const key = JSON.stringify(times);
   const seen = await AsyncStorage.getItem(CALL_TIMES_KEY);
   if (seen === key) return false;
   await AsyncStorage.setItem(CALL_TIMES_KEY, key);
-  if (seen === null) return false;
+  if (seen === null && ring.getDailyTimes().length) return false;
   ring.setDailyTimes(times);
   return true;
 }

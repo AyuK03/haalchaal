@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
-import { Body, Button, Screen, Title } from '@/ui/components';
+import { Button, Screen, Title } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
 
@@ -70,9 +70,6 @@ export default function Calm() {
   return (
     <Screen style={{ gap: P.gap }}>
       <Title mode="parent">एक मिनट आराम</Title>
-      <Body mode="parent" soft>
-        गोले के साथ धीरे-धीरे साँस लीजिए
-      </Body>
       <View style={styles.stage} accessible accessibilityLiveRegion="polite" accessibilityLabel={words}>
         <Animated.View style={[styles.halo, halo]} />
         <Animated.View style={[styles.circle, circle]} />
@@ -83,7 +80,7 @@ export default function Calm() {
         <Button mode="parent" variant="secondary" label={phase === 'done' ? 'फिर से' : 'शुरू करें'} hint="One minute of slow breathing" onPress={begin} />
       ) : null}
       <View style={{ flex: 1 }} />
-      <Button mode="parent" variant="quiet" label="वापस · Back" onPress={leave} />
+      <Button mode="parent" variant="quiet" label="वापस" hint="Back" onPress={leave} />
     </Screen>
   );
 }

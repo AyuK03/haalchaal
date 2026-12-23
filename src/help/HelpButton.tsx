@@ -1,5 +1,6 @@
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
+import { MessageSquare, Phone, PhoneCall } from 'lucide-react-native';
 import { Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -85,7 +86,14 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
 
   return (
     <>
-      <Button mode="parent" variant="help" label="मदद चाहिए · Help" hint="After a 5 second countdown you can cancel, tells your family and calls them" onPress={start} />
+      <Button
+        mode="parent"
+        variant="help"
+        label="मदद चाहिए"
+        icon={<PhoneCall color={palette.danger} size={26} />}
+        hint="Help: after a 5 second countdown you can cancel, tells your family and calls them"
+        onPress={start}
+      />
 
       <Modal visible={phase === 'counting' || phase === 'sending'} animationType="fade" onRequestClose={cancel}>
         <SafeAreaView style={styles.panel}>
@@ -100,14 +108,13 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
                     {left}
                   </Text>
                   <Text style={styles.panelText}>{left} सेकंड में परिवार को ख़बर जाएगी</Text>
-                  <Text style={styles.panelNote}>फ़ोन, ऐप और ईमेल से · By call, app and email</Text>
                 </>
               ) : (
                 <Text style={styles.panelText}>ख़बर भेज रहे हैं…</Text>
               )}
             </View>
             {phase === 'counting' ? (
-              <Button mode="parent" variant="quiet" label="रद्द करें · Cancel" hint="Stops the help message" onPress={cancel} style={styles.cancel} />
+              <Button mode="parent" variant="quiet" label="मत भेजिए" hint="Cancel: stops the help message" onPress={cancel} style={styles.cancel} />
             ) : null}
           </View>
         </SafeAreaView>
@@ -117,7 +124,7 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
         <SafeAreaView style={styles.done}>
           <ScrollView contentContainerStyle={styles.doneInner}>
             <Text accessibilityRole="header" style={styles.doneTitle}>
-              ख़बर भेज दी है
+              परिवार को बता दिया है
             </Text>
             {outcome?.lines.map((line) => (
               <Text key={line} style={styles.doneLine}>
@@ -129,16 +136,17 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
                 <Button
                   mode="parent"
                   variant="primary"
-                  label="✉ संदेश भेजें · Send SMS"
+                  label="मैसेज भी भेजिए"
+                  icon={<MessageSquare color={palette.white} size={26} />}
                   hint="Opens the SMS app with the help message to everyone; then tap Send"
                   onPress={() => Linking.openURL(outcome.composer!).catch(() => {})}
                 />
               ) : null}
               {outcome?.others.map((c) => (
-                <Button key={c.phone} mode="parent" variant="answer" label={`📞 ${c.name}${c.relation ? ` · ${c.relation}` : ''}`} hint={`Calls ${c.name}`} onPress={() => callNow(c.phone)} />
+                <Button key={c.phone} mode="parent" variant="answer" label={`${c.name} को फ़ोन करें`} icon={<Phone color={palette.white} size={26} />} hint={`Calls ${c.name}${c.relation ? `, ${c.relation}` : ''}`} onPress={() => callNow(c.phone)} />
               ))}
-              <Button mode="parent" variant="help" label="📞 112 · पुलिस, एम्बुलेंस" hint="Calls the emergency number 112" onPress={() => callNow('112')} />
-              <Button mode="parent" variant="quiet" label="बंद करें · Close" onPress={close} />
+              <Button mode="parent" variant="help" label="112 पर फ़ोन करें" icon={<Phone color={palette.danger} size={26} />} hint="Calls the emergency number 112: police, ambulance" onPress={() => callNow('112')} />
+              <Button mode="parent" variant="quiet" label="ठीक है" hint="Closes this screen" onPress={close} />
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -154,7 +162,6 @@ const styles = StyleSheet.create({
   panelTitle: { fontFamily: fonts.extrabold, fontSize: P.title, lineHeight: P.title * 1.25, color: palette.white },
   count: { fontFamily: fonts.extrabold, fontSize: 132, lineHeight: 156, color: palette.white },
   panelText: { fontFamily: fonts.bold, fontSize: P.title, lineHeight: P.title * 1.3, color: palette.white, textAlign: 'center' },
-  panelNote: { fontFamily: fonts.medium, fontSize: P.body, lineHeight: P.body * P.lineHeight, color: palette.white, textAlign: 'center' },
   cancel: { minHeight: 104, backgroundColor: palette.white, borderColor: palette.white },
   done: { flex: 1, backgroundColor: palette.paper },
   doneInner: { padding: space.lg, gap: space.md, flexGrow: 1 },

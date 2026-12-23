@@ -45,7 +45,6 @@ export default function Demo() {
           router.replace('/');
         }}
       />
-      <Text style={styles.note}>Early build: more screens are on the way.</Text>
     </Screen>
   );
 }

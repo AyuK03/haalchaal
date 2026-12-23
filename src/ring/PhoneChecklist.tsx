@@ -52,7 +52,7 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
     return () => sub.remove();
   }, []);
 
-  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, help.call, help.location, ...(needsManual ? [manualDone] : [])];
+  const checks = [status.notificationsOn, status.exactAlarms, status.fullScreen, status.batteryUnrestricted, !!voice, help.call, help.location, status.widgetPlaced, ...(needsManual ? [manualDone] : [])];
   const done = checks.filter(Boolean).length;
   useEffect(() => onChange({ done, total: checks.length }), [done, checks.length, onChange]);
 
@@ -129,6 +129,13 @@ export function PhoneChecklist({ status, onChange }: { status: RingStatus; onCha
         detail="Only when Help is pressed: a map link goes with the family alert and the SMS."
         fixLabel="Allow location"
         onFix={() => allowHelp('location')}
+      />
+      <CheckRow
+        ok={status.widgetPlaced}
+        title="होम स्क्रीन पर साथी · Saathi on the home screen"
+        detail="A big card with today’s day, date and next call; one tap talks to Saathi. If nothing appears: press and hold the home screen → Widgets → HaalChaal."
+        fixLabel="Add to the home screen"
+        onFix={() => void ring.pinWidget()}
       />
       {needsManual ? (
         <Card tone={manualDone ? 'surface' : 'sand'} style={{ gap: space.xs }}>

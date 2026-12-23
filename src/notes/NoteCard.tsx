@@ -10,7 +10,7 @@ import { Card } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
 import { playNote, stopNote } from './audio';
-import type { NoteRow } from './check';
+import { CAUTION_LINE, noteCaution, type NoteRow } from './check';
 import { latestPlayedNote } from './notes';
 
 // The parent's home: the family's latest note, already heard in a call, to hear again.
@@ -59,19 +59,19 @@ export function NoteCard({ onPlay }: { onPlay?: () => void }) {
     if (playing) return stop();
     onPlay?.();
     setPlaying(true);
-    const done = () => setPlaying(false);
+    const finished = () => setPlaying(false);
+    // As in the call: a note about money or medicines (or a voice note no one could check) ends with "check with the family first".
+    const caution = note.text ? noteCaution(note.text) : note.audio_path ? 'money' : null;
+    const done = () => (caution ? speakHindi(CAUTION_LINE[caution], { onDone: finished, onError: finished }) : finished());
     if (note.audio_path) void playNote(note.audio_path).then(done);
-    else if (note.text) speakHindi(`${from} ने लिखा है: ${note.text}`, { onDone: done, onError: done });
+    else if (note.text) speakHindi(`${from} ने लिखा है: ${note.text}`, { onDone: done, onError: finished });
   };
 
   return (
     <Card style={styles.card}>
-      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
-        <Text style={styles.avatarText}>{from.slice(0, 1)}</Text>
-      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{`${from} का संदेश`}</Text>
-        <Text style={styles.status}>{playing ? 'चल रहा है…' : 'फिर से सुनने के लिए दबाएँ'}</Text>
+        <Text style={styles.status}>{playing ? 'चल रहा है…' : 'फिर से सुनें'}</Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={playing ? `${from} का संदेश रोकें` : `${from} का संदेश सुनें`} onPress={toggle} style={styles.hit}>
         {({ pressed }) => (
@@ -88,8 +88,6 @@ export function NoteCard({ onPlay }: { onPlay?: () => void }) {
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: palette.terracottaSoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 40, color: palette.ink },
   title: { fontFamily: fonts.bold, fontSize: P.body, lineHeight: P.body * 1.3, color: palette.ink },
   status: { fontFamily: fonts.regular, fontSize: P.caption, lineHeight: P.caption * P.lineHeight, color: palette.inkSoft },
   hit: { width: P.touch, height: P.touch, alignItems: 'center', justifyContent: 'center' },

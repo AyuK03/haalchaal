@@ -4,12 +4,16 @@ import { useHush } from '@/ui/music';
 import * as Speech from 'expo-speech';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { PhoneOff } from 'lucide-react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeRedactor } from '@/agent/pii';
 import { BUDGET_GOODBYE, newCall, type TurnResult } from '@/agent/turn';
+import { callNow } from '@/help/send';
+import { classify } from '@/safety/classify';
+import type { Action } from '@/safety/router';
 import { isLimit, ProxyError, proxyLlm, streamProxyLlm } from '@/backend/llm';
 import { Ring } from '../../modules/haalchaal-ring';
 import { pairedProfile } from '@/backend/profile';
@@ -82,6 +86,15 @@ const tagFor = (r: TurnResult) =>
 // A call answered on the lock screen has nothing to go back to.
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+// The numbers a safety script offers (src/safety/router.ts), as big buttons that stay for the rest of the call.
+const DIALS: Partial<Record<Action, { number: string; label: string; variant: 'alarm' | 'secondary' }>> = {
+  offer_dial_112: { number: '112', label: '112 पर फ़ोन करें', variant: 'alarm' },
+  offer_dial_14416: { number: '14416', label: 'टेली-मानस 14416', variant: 'secondary' },
+  offer_dial_14567: { number: '14567', label: 'एल्डरलाइन 14567', variant: 'secondary' },
+  offer_dial_1930: { number: '1930', label: 'साइबर हेल्पलाइन 1930', variant: 'secondary' },
+};
+const offers = (actions: Action[]) => actions.filter((a) => DIALS[a]);
+
 const secs = (ms: number) => (ms / 1000).toFixed(1);
 
 export default function Talk() {
@@ -102,6 +115,8 @@ export default function Talk() {
   const [tapToStop, setTapToStop] = useState(false); // no level readings here: the parent taps when done
   const [laps, setLaps] = useState<Lap[]>([]);
   const [debug, setDebug] = useState(false);
+  const [dials, setDials] = useState<Action[]>([]);
+  const askedToDial = useRef<string | null>(null); // the number Saathi just offered to dial, if she asked
 
   // The phone's screen timeout would stop the microphone mid-call: the screen stays on while Saathi talks.
   useKeepAwake();
@@ -301,7 +316,17 @@ export default function Talk() {
         })
       : null;
     try {
+      // A yes to "shall I dial it?" dials the number Saathi offered.
+      const said = classify(text);
+      const dialNow = askedToDial.current && said.has('affirm') && !said.has('deny') ? askedToDial.current : null;
+      askedToDial.current = null;
+      if (dialNow) callNow(dialNow);
       const r = await converse(cv, call, text, c, { partOfDay: partOfDay(new Date().getHours()), minutesLeft, llm: early?.llm ?? proxyLlm });
+      const offered = offers(r.actions);
+      if (offered.length) {
+        setDials((d) => [...new Set([...d, ...offered])]);
+        if (/लगा दूँ\?/.test(r.reply)) askedToDial.current = DIALS[offered[0]]!.number;
+      }
       setLines((l) => [...l, { who: 'saathi', text: r.reply, tag: tagFor(r) }]);
       const turn = addTurn(record.current ?? newRecord(Date.now()), r, text);
       record.current = { ...turn.record, recall: recallScore(cv.plan), fluency: fluencyScore(cv.plan) };
@@ -345,6 +370,7 @@ export default function Talk() {
 
   // On a paired phone, Saathi uses the profile the family wrote (the sample profile otherwise), and opens the call.
   const begin = useEffectEvent((c: AgentConfig, prep: Awaited<ReturnType<typeof prepareCall>>) => {
+    if (!onScreen.current) return; // they left before the call was ready: no greeting on another screen
     startedAt.current = Date.now();
     conv.current = prep.conv;
     if (typing) prep.conv.notes = []; // shortcut: notes play only in the voice call; written chat leaves them for the next one
@@ -410,11 +436,11 @@ export default function Talk() {
         <View style={styles.header}>
           {/* Long-press shows how long the last turns took: times only, never words. */}
           <Text accessibilityRole="header" style={styles.title} onLongPress={() => setDebug((x) => !x)}>
-            साथी से बात
+            साथी
           </Text>
           {typing ? (
             <View style={styles.speakRow}>
-              <Text style={styles.small}>Read aloud</Text>
+              <Text style={styles.small}>आवाज़ में सुनें</Text>
               <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Read Saathi's replies aloud" />
             </View>
           ) : null}
@@ -443,13 +469,13 @@ export default function Talk() {
                 value={draft}
                 onChangeText={setDraft}
                 onSubmitEditing={send}
-                placeholder="Amma ki tarah likhiye… (e.g. aaj park gayi thi)"
+                placeholder="यहाँ लिखिए"
                 placeholderTextColor={palette.inkSoft}
                 accessibilityLabel="Your message to Saathi"
                 style={styles.input}
                 returnKeyType="send"
               />
-              <Button label="Send" onPress={send} />
+              <Button label="भेजें" hint="Send" onPress={send} />
             </View>
           </>
         ) : (
@@ -468,7 +494,7 @@ export default function Talk() {
               <Button
                 mode="parent"
                 variant={phase === 'listening' ? 'secondary' : 'answer'}
-                label={phase === 'listening' ? 'रोकिए · Stop and send' : 'बोलिए · Tap and speak'}
+                label={phase === 'listening' ? 'बस, हो गया' : 'बोलिए'}
                 hint={phase === 'listening' ? 'Sends what you said' : 'Saathi starts listening'}
                 onPress={tap}
                 style={{ marginHorizontal: space.md, marginBottom: space.sm }}
@@ -476,25 +502,44 @@ export default function Talk() {
             ) : null}
           </>
         )}
-        <Button mode="parent" variant="dark" label="बात ख़त्म करें · End" hint="Ends the conversation" onPress={leave} style={{ marginHorizontal: space.md }} />
-        <Button
-          label={typing ? 'बोलकर बात करें · Speak instead' : 'लिखकर बात करें · Type instead'}
-          variant="quiet"
-          onPress={toggleTyping}
-          style={{ margin: space.md, marginTop: space.sm }}
-        />
+        {dials.length ? (
+          <View style={styles.dials}>
+            {dials.map((a) => (
+              <Button key={a} mode="parent" variant={DIALS[a]!.variant} label={DIALS[a]!.label} hint={`Calls ${DIALS[a]!.number}`} onPress={() => callNow(DIALS[a]!.number)} />
+            ))}
+          </View>
+        ) : null}
+        {/* Red to hang up, as on every phone they have used. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="फ़ोन रखें" accessibilityHint="Ends the conversation" onPress={leave} style={styles.hangup}>
+          {({ pressed }) => (
+            <>
+              <View style={[styles.hangupDot, pressed && { transform: [{ scale: 0.94 }] }]}>
+                <PhoneOff color={palette.white} size={36} />
+              </View>
+              <Text style={styles.hangupText}>फ़ोन रखें</Text>
+            </>
+          )}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityHint={typing ? 'Speak instead' : 'Type instead'} onPress={toggleTyping} style={styles.switchMode}>
+          <Text style={styles.switchText}>{typing ? 'बोलकर बात करें' : 'लिखकर बात करें'}</Text>
+        </Pressable>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const d = density.family;
 const p = density.parent;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.paper },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md },
-  title: { fontFamily: fonts.extrabold, fontSize: d.title, color: palette.ink },
+  title: { fontFamily: fonts.bold, fontSize: p.body, color: palette.inkSoft },
+  dials: { gap: space.sm, paddingHorizontal: space.md },
+  hangup: { alignSelf: 'center', alignItems: 'center', gap: space.xs, marginTop: space.sm },
+  hangupDot: { width: 88, height: 88, borderRadius: 44, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
+  hangupText: { fontFamily: fonts.bold, fontSize: p.body, color: palette.ink },
+  switchMode: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md, marginBottom: space.sm },
+  switchText: { fontFamily: fonts.semibold, fontSize: 17, color: palette.peacock, textDecorationLine: 'underline' },
   speakRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   list: { padding: space.md, gap: space.sm },
   bubble: { maxWidth: '85%', borderRadius: radius.md, padding: space.md, gap: 4 },
