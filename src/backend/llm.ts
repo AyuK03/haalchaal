@@ -16,12 +16,22 @@ export const isLimit = (e: unknown) => e instanceof ProxyError && ['daily_limit'
 
 const headers = (token: string) => ({ 'content-type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, authorization: `Bearer ${token}` });
 
+// Which models answered (the proxy's x-model header), in order of first use, for the call's trace.
+const answeredBy: string[] = [];
+const noteModel = (res: { headers: { get(name: string): string | null } }) => {
+  const m = res.headers.get('x-model');
+  if (m && !answeredBy.includes(m)) answeredBy.push(m);
+};
+/** The models that answered since the last call to this, which empties the list. */
+export const takeModels = () => answeredBy.splice(0);
+
 /** The conversation engine's model, through the server proxy (the provider key never reaches the phone). */
 export const proxyLlm: Llm = async (messages) => {
   const token = await ensureSignedIn();
   const res = await fetch(`${SUPABASE_URL}/functions/v1/llm-proxy`, { method: 'POST', headers: headers(token), body: JSON.stringify({ messages }) });
   const body = (await res.json().catch(() => ({}))) as { content?: string; error?: string };
   if (!res.ok || typeof body.content !== 'string') throw new ProxyError(body.error ?? 'unknown', res.status);
+  noteModel(res);
   return body.content;
 };
 
@@ -37,6 +47,7 @@ export const streamProxyLlm: StreamLlm = async (messages, onText) => {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new ProxyError(body.error ?? 'unknown', res.status);
   }
+  noteModel(res);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   const sse = sseReader();

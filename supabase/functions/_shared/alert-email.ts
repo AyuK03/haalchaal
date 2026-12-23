@@ -20,6 +20,7 @@ const WHAT: Record<string, string> = {
   scam: 'mentioned a call or message asking for money or an OTP',
   callback_request: 'asked Saathi for you to call',
   missed_calls: "didn't take Saathi's last two calls",
+  phone_silent: "has not been heard from since before Saathi's call (the call may have been missed, or the phone may be off)",
 };
 
 /** The project's service key: the legacy JWT key, or the first new-style secret key. */

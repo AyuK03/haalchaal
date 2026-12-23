@@ -1,4 +1,4 @@
-import { chatBody, llmProviders, sttProviders, usageVerdict } from '../../supabase/functions/_shared/ai';
+import { chatBody, llmProviders, streamTokens, sttProviders, tokensFrom, usageVerdict } from '../../supabase/functions/_shared/ai';
 
 const env = (vars: Record<string, string>) => (name: string) => vars[name];
 
@@ -31,10 +31,34 @@ describe('chat request', () => {
     expect(chatBody(groq, [], false)).toMatchObject({ response_format: { type: 'json_object' }, reasoning_effort: 'low' });
   });
 
-  it('streams without JSON mode', () => {
+  it('streams without JSON mode, asking for the token counts at the end', () => {
     const body = chatBody(groq, [], true);
-    expect(body).toMatchObject({ stream: true });
+    expect(body).toMatchObject({ stream: true, stream_options: { include_usage: true } });
     expect(body).not.toHaveProperty('response_format');
+  });
+});
+
+describe('token counts from the provider', () => {
+  it('reads OpenAI-style usage with cached prompt tokens, and Groq\'s x_groq.usage', () => {
+    expect(tokensFrom({ usage: { prompt_tokens: 1800, completion_tokens: 90, prompt_tokens_details: { cached_tokens: 1536 } } })).toEqual({ prompt: 1800, completion: 90, cached: 1536 });
+    expect(tokensFrom({ usage: null, x_groq: { usage: { prompt_tokens: 40, completion_tokens: 5 } } })).toEqual({ prompt: 40, completion: 5, cached: 0 });
+    expect(tokensFrom({ choices: [] })).toBeNull();
+    expect(tokensFrom({ usage: { prompt_tokens: '9', completion_tokens: 1 } })).toBeNull();
+  });
+
+  it('finds them in a stream split at any byte, once', () => {
+    const events = [
+      'data: {"choices":[{"delta":{"content":"नमस्ते"}}],"usage":null}',
+      'data: {"choices":[],"usage":{"prompt_tokens":2100,"completion_tokens":60,"prompt_tokens_details":{"cached_tokens":2048}}}',
+      'data: [DONE]',
+      '',
+    ].join('\n\n');
+    const bytes = new TextEncoder().encode(events);
+    for (const cut of [1, 7, 50, 120, bytes.length - 3]) {
+      const read = streamTokens();
+      const found = [read(bytes.slice(0, cut)), read(bytes.slice(cut))].filter(Boolean);
+      expect(found).toEqual([{ prompt: 2100, completion: 60, cached: 2048 }]);
+    }
   });
 });
 

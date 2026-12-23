@@ -1,5 +1,5 @@
 import type { TurnResult } from '../../agent/turn';
-import { addTurn, newRecord, summaryRow } from '../record';
+import { addTurn, newRecord, summaryRow, summaryUpdate } from '../record';
 
 const turn = (tools: TurnResult['tools'], alerts: TurnResult['alerts'] = []) => ({ tools, alerts, reply: 'ठीक है' }) as unknown as TurnResult;
 
@@ -39,6 +39,22 @@ describe('call record', () => {
       concerns: ['Not sleeping well', 'Asked you to call.'],
       summary: 'Maa talked with Saathi for 2 min. They could not sleep and skipped dinner.',
     });
+  });
+
+  it("turns the summariser's note into an update of the facts-only row already queued", () => {
+    const rec = addTurn(newRecord(0), turn([{ tool: 'log_checkin', people_met: ['Sharma ji'], mood: 'good' }])).record;
+    const ai = { summary: 'They went to the temple.', mood: null, outing: 'temple', people_met: ['Rohit'], concerns: [] };
+    const update = summaryUpdate(summaryRow(rec, { elderId: 'e1', addressAs: 'Maa', now: 60_000, ai }), 'row-1');
+    expect(update).toEqual({
+      summary_id: 'row-1',
+      elder_id: 'e1',
+      summary: 'Maa talked with Saathi for 1 min. They went to the temple.',
+      mood: 'good', // the call's own reading stands when the summariser has none
+      outing: 'temple',
+      people_met: ['Sharma ji', 'Rohit'],
+      concerns: [],
+    });
+    expect(update).not.toHaveProperty('slot'); // never moves or re-dates the call
   });
 
   it('raises each alert once per call', () => {

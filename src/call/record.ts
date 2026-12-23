@@ -113,3 +113,14 @@ export function summaryRow(rec: CallRecord, opts: { elderId: string; addressAs: 
     minutes,
   };
 }
+
+/** The summariser's reading of a call whose facts-only row (`summaryId`) is already queued: it improves that row in place. */
+export const summaryUpdate = (row: ReturnType<typeof summaryRow>, summaryId: string) => ({
+  summary_id: summaryId,
+  elder_id: row.elder_id,
+  summary: row.summary,
+  mood: row.mood,
+  outing: row.outing,
+  people_met: row.people_met,
+  concerns: row.concerns,
+});

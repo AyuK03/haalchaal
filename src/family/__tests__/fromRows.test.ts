@@ -90,7 +90,7 @@ describe('alerts on Today', () => {
   });
 
   it('has family words for every trend rule, the memory one framed for the doctor', () => {
-    for (const r of ['missed_twice', 'low_mood_3', 'no_outing_week', 'memory_trend']) expect(ALERT_TEXT[r]).toBeTruthy();
+    for (const r of ['missed_twice', 'low_mood_3', 'no_outing_week', 'memory_trend', 'phone_silent']) expect(ALERT_TEXT[r]).toBeTruthy();
     expect(ALERT_TEXT.memory_trend).toMatch(/doctor; not a diagnosis/);
   });
 });

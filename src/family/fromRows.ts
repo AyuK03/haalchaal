@@ -41,6 +41,7 @@ export const ALERT_TEXT: Record<string, string> = {
   help_button: 'Pressed the Help button. Please call now.',
   medicine_missed: 'Missed a medicine reminder.',
   missed_twice: "Missed two of Saathi's calls in a row. A call from you would help.",
+  phone_silent: "No word from their phone since before Saathi's call: the call may have been missed, or the phone may be off. Please call to check.",
   low_mood_3: 'Sounded low on three calls in a row. A call or a visit may lift the mood.',
   no_outing_week: "Hasn't gone out for a week. Perhaps plan a walk or a visit together.",
   memory_trend: 'Recalled fewer words in the memory game lately. A pattern worth mentioning to the doctor; not a diagnosis.',

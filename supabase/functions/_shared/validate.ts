@@ -57,6 +57,7 @@ export function corsHeaders(origin: string | null): Record<string, string> {
     'access-control-allow-origin': origin,
     'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
     'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-expose-headers': 'x-model',
     vary: 'origin',
   };
 }

@@ -51,7 +51,8 @@ export function chatBody(p: Provider, messages: unknown, stream: boolean) {
     messages,
     temperature: 0.4,
     max_tokens: 1000,
-    ...(stream ? { stream: true } : { response_format: { type: 'json_object' } }),
+    // include_usage: the last streamed chunk then carries the token counts (OpenAI style).
+    ...(stream ? { stream: true, stream_options: { include_usage: true } } : { response_format: { type: 'json_object' } }),
     // gpt-oss models reason before answering: keep that short so replies stay fast.
     ...(p.model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
   };
@@ -71,4 +72,50 @@ export function usageVerdict(status: number, result: unknown): { error: string; 
 export async function checkUsage(url: string, key: string, userToken: string, kind: 'llm' | 'stt') {
   const res = await fetch(`${url}/rest/v1/rpc/use_ai`, { method: 'POST', headers: restHeaders(key, userToken), body: JSON.stringify({ kind }) });
   return usageVerdict(res.status, await res.json().catch(() => null));
+}
+
+export type Tokens = { prompt: number; completion: number; cached: number };
+type Usage = { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } | null };
+
+/** The provider's own token counts in a reply or a streamed chunk: OpenAI's `usage`, or Groq's `x_groq.usage`. */
+export function tokensFrom(body: unknown): Tokens | null {
+  const b = body as { usage?: Usage | null; x_groq?: { usage?: Usage | null } | null } | null;
+  const u = b?.usage ?? b?.x_groq?.usage;
+  if (!u || typeof u.prompt_tokens !== 'number' || typeof u.completion_tokens !== 'number') return null;
+  const cached = u.prompt_tokens_details?.cached_tokens;
+  return { prompt: u.prompt_tokens, completion: u.completion_tokens, cached: typeof cached === 'number' ? cached : 0 };
+}
+
+/**
+ * Reads a streamed reply as it passes through, for its token counts only. `push` returns
+ * them the first time they appear, so they are recorded before the phone hangs up the stream.
+ */
+export function streamTokens() {
+  const decoder = new TextDecoder();
+  let rest = '';
+  let found = false;
+  return (bytes: Uint8Array): Tokens | null => {
+    if (found) return null;
+    rest += decoder.decode(bytes, { stream: true });
+    const lines = rest.split('\n');
+    rest = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.includes('"usage"')) continue;
+      try {
+        const t = tokensFrom(JSON.parse(line.slice(line.indexOf('{'))));
+        if (t) {
+          found = true;
+          return t;
+        }
+      } catch {
+        // not a whole JSON event: skip it
+      }
+    }
+    return null;
+  };
+}
+
+/** Adds one reply's token counts to the parent's day (record_ai_tokens; a no-op for the family's own app). */
+export function recordTokens(url: string, key: string, userToken: string, t: Tokens) {
+  return fetch(`${url}/rest/v1/rpc/record_ai_tokens`, { method: 'POST', headers: restHeaders(key, userToken), body: JSON.stringify(t) }).catch(() => null);
 }

@@ -5,7 +5,7 @@ import { checkOutput, healthTermsIn, type Violation } from '../safety/output';
 import { route, type Action, type AlertSpec, type Session } from '../safety/router';
 import { templates, type TemplateId } from '../safety/templates';
 import { makeRedactor } from './pii';
-import { buildSystemPrompt, PROMPT_VERSION, type CallContext } from './prompt';
+import { buildSystemPrompt, buildTurnNote, PROMPT_VERSION, type CallContext } from './prompt';
 import { parseModelOutput, type ModelOutput, type ToolCall } from './schema';
 
 // One conversational turn, end to end:
@@ -58,6 +58,18 @@ const RISK_SIGNAL: Partial<Record<ModelOutput['risk'], SignalKind>> = {
   medical_question: 'medical_advice',
 };
 
+// At most the last 12 exchanges go to the model. A 15-minute call has 40 or more, which
+// would pass the proxy's 60-message limit and slow every turn. Nothing needs older lines:
+// the games, the family's question and memory follow-ups keep their state in the call plan
+// and the system prompt. The window moves 4 exchanges at a time, so the cached prefix
+// still holds on 3 turns in 4 after the cap.
+export const HISTORY_MAX = 24; // messages
+const HISTORY_STEP = 8;
+
+/** The part of the call's history sent with this turn; always starts with a parent message. */
+export const recentHistory = (h: ChatMessage[]) =>
+  h.length <= HISTORY_MAX ? h : h.slice(Math.ceil((h.length - HISTORY_MAX) / HISTORY_STEP) * HISTORY_STEP);
+
 export function newCall(): CallState {
   return { session: { state: 'normal', awaiting: null }, history: [], parentTerms: new Set() };
 }
@@ -71,7 +83,8 @@ export async function runTurn(
 ): Promise<TurnResult> {
   const { session, decision } = route(call.session, classify(transcript));
   call.session = session;
-  call.history.push({ role: 'user', content: transcript });
+  // A typed message can never pass itself off as the app's per-turn note.
+  call.history.push({ role: 'user', content: transcript.replace(/\[\s*APP NOTE[^\]]*\]?/gi, '') });
   healthTermsIn(transcript).forEach((t) => call.parentTerms.add(t));
 
   const base = { alerts: decision.alerts, actions: decision.actions, promptVersion: PROMPT_VERSION };
@@ -93,13 +106,15 @@ export async function runTurn(
   }
 
   const redactor = makeRedactor(config.privateNames);
-  const system = buildSystemPrompt(config, { ...ctx, mode: decision.mode });
   const messages: ChatMessage[] = [
-    { role: 'system', content: redactor.redact(system) },
+    { role: 'system', content: redactor.redact(buildSystemPrompt(config, ctx)) },
     // Past replies go back in the JSON shape the model must answer in; plain text here
     // teaches it to answer in plain text, which JSON mode then rejects.
-    ...call.history.map((m) => ({ ...m, content: redactor.redact(m.role === 'assistant' ? asModelOutput(m.content) : m.content) })),
+    ...recentHistory(call.history).map((m) => ({ ...m, content: redactor.redact(m.role === 'assistant' ? asModelOutput(m.content) : m.content) })),
   ];
+  // This turn's note goes on the parent's newest words (pushed above), after everything that stays the same.
+  const newest = messages[messages.length - 1];
+  newest.content += `\n\n${redactor.redact(buildTurnNote(config, { ...ctx, mode: decision.mode }))}`;
   const knownMemoryIds = new Set(ctx.memories.map((m) => m.id));
   const medicineNames = new Set(config.medicines.map((m) => m.name.toLowerCase()));
   const violations: TurnResult['violations'] = [];

@@ -42,6 +42,14 @@
 | Daily ring on time (within 2 minutes) | 95% or more |
 | Time to Saathi's first word after the parent stops speaking | under 2 seconds (p50) |
 
+Most of these come from one query, a row per parent per week (answer rate, average minutes, median first-audio time, model calls per call, share of turns answered by code, measured tokens per call and the share served from the provider's cache). In the Supabase SQL editor:
+
+```sql
+select * from public.pilot_weekly order by week desc, elder_id;
+```
+
+It reads only counts and times: one trace per call from the parent's phone (`traces`), the call summaries' status and minutes, and the provider's token counts per day (`elder_usage`). A family signed in sees only their own parent.
+
 ## Exit interview (day 14)
 
 Parent: "क्या आप साथी से आगे भी बात करना चाहेंगे? क्या अच्छा लगा, क्या नहीं?"

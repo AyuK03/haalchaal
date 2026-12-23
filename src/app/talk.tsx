@@ -14,7 +14,7 @@ import { BUDGET_GOODBYE, newCall, type TurnResult } from '@/agent/turn';
 import { callNow } from '@/help/send';
 import { classify } from '@/safety/classify';
 import type { Action } from '@/safety/router';
-import { isLimit, ProxyError, proxyLlm, streamProxyLlm } from '@/backend/llm';
+import { isLimit, ProxyError, proxyLlm, streamProxyLlm, takeModels } from '@/backend/llm';
 import { Ring } from '../../modules/haalchaal-ring';
 import { pairedProfile } from '@/backend/profile';
 import { transcribe } from '@/backend/stt';
@@ -23,12 +23,13 @@ import { callMedicineRows } from '@/call/medicines';
 import { fluencyScore, localDate, recallScore, storyOutcome, wordsUsed } from '@/call/plan';
 import { prepareCall } from '@/call/prepare';
 import { addTurn, newRecord, type CallRecord } from '@/call/record';
+import type { Lap, TurnStat } from '@/call/trace';
 import { emptyBook } from '@/memory/memories';
 import { rememberCall, rememberTurn } from '@/memory/store';
 import { playNote, stopNote } from '@/notes/audio';
 import type { OpeningStep } from '@/notes/check';
 import { markDelivered } from '@/notes/notes';
-import { raiseAlerts, saveCall, saveStoryOutcome } from '@/sync/device';
+import { raiseAlerts, saveCall, saveStoryOutcome, saveTrace } from '@/sync/device';
 import { compileProfile, type AgentConfig } from '@/profile/compile';
 import { CallOrb } from '@/ui/CallOrb';
 import { Button } from '@/ui/components';
@@ -67,7 +68,6 @@ const AFTER_SPEECH_MS = 300; // the last of Saathi's voice leaves the speaker be
 type Line = { who: 'parent' | 'saathi'; text: string; tag?: string };
 /** waiting: the parent's move (nothing heard twice, an error, or no microphone). */
 type Phase = 'speaking' | 'listening' | 'thinking' | 'waiting';
-type Lap = { stt: number; reply: number; voice: number; first: number };
 
 const greeting = (addressAs: string) => `नमस्ते ${addressAs}! आज दिन कैसा रहा?`;
 const checkIn = (c: AgentConfig) =>
@@ -130,6 +130,8 @@ export default function Talk() {
   const misses = useRef(0); // listens in a row that heard nothing
   const startedAt = useRef(0);
   const lap = useRef<{ end: number; text: number; reply?: number; first?: number } | null>(null);
+  const timed = useRef<Lap[]>([]); // every spoken turn's timings, for the call's trace
+  const turnStats = useRef<TurnStat[]>([]); // who answered each turn
   const earlyEnd = useRef<Promise<void> | null>(null); // the streamed first sentence, still being spoken
   const list = useRef<ScrollViewInstance>(null);
 
@@ -156,7 +158,10 @@ export default function Talk() {
         if (record.current) {
           void rememberCall(record.current, c ? wordsUsed(c.plan) : [], localDate(new Date()));
           void saveCall(record.current, slot, cfg.current.privateNames, c ? callMedicineRows(cfg.current.medicines, c.doses, record.current.medicines) : []);
+          void saveTrace({ startedAt: startedAt.current || record.current.startedAt, turns: turnStats.current, laps: timed.current, models: takeModels() });
         }
+        turnStats.current = [];
+        timed.current = [];
         // The family's question, if Saathi asked it: their answer in their own words, or "not this time".
         const story = c ? storyOutcome(c.plan) : null;
         if (story) void saveStoryOutcome(story, String(startedAt.current));
@@ -187,7 +192,9 @@ export default function Talk() {
       if (l?.reply) {
         const { end, text: heard, reply } = l;
         const now = Date.now();
-        setLaps((all) => [...all.slice(-4), { stt: heard - end, reply: reply - heard, voice: now - reply, first: (l.first ?? now) - end }]);
+        const timing: Lap = { stt: heard - end, reply: reply - heard, voice: now - reply, first: (l.first ?? now) - end };
+        timed.current.push(timing);
+        setLaps((all) => [...all.slice(-4), timing]);
       }
     };
     if (text) {
@@ -322,6 +329,7 @@ export default function Talk() {
       askedToDial.current = null;
       if (dialNow) callNow(dialNow);
       const r = await converse(cv, call, text, c, { partOfDay: partOfDay(new Date().getHours()), minutesLeft, llm: early?.llm ?? proxyLlm });
+      turnStats.current.push({ source: r.source, modelCalls: r.modelCalls, promptVersion: r.promptVersion });
       const offered = offers(r.actions);
       if (offered.length) {
         setDials((d) => [...new Set([...d, ...offered])]);
@@ -372,6 +380,7 @@ export default function Talk() {
   const begin = useEffectEvent((c: AgentConfig, prep: Awaited<ReturnType<typeof prepareCall>>) => {
     if (!onScreen.current) return; // they left before the call was ready: no greeting on another screen
     startedAt.current = Date.now();
+    takeModels(); // a model the last call's summary used is not this call's
     conv.current = prep.conv;
     if (typing) prep.conv.notes = []; // shortcut: notes play only in the voice call; written chat leaves them for the next one
     const hello = typing || prep.opening[0]?.kind !== 'say' ? greeting(c.addressAs) : prep.opening[0].text;

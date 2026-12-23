@@ -34,9 +34,8 @@ describe('a whole call through the conversation layer', () => {
 
     const r1 = await converse(conv, call, 'theek hu beta', config, o);
     expect(r1.reply).toContain('घुटना');
-    const prompt = m.sent[0][0].content;
-    expect(prompt).toContain('[m1]');
-    expect(prompt).toContain('Metformin');
+    expect(m.sent[0][0].content).toContain('[m1]');
+    expect(m.sent[0].at(-1)?.content).toContain('Metformin'); // today's dose rides in the turn's note
 
     const r2 = await converse(conv, call, 'haan dawai le li', config, o);
     expect(r2.reply).toContain('तीन शब्द याद रखिएगा');

@@ -7,8 +7,9 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../backend/config';
 import { pairedElderId, pairedName } from '../backend/pairing';
 import { proxyLlm } from '../backend/llm';
 import type { CallMedicineRow } from '../call/medicines';
-import { summaryRow, type CallRecord } from '../call/record';
+import { summaryRow, summaryUpdate, type CallRecord } from '../call/record';
 import { summariseCall } from '../call/summarise';
+import { traceRow } from '../call/trace';
 import type { AlertSpec } from '../safety/router';
 import { shouldTell } from '../whereami/place';
 import { Outbox, postgrestUploader, type OutboxItem, type OutboxStore } from './outbox';
@@ -110,12 +111,11 @@ export async function recordMedicineOutcomes() {
   void syncNow();
 }
 
-const SUMMARY_WAIT_MS = 15_000;
-
 /**
  * Saves the day's summary of a finished conversation (only on a paired phone).
- * The summariser writes the family's note; without it (offline, slow) the logged facts are saved.
- * Doses the parent said they took go up first, once per reminder slot.
+ * The logged facts are queued at once, so the call is never lost if Android kills the
+ * app while the summariser writes the family's note; that note then improves the same
+ * row (summary_updates). Doses the parent said they took go up first, once per reminder slot.
  */
 export async function saveCall(rec: CallRecord, slot?: string, privateNames: string[] = [], medicines: CallMedicineRow[] = []) {
   const [elderId, addressAs] = await Promise.all([pairedElderId(), pairedName()]);
@@ -125,11 +125,14 @@ export async function saveCall(rec: CallRecord, slot?: string, privateNames: str
   }
   const now = Date.now();
   const name = addressAs ?? 'Your parent';
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), SUMMARY_WAIT_MS));
-  const ai = await Promise.race([summariseCall(proxyLlm, name, rec.transcript, privateNames), timeout]);
   // The ring's slot is local time without a zone ("2026-12-20T10:30"): store it as a real instant.
   const at = slot ? new Date(slot).toISOString() : undefined;
-  await outbox.enqueue('daily_summaries', summaryRow(rec, { elderId, addressAs: name, now, slot: at, ai }), Crypto.randomUUID());
+  const id = Crypto.randomUUID();
+  await outbox.enqueue('daily_summaries', summaryRow(rec, { elderId, addressAs: name, now, slot: at }), id);
+  void syncNow();
+  const ai = await summariseCall(proxyLlm, name, rec.transcript, privateNames);
+  if (!ai) return; // offline or no answer: the facts stand
+  await outbox.enqueue('summary_updates', summaryUpdate(summaryRow(rec, { elderId, addressAs: name, now, slot: at, ai }), id), Crypto.randomUUID());
   void syncNow();
 }
 
@@ -158,5 +161,13 @@ export async function saveStoryOutcome(o: { id: string; answer: string | null },
   const elderId = await pairedElderId();
   if (!elderId) return;
   await outbox.enqueue('story_answers', { elder_id: elderId, story_id: o.id, answer: o.answer }, await stableId(`${elderId}:story:${o.id}:${callSlot}`));
+  void syncNow();
+}
+
+/** The call's trace for the pilot (times and counts, never words). One per call: its id comes from the start time. */
+export async function saveTrace(t: Omit<Parameters<typeof traceRow>[0], 'elderId'>) {
+  const elderId = await pairedElderId();
+  if (!elderId || !t.turns.length) return;
+  await outbox.enqueue('traces', traceRow({ ...t, elderId }), await stableId(`${elderId}:trace:${t.startedAt}`));
   void syncNow();
 }

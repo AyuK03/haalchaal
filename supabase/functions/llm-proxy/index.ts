@@ -4,10 +4,16 @@
 // works whichever JWT signing system the project uses. Conversation text is
 // never logged. With {"stream": true} the reply comes back as the provider's
 // server-sent events, so the phone can start speaking before it is complete.
-import { chatBody, checkUsage, llmProviders, type Provider } from '../_shared/ai.ts';
+// The provider's token counts (never text) are added to the parent's day, and
+// the x-model header says which model answered.
+import { chatBody, checkUsage, llmProviders, recordTokens, streamTokens, tokensFrom, type Provider, type Tokens } from '../_shared/ai.ts';
 import { corsHeaders, projectKey, validateChatRequest } from '../_shared/validate.ts';
 
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
+
+// Lets the token count finish after the reply has gone (Supabase's edge runtime).
+const later = (p: Promise<unknown>) => (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(p);
 
 /** One provider call; null when it times out. */
 function callModel(p: Provider, messages: unknown, stream: boolean) {
@@ -45,8 +51,10 @@ async function handle(req: Request): Promise<Response> {
   if (refused) return json({ error: refused.error }, refused.status);
 
   let res: Response | null = null;
+  let model = '';
   for (const p of providers) {
     res = await callModel(p, checked.messages, stream);
+    model = p.model;
     if (res?.ok) break;
     // Status and the provider's error code only: the error body can echo conversation text.
     const code = res ? ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code : 'timeout';
@@ -54,13 +62,26 @@ async function handle(req: Request): Promise<Response> {
   }
   if (!res) return json({ error: 'provider_timeout' }, 504);
   if (!res.ok) return json({ error: 'provider', status: res.status }, res.status === 429 ? 429 : 502);
+  const count = (t: Tokens | null) => {
+    if (t) later(recordTokens(url, key, userToken, t));
+  };
   if (stream && res.body) {
-    return new Response(res.body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
+    const tokens = streamTokens();
+    const passed = res.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, out) {
+          out.enqueue(chunk);
+          count(tokens(chunk));
+        },
+      }),
+    );
+    return new Response(passed, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-model': model } });
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  count(tokensFrom(data));
   const content = data.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) return json({ error: 'empty' }, 502);
-  return json({ content });
+  return json({ content }, 200, { 'x-model': model });
 }
 
 Deno.serve(async (req) => {

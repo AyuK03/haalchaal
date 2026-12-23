@@ -11,6 +11,7 @@ export const REPORT_FRAMING = 'For discussing with the doctor; not a diagnosis.'
 
 const RULE_NAME: Record<string, string> = {
   missed_twice: 'two missed calls in a row',
+  phone_silent: 'phone silent at call time',
   low_mood_3: 'three low-mood calls in a row',
   no_outing_week: 'a week without going out',
   memory_trend: 'lower memory-game scores',

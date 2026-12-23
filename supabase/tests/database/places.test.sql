@@ -40,7 +40,8 @@ select is(public.use_ai('llm'), 'ok', 'a turn within the budget is allowed');
 select is(public.use_ai('stt'), 'ok', 'speech counts toward the same budget');
 select is(public.use_ai('llm'), 'ok', 'the last request within the budget is allowed');
 select is(public.use_ai('llm'), 'ai_budget', 'past the family''s daily budget, the phone is told so');
-select throws_ok($$ select count(*) from public.elder_usage $$, '42501', null, 'the budget counter is not readable from the app');
+-- The family reads the day's usage since 20261223110000_token_usage.sql; the phone still sees none.
+select is((select count(*)::int from public.elder_usage), 0, 'the budget counter is not readable from the phone');
 
 -- Another parent's phone is untouched by that budget, and cannot move the first pin.
 reset role;
