@@ -25,7 +25,7 @@ The family sign-in email must show the 6-digit code. CI pushes this from `supaba
 
 ## Email for urgent alerts (project owner, once)
 
-When the parent presses Help (or Saathi raises a critical or high alert, or a "please call" request), the `alert-email` function emails the family circle and the emergency contacts that have an email. Until these secrets are set it sends nothing; the app alert and the SMS still go out.
+When the parent presses Help (or Saathi raises a critical or high alert, or a "please call" request), the `alert-email` function emails the family circle and the emergency contacts that have an email. Until these secrets are set it sends nothing; the app alert and push still go out.
 
 1. Use a Gmail account for sending: turn on 2-Step Verification, then create an **app password** (Google Account → Security → App passwords).
 2. Set the secrets (Supabase blocks ports 25 and 587, so use 465):

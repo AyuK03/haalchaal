@@ -7,6 +7,8 @@ import { demoDay, type CoachHook, type DaySummary } from './demo';
 import { demoTrends } from './demoTrends';
 import type { TrendInput } from '../insights/trends';
 import { medicineDay, type MedicineDay, type MedicineLogRow } from '../medicine/plan';
+import { coachNames, privateCoachRequest } from './coachPrivacy';
+import { loadCareProfile } from './profile';
 import { helpBanner, toDaySummary, type AlertRow, type SummaryRow } from './fromRows';
 
 /** Shown whether or not a call has happened yet: a Help press, today's medicines and the week's alerts. */
@@ -73,18 +75,16 @@ export async function loadHooks(state: Extract<FamilyState, { kind: 'real' }>): 
   if (cached?.slot === state.latestSlot) return cached.hooks;
   const token = (await supabase.auth.getSession()).data.session?.access_token;
   if (!token) return [];
+  const profile = (await loadCareProfile().catch(() => null))?.profile ?? null;
+  const request = privateCoachRequest(state.addressAs, state.rows, coachNames(profile, state.rows));
   const res = await fetch(`${SUPABASE_URL}/functions/v1/call-coach`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      addressAs: state.addressAs.slice(0, 40),
-      // oldest first, as the function expects; only the fields it accepts
-      summaries: [...state.rows].reverse().map(({ status, mood, outing, people_met, concerns, summary }) => ({ status, mood, outing, people_met, concerns, summary })),
-    }),
+    body: JSON.stringify(request.body),
   });
   if (!res.ok) throw new Error(`call-coach ${res.status}`);
   const body = (await res.json()) as { hooks?: { title: string; detail: string }[] };
-  const hooks = (body.hooks ?? []).map((h, i) => ({ id: `${state.latestSlot}-${i}`, title: h.title, detail: h.detail }));
+  const hooks = (body.hooks ?? []).map((h, i) => ({ id: `${state.latestSlot}-${i}`, title: request.restore(h.title), detail: request.restore(h.detail) }));
   await AsyncStorage.setItem(HOOKS_KEY, JSON.stringify({ slot: state.latestSlot, hooks }));
   return hooks;
 }

@@ -190,3 +190,10 @@ export function alertNotice(a: Omit<ClaimedAlert, 'recipients'>): { title: strin
     urgent,
   };
 }
+
+/** Runs `fn` over `items` a batch at a time: fast for many phones, without flooding the push service. */
+export async function inBatches<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
+  return out;
+}

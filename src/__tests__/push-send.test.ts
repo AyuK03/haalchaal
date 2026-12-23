@@ -2,6 +2,7 @@ import { createPublicKey, generateKeyPairSync, verify, webcrypto } from 'node:cr
 
 import {
   alertNotice,
+  inBatches,
   b64url,
   encryptPayload,
   fcmBody,
@@ -130,5 +131,21 @@ describe('alertNotice', () => {
   it('keeps other alerts calm', () => {
     expect(alertNotice({ ...base, rule: 'scam' })).toMatchObject({ body: 'Open HaalChaal to see more.', urgent: false });
     expect(alertNotice({ ...base, rule: 'emergency', severity: 'critical' }).body).toBe('Please call Kamla Devi now.');
+  });
+});
+
+describe('backup rings in batches', () => {
+  it('handles every phone once, at most `size` at a time, in order', async () => {
+    let live = 0;
+    let most = 0;
+    const out = await inBatches([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      live++;
+      most = Math.max(most, live);
+      await new Promise((r) => setTimeout(r, 1));
+      live--;
+      return n * 10;
+    });
+    expect(out).toEqual([10, 20, 30, 40, 50, 60, 70]);
+    expect(most).toBe(3);
   });
 });

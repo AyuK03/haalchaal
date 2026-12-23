@@ -55,7 +55,7 @@ One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secr
 
 ## 2. Left to do
 
-**Needs the owner**
+**Needs the owner** (detailed steps: [owner-checklist.md](owner-checklist.md))
 - Google Play: the one-time US$25 account, then the closed test (12 testers, 14 days) before production. Everything else is ready in [store/play-store.md](store/play-store.md).
 - Free Firebase project and VAPID keys (push alerts, backup ring).
 - Move the database to Mumbai before the pilot (a new project in the Mumbai region, then point the app and CI at it).

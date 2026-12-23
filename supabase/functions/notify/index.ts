@@ -11,6 +11,7 @@ import { serviceKey } from '../_shared/alert-email.ts';
 import {
   alertNotice,
   googleAccessToken,
+  inBatches,
   parseServiceAccount,
   parseVapid,
   sendFcm,
@@ -21,6 +22,8 @@ import {
 import { corsHeaders, restHeaders } from '../_shared/validate.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RING_BATCH = 50;
+
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(body, { status, headers });
 const env = (n: string) => Deno.env.get(n);
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -60,15 +63,15 @@ Deno.serve(async (req) => {
     const res = await rpc('claim_due_rings', {});
     if (!res.ok) return json({ error: 'claim', status: res.status }, 502);
     const due = (await res.json()) as DueRing[];
-    let sent = 0;
-    for (const r of due) {
+    // 50 phones at a time: a minute's due rings go out in seconds, not one after another.
+    const results = await inBatches(due, RING_BATCH, async (r) => {
       // Ten minutes to live: a ring that arrives later than that is no longer the daily call.
       const result = await sendFcm(sa.project_id, at, r.token, { type: 'ring', slot: r.slot, time: r.time }, 600);
-      if (result === 'ok') sent++;
-      else if (result === 'dead') await rpc('clear_device_token', { p_user: r.user_id });
-      else await rpc('release_ring', { p_user: r.user_id, p_slot: r.slot });
-    }
-    return json({ sent, due: due.length });
+      if (result === 'dead') await rpc('clear_device_token', { p_user: r.user_id });
+      else if (result !== 'ok') await rpc('release_ring', { p_user: r.user_id, p_slot: r.slot });
+      return result;
+    });
+    return json({ sent: results.filter((x) => x === 'ok').length, due: due.length });
   }
 
   const id = body?.alert_id;

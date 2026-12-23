@@ -62,7 +62,7 @@ what the parent said → L1 input checks → L2 risk router ─┬─ crisis / e
 - **Tiered crisis protocol:** low mood gets listening; passive thoughts ("bhagwan utha le") get one gentle direct question and Tele-MANAS 14416; intent gets a calm loop, the whole family circle alerted, and 112.
 - **Abuse reports go to a separate safety contact**, because the abuser may be in the family.
 - **Every generated reply is checked** for medical advice, off-profile health questions, requests for OTPs or bank details, invented memories ("you told me…" with nothing stored), claims to be human, and divisive topics.
-- **Names and numbers are redacted** before the parent's words reach the language model in a call. (The end-of-day call coach sends the day's summaries, which can name people, to the model; redacting those too is next.)
+- **Names and numbers are redacted** before any text reaches the language model: the parent's words in a call, and the day's summaries the call coach sends (names are put back on the family's phone).
 
 Results on the development eval set (218 Hindi, Hinglish and English cases, including deliberately hard phrasings). CI re-runs this on every push and fails if a gate is missed:
 
@@ -157,7 +157,7 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 | Google Play ready: only permissions Play allows (checked in CI), signed bundle on release tags, listing and forms ([docs/store](docs/store/play-store.md)) | ✅ ready; needs the Play account |
 | Script review, elder usability test, 3-family pilot | 📋 packs ready ([docs/field](docs/field)) |
 
-What still needs testing and doing, step by step: [docs/roadmap.md](docs/roadmap.md). Privacy: [docs/privacy.md](docs/privacy.md). What elders struggle with and why each feature exists: [docs/care-ideas.md](docs/care-ideas.md).
+What still needs testing and doing, step by step: [docs/roadmap.md](docs/roadmap.md). What only the owner can do, with detailed steps: [docs/owner-checklist.md](docs/owner-checklist.md). Privacy: [docs/privacy.md](docs/privacy.md). What elders struggle with and why each feature exists: [docs/care-ideas.md](docs/care-ideas.md).
 
 ## Getting started
 

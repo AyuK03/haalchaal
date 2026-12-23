@@ -2,7 +2,7 @@
 // circle and the emergency contacts, once. Called by a database trigger when the
 // alert is saved, so it needs no sign-in: it trusts only the id, reads the alert
 // itself with the service key, and the database marks it sent so it never repeats.
-// Without the SMTP secrets it does nothing (the app and SMS still reach the family).
+// Without the SMTP secrets it does nothing (the app alert and push still reach the family).
 import nodemailer from 'npm:nodemailer@6.9.16';
 
 import { alertEmail, serviceKey, type ClaimedAlert } from '../_shared/alert-email.ts';
