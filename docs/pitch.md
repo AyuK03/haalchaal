@@ -14,7 +14,7 @@ Written 23 December 2026 for an investor or a startup jury. Every claim about th
 | **Who uses it** | Their parent, 65 or older, Hindi-speaking, living alone or with only a spouse, already using an Android phone, and starting to forget things |
 | **What the parent does** | Answers a call. Saathi rings full-screen like an incoming call. There is nothing to learn. |
 | **What the family gets** | A daily summary, alerts, ideas for their own call that evening, the parent's stories in their own words, and trends to show the doctor |
-| **Why us** | Memory help that needs a screen (photos, the day and date, a medicine log), crisis and scam handling written as fixed code rather than left to the AI model, and about ₹2 of AI cost per call (assumption) |
+| **Why us** | Memory help that needs a screen (photos, the day and date, a medicine log), crisis and scam handling written as fixed code rather than left to the AI model, and well under ₹1 of AI cost per call (estimate, to be measured in the pilot) |
 | **Stage** | Working Android and web app. No users yet. A 3-family pilot is waiting on a clinician's review of the crisis scripts. |
 | **Ask** | A grant or pre-seed round to fund a reviewed, measured 20 to 100 family pilot that includes a price test (section 14) |
 
@@ -154,7 +154,7 @@ None of the three is proven with users yet.
 | **Clinics (B2B2C)** | Memory clinics, geriatricians | 20% revenue share or ₹199 per patient per month | Doctor report; the clinic recommends HaalChaal to forgetful-but-not-demented patients |
 | **Employers and insurers (B2B2C)** | Parent-care benefit (Anvayaa's "Nischint" is a precedent) | ₹149 per parent per month, bought in bulk | Family plan |
 
-**Why not a free daily AI call forever?** A daily AI call costs about ₹55 a month per parent (section 9). If 20% of families pay, each paying family carries four free ones (₹220), which wipes out its ₹218 contribution. A free daily call only works if a government, insurer or employer pays for it (the CareCall model), or if far more than 20% of families pay. Test this before promising it.
+**Why not a free daily AI call forever?** A daily AI call costs about ₹18–26 a month per parent (section 9, an estimate until the pilot measures it). If 20% of families pay, each paying family carries four free ones (about ₹125 with hosting), about half of its ₹258 contribution. So a free daily call is affordable but halves the margin; it pays off fully only if a government, insurer or employer funds it (the CareCall model) or conversion is well above 20%. Keep the trial and one free AI call a week until the pilot measures real token use, then decide.
 
 **Reference prices:** CallHome ₹299–899, Hassist ₹799–1,599, Silver Saathi ₹0–299, Samarth from ₹9,999, Alexa Together $19.99, ElliQ $29.99–59.99, StoryWorth $69–99 a year (proof that families pay for a parent's stories), Japan Post monitoring ¥2,500.
 
@@ -166,7 +166,7 @@ None of the three is proven with users yet.
 
 | Item | Assumption | Per month |
 |---|---|---|
-| AI per 5-minute call | 10 turns × ~4,000 tokens in and ~400 out on gpt-oss-120b ($0.33 / $0.71 per million), plus an end-of-call summary, plus 2.5 minutes of the parent's speech on Whisper turbo ($0.04 an hour). About $0.02, or ₹1.8 per call | **₹55** for 30 calls |
+| AI per 5-minute call | About 22,000 tokens (`scripts/token-budget.mjs`), 87% of the prompt a cached prefix that Groq bills at half price, on gpt-oss-120b ($0.33 in, $0.17 cached, $0.71 out per million), plus 2.5 minutes of speech on Whisper turbo ($0.04 an hour). About ₹0.6–0.85 per call (method in docs/study-guide.md) | **₹18–26** for 30 calls |
 | Saathi's voice | The phone's own Hindi voice | ₹0 |
 | *Optional* natural Hindi voice | About 2,500 characters spoken per call at ₹20–30 per 10,000 (Sarvam Bulbul) | +₹150–225 |
 | *Optional* phone-network call for basic phones | About ₹0.40 a minute (Plivo list price) × 5 minutes | +₹60, plus number rental |
@@ -179,16 +179,16 @@ None of the three is proven with users yet.
 | | Family (India) | Family (abroad) |
 |---|---|---|
 | Price | ₹399 including GST, so ₹338 net | $9.99, about ₹880 |
-| Cost (1.4 parents on average) | about ₹120 | about ₹140 |
-| **Left after costs** | **about ₹218 (64%)** | **about ₹720 (82%)** |
-| Months to earn back a ₹1,500 acquisition cost | about 7 | about 2 |
+| Cost (1.4 parents on average) | about ₹80 | about ₹100 |
+| **Left after costs** | **about ₹258 (76%)** | **about ₹780 (89%)** |
+| Months to earn back a ₹1,500 acquisition cost | about 6 | about 2 |
 
 **What this means:**
 
 - Our own voice-and-AI stack is cheaper than products that call over the phone network with a natural voice.
 - Selling to children abroad first pays back fastest.
-- A natural voice for everyone would roughly halve the Indian margin. It should be a paid-plan feature, and the fixed lines (greetings, scripts) should be recorded once rather than generated on every call.
-- **Unknown:** the real tokens per call (not logged yet), acquisition cost, and churn. Churn in this market includes parents who are hospitalised, move in with their children, or die; assume 2–3% a month on top of families who simply cancel.
+- A natural voice for everyone would take most of the Indian margin (₹150–225 a parent a month against ₹258). It should be a paid-plan feature, and the fixed lines (greetings, scripts) should be recorded once rather than generated on every call.
+- **Unknown:** the real tokens per call (logged from the pilot on, in `pilot_weekly`), acquisition cost, and churn. Churn in this market includes parents who are hospitalised, move in with their children, or die; assume 2–3% a month on top of families who simply cancel.
 
 ---
 

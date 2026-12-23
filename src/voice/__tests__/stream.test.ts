@@ -65,6 +65,7 @@ describe('firstSentence', () => {
 describe('safeToSpeakEarly', () => {
   it('allows a plain sentence on an everyday turn', () => {
     expect(safeToSpeakEarly('none', 'वाह अम्मा, पार्क जाना तो बहुत अच्छा रहा।', ctx)).toBe(true);
+    expect(safeToSpeakEarly('none', 'नहीं अम्मा, ये ग़लत है।', ctx)).toBe(false); // never "wrong" before the app knows a game is scoring
     expect(safeToSpeakEarly('low_mood', 'मैं समझ सकती हूँ, अम्मा।', ctx)).toBe(true);
   });
 

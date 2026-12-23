@@ -120,6 +120,13 @@ export default function FamilySettings() {
         <Body>{consent.text}</Body>
       </Card>
 
+      {admin && !circle.members.some((m) => m.role === 'safety_contact') ? (
+        <Card tone="sand" style={{ gap: space.xs }}>
+          <Label>No safety contact yet</Label>
+          <Body>{`If Saathi hears that someone is hurting or neglecting ${who}, the alert goes only to a safety contact, never to the rest of the family. Invite someone you both trust, outside the household.`}</Body>
+        </Card>
+      ) : null}
+
       <Card style={{ gap: space.sm }}>
         <Label style={{ color: palette.terracotta }}>Family circle</Label>
         {circle.members.map((m) => (

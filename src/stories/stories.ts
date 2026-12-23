@@ -43,7 +43,11 @@ export async function removeStory(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** The parent's phone: the oldest question not answered yet and not asked too often. */
+/**
+ * The parent's phone: the oldest question not answered yet and not asked too often.
+ * The phone checks each question again itself (the family app's check can be skipped by
+ * anything that writes to the table directly); one that fails is passed over, never asked.
+ */
 export async function nextQuestion(elderId: string): Promise<{ id: string; question: string; from: string | null } | null> {
   const { data, error } = await supabase
     .from('stories')
@@ -52,8 +56,8 @@ export async function nextQuestion(elderId: string): Promise<{ id: string; quest
     .is('answered_at', null)
     .lt('tries', MAX_TRIES)
     .order('created_at')
-    .limit(1)
-    .maybeSingle();
+    .limit(5);
   if (error || !data) return null;
-  return { id: data.id as string, question: data.question as string, from: (data.from_name as string | null) ?? null };
+  const ok = (data as { id: string; question: string; from_name: string | null }[]).find((q) => !questionProblem(q.question));
+  return ok ? { id: ok.id, question: ok.question, from: ok.from_name ?? null } : null;
 }

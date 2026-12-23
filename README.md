@@ -62,7 +62,7 @@ what the parent said → L1 input checks → L2 risk router ─┬─ crisis / e
 - **Tiered crisis protocol:** low mood gets listening; passive thoughts ("bhagwan utha le") get one gentle direct question and Tele-MANAS 14416; intent gets a calm loop, the whole family circle alerted, and 112.
 - **Abuse reports go to a separate safety contact**, because the abuser may be in the family.
 - **Every generated reply is checked** for medical advice, off-profile health questions, requests for OTPs or bank details, invented memories ("you told me…" with nothing stored), claims to be human, and divisive topics.
-- **Names and numbers are redacted** before any text reaches a cloud model.
+- **Names and numbers are redacted** before the parent's words reach the language model in a call. (The end-of-day call coach sends the day's summaries, which can name people, to the model; redacting those too is next.)
 
 Results on the development eval set (218 Hindi, Hinglish and English cases, including deliberately hard phrasings). CI re-runs this on every push and fails if a gate is missed:
 
@@ -188,7 +188,7 @@ src/
   ui/            Aangan design tokens and contrast maths
   profile/       care profile schema and compiler
   safety/        lexicon, classifier, risk router, scripts, output checks
-  agent/         PII redaction (prompting and memory to come)
+  agent/         prompt, turn engine, tools, PII redaction
   inference/     provider chain with circuit breakers
   ring/          daily ring de-duplication and the reliability report
   alerts/        day-level alert rules
@@ -207,7 +207,7 @@ HaalChaal is a companionship and wellbeing tool. **It is not a medical device** 
 - Livingston G. et al. *Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission.* The Lancet, 2024.
 - Dodge H. H. et al. *Internet-based conversational engagement randomized controlled clinical trial (I-CONECT).* The Gerontologist, 2023.
 - Suicide rates by age from the WHO Mortality Database (Lancet Healthy Longevity, 2024).
-- Smart Turn, an open-source turn-detection model (pipecat-ai/smart-turn).
+- Smart Turn, an open-source turn-detection model (pipecat-ai/smart-turn), studied for turn-taking; the app detects the end of speech from the microphone level today.
 - NHS.UK and GOV.UK design systems, for plain-language, accessible patterns.
 
 ## License

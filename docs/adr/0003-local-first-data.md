@@ -1,6 +1,6 @@
 # 3. Local-first data with an outbox to Supabase
 
-**Status:** accepted
+**Status:** accepted, partly superseded (2026-12-23). The outbox to Supabase is built as described (src/sync/outbox.ts). The phone keeps its data in app storage (AsyncStorage), not SQLite, and each spoken turn is sent to speech-to-text (not stored). See docs/architecture.md.
 
 ## Context
 The parent's phone may be offline for hours. The family needs live updates. Health and family data are sensitive.

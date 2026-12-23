@@ -1,6 +1,6 @@
 # 2. Cloud-first voice, with the phone as the fallback
 
-**Status:** accepted
+**Status:** accepted, partly superseded (2026-12-23). What is built: the provider chain runs on the server, in the `llm-proxy` and `stt` Edge Functions (Groq gpt-oss-120b, then gpt-oss-20b, then an optional second provider); the phone speaks with its own Hindi voice. The on-phone fallback models below are planned, not built. See docs/architecture.md.
 
 ## Context
 Elders will not tolerate long pauses or broken Hindi. Small on-device models on 3–4 GB Android phones are slow and weaker in Hindi, but they never go offline. The project must run at zero cost.

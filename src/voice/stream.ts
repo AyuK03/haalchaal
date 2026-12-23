@@ -1,4 +1,4 @@
-import { masculineSelf, mostlyRoman, type ChatMessage, type Llm } from '../agent/turn';
+import { harsh, masculineSelf, mostlyRoman, type ChatMessage, type Llm } from '../agent/turn';
 import { checkOutput, type OutputContext } from '../safety/output';
 
 // Faster replies: the model's answer streams in, and Saathi starts speaking its first
@@ -125,7 +125,9 @@ export type EarlyContext = Omit<OutputContext, 'citedMemoryIds'>;
  */
 export function safeToSpeakEarly(risk: string | undefined, sentence: string, ctx: EarlyContext): boolean {
   if (risk !== 'none' && risk !== 'low_mood') return false;
-  if (!sentence.trim() || masculineSelf(sentence) || mostlyRoman(sentence)) return false;
+  // Harsh words ("galat", "wrong") are never said early: in a game they must not be said at all, and
+  // the first sentence goes out before the app knows whether this turn is scoring one.
+  if (!sentence.trim() || masculineSelf(sentence) || mostlyRoman(sentence) || harsh(sentence)) return false;
   return checkOutput(sentence, { ...ctx, citedMemoryIds: [] }).length === 0;
 }
 
