@@ -3,10 +3,10 @@
 ## Principles
 
 1. **Local-first data.** The parent's phone is the source of truth. If the cloud is down, the daily call still happens.
-2. **Cloud-first voice, never dead.** Speech-to-text, the language model and text-to-speech try free cloud providers first, then a second provider, then a model on the phone. A circuit breaker skips a provider that keeps failing.
-3. **Ports and adapters.** Agent logic is plain TypeScript. Each model sits behind an interface with cloud and on-device adapters.
+2. **Voice with fallbacks.** Speech-to-text and the language model go through our own Edge Functions (`stt`, `llm-proxy`), which try Groq first (gpt-oss-120b, then gpt-oss-20b) and an optional second provider next, each with a timeout. If all fail, Saathi says a fixed, safe line. Saathi speaks with the phone's own Hindi voice. Models on the phone, for calls with no network, are planned, not built.
+3. **Ports and adapters.** Agent logic is plain TypeScript. The model is a function passed in (`Llm`), so the same turn engine runs against the proxy in the app and against a stub in tests and evals.
 4. **Safety outside the model.** Routing, crisis replies, topic limits and alerts are deterministic code (see [safety-policy.md](safety-policy.md)).
-5. **Privacy by design.** Audio never leaves the phone. Names and numbers are replaced with placeholders before text reaches a cloud model. Only structured data (summaries, readings, alerts) syncs to the family. Row Level Security on every table.
+5. **Privacy by design.** Each spoken turn is sent to the speech-to-text service to be written out and is not stored. Names and numbers are replaced with placeholders before text reaches the language model. Only structured data (summaries, readings, alerts) syncs to the family. Row Level Security on every table.
 
 ## System
 

@@ -97,7 +97,7 @@ flowchart LR
     Call --> L1[Input checks] --> L2{Risk router}
     L2 --> Scripts[Fixed scripts]
     L2 --> Gen[Model via provider chain] --> L4[Output checks]
-    DB[(SQLite)] --> Outbox
+    DB[(Phone storage)] --> Outbox
   end
   Gen <--> Edge[Supabase Edge Functions]
   Edge --> Free[Free inference providers]
@@ -106,8 +106,8 @@ flowchart LR
 ```
 
 - **Local-first:** the parent's phone works offline; the cloud adds family sharing.
-- **Cloud-first voice that never dies:** free cloud provider → second provider → on-device model, each with a timeout and circuit breaker.
-- **Privacy:** audio never leaves the phone; only structured data syncs; Row Level Security on every table.
+- **Voice with fallbacks:** speech-to-text and the language model go through our own server functions, which try Groq first and a second provider next, each with a timeout. If every provider fails, Saathi says a fixed, safe line. Crisis, scam and emergency scripts live on the phone and never need a model. Saathi speaks with the phone's own Hindi voice.
+- **Privacy:** each spoken turn is sent to the speech-to-text service to be written out, and is not stored. Names and numbers become placeholders before text reaches the language model. Only structured data (summaries, alerts) syncs to the family. Row Level Security on every table.
 - **Zero running cost:** free tiers, GitHub Pages, and a scheduled keep-alive so nothing sleeps.
 
 More in [docs/architecture.md](docs/architecture.md) and the decision records in [docs/adr/](docs/adr/).
@@ -120,7 +120,7 @@ Feedback from real phones, and what changed because of it, is logged in [docs/fi
 |---|---|
 | App | Expo (React Native) + TypeScript, Expo Router, one codebase for Android and web |
 | Validation | Zod at every trust boundary |
-| Voice (planned) | Silero VAD + Smart Turn, Whisper (cloud) with whisper.rn fallback, open LLMs via free providers with llama.rn fallback, natural Hindi TTS chosen by elders in a listening test |
+| Voice | End of speech detected on the phone from the microphone level; Whisper (Groq) through our `stt` function; open models (gpt-oss-120b, then gpt-oss-20b, then an optional second provider) through `llm-proxy`, streamed so the first sentence is spoken early; the phone's own female Hindi voice. Planned: models on the phone for calls without a network, and a listening test with elders for a more natural voice |
 | Backend | Supabase: Postgres with Row Level Security, RPCs, Edge Functions (Deno); pgTAP tests and deploys in CI |
 | Quality | Jest, eval-gated CI, contrast tests, pgTAP, Maestro (planned) |
 | Delivery | GitHub Actions, GitHub Pages, APK on GitHub Releases |
