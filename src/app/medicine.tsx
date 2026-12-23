@@ -11,6 +11,7 @@ import { playSound } from '@/ui/sounds';
 import { display } from '@/ui/time';
 import { density, fonts, palette, space } from '@/ui/tokens';
 import { speakHindi } from '@/voice/hindi';
+import { useHush } from '@/ui/music';
 
 const P = density.parent;
 
@@ -22,6 +23,7 @@ const DONE_TEXT = {
 
 /** The medicine reminder, opened by its alarm: the medicines exactly as the family wrote them. */
 export default function MedicineScreen() {
+  useHush(); // a ring must be heard alone
   const { slot, time } = useLocalSearchParams<{ slot?: string; time?: string }>();
   const [lines] = useState(() => (time ? (Ring?.getMedicineReminders()[time]?.split('\n') ?? []) : []));
   const [done, setDone] = useState<keyof typeof DONE_TEXT | null>(null);

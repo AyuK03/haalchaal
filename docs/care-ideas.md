@@ -33,7 +33,7 @@ Written 2026-12-23 from a geriatric-psychology point of view, as the brief for w
 | 5 | **Day card on the home screen:** "आज मंगलवार, 23 दिसंबर · सुबह", huge, always there | Medium | None | Medium | Trivial | ✅ **Built** |
 | 6 | **Naming game (semantic fluency):** "जितने फल याद आएँ, बताइए"; the count, kept over months, is a gentle early-warning line on Trends | Medium; strong signal | In the call | High: an early warning they can show the doctor | Counted by code from word lists | ✅ **Built** (alternates with the 3-word game) |
 | 7 | **One small plan a day:** Saathi asks for one small thing for today (walk, call a friend) and asks about it in the next call | Medium-high for low mood | In the call | Medium | Uses the existing memory follow-ups | Next |
-| 8 | **Calm minute:** a one-minute slow-breathing exercise Saathi offers when they mention ghabrahat or no sleep | Medium | In the call | Medium | Fixed script, no model | Next |
+| 8 | **Calm minute:** a one-minute slow-breathing exercise Saathi offers when they mention ghabrahat or no sleep | Medium | In the call | Medium | Fixed script, no model | ✅ **Built** as "एक मिनट आराम" (a breathing circle) |
 | 9 | **Their songs:** "गाना सुनाइए" opens the song they love (from the profile) on YouTube after the call | Medium-high for mood | One request | Medium | Opens another app; no hosting | Next |
 | 10 | **Weekly letter to the family:** a Sunday email: how the week went, a story, a hook for the call | Low for the elder | None | High for retention | Uses SMTP (free) | Next |
 | 11 | **Festival and birthday cues:** Saathi knows today is Diwali or the grandson's birthday and suggests a call | Medium | None | Medium | Calendar list + profile dates | Later |

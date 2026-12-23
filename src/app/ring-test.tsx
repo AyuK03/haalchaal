@@ -9,6 +9,7 @@ import { Body, Button, Card, Label, Screen, Title } from '@/ui/components';
 import { label as timeLabel } from '@/ui/time';
 import { TimePicker } from '@/ui/TimePicker';
 import { fonts, palette, radius, space } from '@/ui/tokens';
+import { useHush } from '@/ui/music';
 
 const DEFAULT_TIMES = ['10:30', '19:00'];
 
@@ -23,6 +24,7 @@ function readSnapshot(): Snapshot | null {
 }
 
 export default function RingTest() {
+  useHush(); // a ring must be heard alone
   const ring = Ring;
   const [snap, setSnap] = useState(readSnapshot);
   const [times, setTimes] = useState<string[]>(() => (snap?.times.length ? snap.times : DEFAULT_TIMES));

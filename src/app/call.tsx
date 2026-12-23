@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Ring } from '../../modules/haalchaal-ring';
 import { Body, Button, Screen } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
+import { useHush } from '@/ui/music';
 
 const P = density.parent;
 
@@ -63,6 +64,7 @@ function startCall(slot?: string) {
 const ANSWERED_SOURCES = new Set(['answer', 'notification']);
 
 export default function CallScreen() {
+  useHush(); // a ring must be heard alone
   const { slot, source } = useLocalSearchParams<{ slot?: string; source?: string }>();
   const answeredAlready = !!source && ANSWERED_SOURCES.has(source);
 

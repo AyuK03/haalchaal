@@ -2,6 +2,9 @@ import { VoiceQuality } from 'expo-speech';
 
 import { pickHindiVoice } from '@/voice/hindi';
 
+// The music system needs the phone's storage; voice picking does not.
+jest.mock('@/ui/music', () => ({ hushForSpeech: () => () => {} }));
+
 const v = (identifier: string, language: string, quality = VoiceQuality.Default) => ({ identifier, name: identifier, language, quality });
 
 describe('pickHindiVoice', () => {

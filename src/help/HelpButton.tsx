@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ring } from '../../modules/haalchaal-ring';
 import { Button } from '@/ui/components';
 import { density, fonts, palette, space } from '@/ui/tokens';
+import { useHush } from '@/ui/music';
 import { speakHindi } from '@/voice/hindi';
 import type { Place } from './plan';
 import { callNow, sendHelp, type HelpOutcome } from './send';
@@ -25,6 +26,7 @@ export function HelpButton({ onStart }: { onStart?: () => void }) {
   const [outcome, setOutcome] = useState<HelpOutcome | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const place = useRef<Promise<Place | null>>(Promise.resolve(null));
+  useHush(phase !== 'idle'); // no music while help is being sent
 
   useEffect(
     () => () => {

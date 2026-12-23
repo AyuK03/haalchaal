@@ -1,6 +1,6 @@
 # Roadmap: what to test, what is left
 
-Updated 2026-12-23. Build: ring-test-33 (install with the QR in the README). After installing a build from ring-test-30 or later over one from before it, uninstall the old app first (the signing key changed); later builds update normally. From ring-test-32 the app asks for no SMS permission, so Play Protect no longer blocks it.
+Updated 2026-12-23. Build: ring-test-34 (install with the QR in the README). After installing a build from ring-test-30 or later over one from before it, uninstall the old app first (the signing key changed); later builds update normally. From ring-test-32 the app asks for no SMS permission, so Play Protect no longer blocks it.
 
 ## 1. Test on a real phone
 
@@ -43,6 +43,8 @@ Parent phone (Android), family app on a second phone or the web.
 24. **Answers for repeated questions** – Care profile → Things they often ask; then ask that question in a call: Saathi gives the family's answer calmly.
 25. **Naming game** – on alternate days Saathi asks for fruits, vegetables or animals, asks once for more, and Trends shows "Naming game".
 26. **Screen stays on** during a call, so the microphone keeps listening.
+27. **खेल और आराम** – from the parent home: "जोड़ी मिलाओ" (cards turn over; a match is named aloud; petals at the end; next round has one more pair) and "एक मिनट आराम" (a circle to breathe with, 6 slow breaths).
+28. **Calm music** – plays by itself on the phone after the opening scene; goes quiet whenever Saathi speaks or a note plays, and stays off in a call, a ring, Help and while recording a note; the round music button (top right) turns it off and the choice is kept. On the web it starts with the first tap anywhere (browsers allow no sooner).
 
 One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secrets for alert emails; the free Firebase project and VAPID keys for push and the backup ring; phone permissions.
 
@@ -59,4 +61,4 @@ One-time setup (see [field/setup-runbook.md](field/setup-runbook.md)): SMTP secr
 - Elder usability test with 3–5 elders: [field/usability-test.md](field/usability-test.md).
 - 3-family, 2-week pilot: [field/pilot-plan.md](field/pilot-plan.md).
 
-**Next ideas** (ranked in [care-ideas.md](care-ideas.md)): one small plan a day, a calm-breathing minute, their favourite songs, a weekly letter to the family, festival and birthday cues.
+**Next ideas** (ranked in [care-ideas.md](care-ideas.md)): one small plan a day, their favourite songs, a weekly letter to the family, festival and birthday cues.

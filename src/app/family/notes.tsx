@@ -9,6 +9,7 @@ import { myElder } from '@/backend/pairing';
 import { noteStatus, type NoteRow } from '@/notes/check';
 import { listNotes, MAX_SECONDS, MAX_TEXT, sendTextNote, sendVoiceNote } from '@/notes/notes';
 import { BackLink, Body, Button, Card, Field, Label, Screen, Title } from '@/ui/components';
+import { useHush } from '@/ui/music';
 import { density, fonts, palette, space } from '@/ui/tokens';
 
 // "Beta ka sandesh": a short voice or written note from the family, played by Saathi
@@ -32,6 +33,7 @@ export default function Notes() {
   const [seconds, setSeconds] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  useHush(busy === 'recording'); // the music must not end up in the voice note
 
   const refresh = useCallback(async (id: string) => setNotes(await listNotes(id).catch(() => [])), []);
 

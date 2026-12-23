@@ -1,5 +1,7 @@
 import * as Speech from 'expo-speech';
 
+import { hushForSpeech } from '../ui/music';
+
 export type VoiceInfo = Pick<Speech.Voice, 'identifier' | 'name' | 'quality' | 'language'>;
 
 const isHindi = (v: VoiceInfo) => /^hi([-_]|$)/i.test(v.language) || /^hin$/i.test(v.language);
@@ -46,7 +48,23 @@ export function refreshHindiVoice() {
  * map it), and the ring-test checklist shows the missing voice so it never fails silently.
  */
 export function speakHindi(text: string, options: Speech.SpeechOptions = {}) {
+  // The background music steps aside while Saathi speaks, and returns after.
+  const release = hushForSpeech();
+  const after =
+    <A extends unknown[]>(fn?: (...a: A) => void) =>
+    (...a: A) => {
+      release();
+      fn?.(...a);
+    };
   void hindiVoice().then((voice) =>
-    Speech.speak(text, { rate: 0.9, ...options, language: 'hi-IN', ...(voice ? { voice: voice.identifier } : {}) }),
+    Speech.speak(text, {
+      rate: 0.9,
+      ...options,
+      onDone: after(options.onDone),
+      onStopped: after(options.onStopped),
+      onError: after(options.onError),
+      language: 'hi-IN',
+      ...(voice ? { voice: voice.identifier } : {}),
+    }),
   );
 }

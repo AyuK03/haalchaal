@@ -9,3 +9,5 @@ recordings; its output is free to use. Mixed, trimmed and levelled for the app (
 | `chime.m4a` | `heal/chime` | the name हालचाल finishes writing |
 | `success.m4a` | `success/rise` | the phone is linked, call times are saved, a pairing code is made |
 | `saathi_ring.ogg` | `notify/motif` and a pause | Saathi's daily call (Android repeats it until answered) |
+
+`calm-loop.m4a` is not from earshot: it is rendered in code by `scripts/make-music.py` (a tanpura drone and a soft pad, 40 s, seamless), so it is ours outright. It plays softly under every screen (`src/ui/music.ts`).

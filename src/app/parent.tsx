@@ -4,7 +4,7 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { ChevronRight, MapPin, MessageCircle, Moon, Sun, Sunset } from 'lucide-react-native';
+import { ChevronRight, MapPin, MessageCircle, Moon, Sparkles, Sun, Sunset } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { Ring } from '../../modules/haalchaal-ring';
@@ -205,6 +205,21 @@ export default function ParentHome() {
             />
           </Animated.View>
         ) : null}
+
+        <Animated.View entering={FadeInDown.delay(180).duration(400)}>
+          <Button
+            mode="parent"
+            variant="answer"
+            label="खेल और आराम"
+            hint="A picture-matching game and a calm breathing minute"
+            icon={<Sparkles color={palette.white} size={28} />}
+            onPress={() => {
+              if (playing) stopNote();
+              router.push('/play');
+            }}
+            style={{ minHeight: 80 }}
+          />
+        </Animated.View>
 
         <Pressable
           accessibilityRole="button"

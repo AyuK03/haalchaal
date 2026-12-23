@@ -19,6 +19,8 @@ import { reportDevice } from '@/push/device';
 import { registerPush } from '@/push/family';
 import { recordMedicineOutcomes, recordRingOutcomes } from '@/sync/device';
 import { Intro } from '@/ui/Intro';
+import { startMusic, useHush } from '@/ui/music';
+import { MusicToggle } from '@/ui/MusicToggle';
 import { palette } from '@/ui/tokens';
 import { hindiVoice } from '@/voice/hindi';
 
@@ -38,6 +40,8 @@ export default function RootLayout() {
   const pathname = usePathname();
   const [intro, setIntro] = useState(() => !pathname.startsWith('/call') && !pathname.startsWith('/medicine'));
   const endIntro = useCallback(() => setIntro(false), []);
+  useHush(intro); // the opening scene has its own sound
+  useEffect(() => startMusic(), []);
 
   // With the opening scene, the launch screen stays until the scene is drawn (onShown),
   // so the hand-over is seamless; never longer than 3 s. Without it, when fonts are ready.
@@ -78,7 +82,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.paper } }} />
-      {intro ? <Intro onDone={endIntro} onShown={hideSplash} /> : null}
+      {intro ? <Intro onDone={endIntro} onShown={hideSplash} /> : <MusicToggle />}
     </>
   );
 }
